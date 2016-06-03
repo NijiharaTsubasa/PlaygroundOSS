@@ -289,7 +289,7 @@ CKLBUpdate::execute(u32 deltaT)
 	case S_INIT_DL:		exec_init_download(deltaT); break;
 	case S_DOWNLOAD:	exec_download(deltaT);		break;
 	case S_INIT_UNZIP:	exec_init_unzip(deltaT);	break;
-	case S_UNZIP:		/* Now multithreaded */		break;
+	case S_UNZIP:		exec_unzip(deltaT);/* Now multithreaded←这一定是韩国人干的我说怎么一直崩溃 */		break;
 	case S_COMPLETE:	exec_complete(deltaT);		break;
 	case S_FINISHED:	exec_finish(deltaT);		break;
 	}
@@ -314,10 +314,10 @@ CKLBUpdate::workThread()
 void
 CKLBUpdate::die()
 {
-	if (m_thread) {
-		CPFInterface::getInstance().platform().deleteThread(m_thread);
-		m_thread = NULL;
-	}
+	//if (m_thread) {
+	//	CPFInterface::getInstance().platform().deleteThread(m_thread);
+	//	m_thread = NULL;
+	//}
 
 	KLBDELETEA(m_zipURL);
 	KLBDELETEA(m_tmpPath);
@@ -414,7 +414,7 @@ CKLBUpdate::exec_init_unzip(u32 /*deltaT*/)
 	m_extracting = false;
 	m_eStep      = S_UNZIP;
 
-	m_thread = CPFInterface::getInstance().platform().createThread(threadFunc,this);
+	//m_thread = CPFInterface::getInstance().platform().createThread(threadFunc,this);
 }
 
 void
@@ -453,10 +453,10 @@ CKLBUpdate::exec_unzip(u32 /*deltaT*/)
 void
 CKLBUpdate::exec_complete(u32 /*deltaT*/) 
 {
-	if (m_thread) {
-		CPFInterface::getInstance().platform().deleteThread(m_thread);
-		m_thread = NULL;
-	}
+	//if (m_thread) {
+	//	CPFInterface::getInstance().platform().deleteThread(m_thread);
+	//	m_thread = NULL;
+	//}
 	// Delete Update State file.
 	m_eStep = S_FINISHED;
 	CPFInterface::getInstance().platform().removeTmpFile(gUpdateFile);

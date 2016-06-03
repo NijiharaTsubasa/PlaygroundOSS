@@ -37,6 +37,15 @@ enum {
 	NETAPIMSG_SERVER_TIMEOUT		= -2,	// サーバとの通信がタイムアウトした
 	NETAPIMSG_SERVER_ERROR			= 0,
 	NETAPIMSG_REQUEST_SUCCESS		= 1,	// リクエスト成功ステータス
+	
+	NETAPIMSG_STARTUP_FAILED		= -3,
+	NETAPIMSG_INVITE_FAILED			= -4,
+	NETAPIMSG_LOGIN_FAILED			= -5,
+	NETAPIMSG_STARTUP_SUCCESS		= -6,
+	NETAPIMSG_LOGIN_SUCCESS			= -7,
+	NETAPIMSG_REQUEST_FAILED		= -8,
+	NETAPIMSG_SESSION_CANCELED		= -9,
+	NETAPIMSG_UNKNOWN				= -1000,
 };
 
 // Native側からAPIタスクにコマンドを発行するためのsingleton.
@@ -57,11 +66,12 @@ private:
 	virtual ~CKLBNetAPI();
 
 	bool init(	CKLBTask* pTask, 
-				const char * callback);
+				const char * callback, const char * updateCb = "");
 public:
 	virtual u32 getClassID();
-	static CKLBNetAPI* create(	CKLBTask* pParentTask, 
-								const char * callback);
+	static CKLBNetAPI* create(CKLBTask* pParentTask, 
+                    const char * url, const char * cKey, const char * sVer, const char * aId,
+                    const char * callback, const int maxConnection, const char * region, const char * updateCb = "");
 	void execute(u32 deltaT);
 	void die();
 
@@ -77,6 +87,10 @@ private:
 
 	// スクリプトコールバック用
 	const char			*	m_callback;	// Lua callback function
+	const char			*	m_updateCallback;	// Lua callback function
+	const char			*	m_url;	// 连接到的地址
+	int						m_nonce;
+	const char*					m_module;
 
 	// HTTP通信で追加するヘッダの配列
 	const char			**	m_http_header_array;
@@ -85,7 +99,7 @@ private:
 	void freeHeader();
 	void freeJSonResult();
 
-	bool lua_callback(int msg, int status, CKLBJsonItem * pRoot);
+	bool lua_callback(int msg, int status, const char * pRoot, int nonce);
 
 	CKLBJsonItem * getJsonTree(const char * json_string, u32 dataLen);
 	bool get_token(CKLBJsonItem * pRoot);

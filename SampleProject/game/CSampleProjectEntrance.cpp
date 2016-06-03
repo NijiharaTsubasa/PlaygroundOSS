@@ -15,7 +15,9 @@
 */
 #include <stdlib.h>
 #include "CSampleProjectEntrance.h"
-
+#ifndef _DEBUG
+#pragma comment( linker, "/subsystem:windows /entry:mainCRTStartup" )
+#endif
 bool
 GameSetup()
 {
@@ -23,6 +25,7 @@ GameSetup()
 
 	CPFInterface& pfif = CPFInterface::getInstance();
 	pfif.setClientRequest(pClient);
+	pfif.platform().registerFont("MTLmr3m", "asset://MTLmr3m.ttf", true);
 	return true;
 }
 

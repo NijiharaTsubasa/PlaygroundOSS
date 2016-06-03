@@ -13,8 +13,9 @@
    See the License for the specific language governing permissions and
    limitations under the License.
 */
-#include "assert.h"
+#include "assert_klb.h"
 #include <stdio.h>
+#include <unistd.h>
 #include <stdlib.h>
 #include <android/log.h>
 #include "CPFInterface.h"
@@ -31,12 +32,13 @@ void assertFunction(int line, const char* file, const char* msg,...) {
 	va_end(argp);
 
 	sprintf(buf, "Assert l.%i in %s : \n%s\n", line, file, pszBuf);
-	DEBUG_PRINT(buf);
-	abort();
+	DEBUG_PRINT("should launch popup dialog");
+	CPFInterface::getInstance().platform().startAlertDialog("客户端爆炸了！", buf);
+	CPFInterface::getInstance().client().reboot();
 }
 
 void msgBox(char * log)
 {
-
+	CPFInterface::getInstance().platform().startAlertDialog("客户端爆炸了！", log);
 }
 }

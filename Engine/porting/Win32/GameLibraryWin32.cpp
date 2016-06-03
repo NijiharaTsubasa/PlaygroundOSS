@@ -48,7 +48,9 @@
 #include "CKLBAsset.h"
 
 #include <conio.h>
-
+#include <vector>
+#include <algorithm>
+#include <tpcshrd.h>
 //
 //-----------------------------------------
 //
@@ -103,6 +105,29 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 	static int  commandLen      = 0;
 	static int  g_bRender       = 0;
 	static bool g_bRenderChange = true;
+	static bool hold[10] = {false,false,false,false,false,false,false,false,false,false};
+
+	auto getTouchId = [](DWORD dwID, bool del) {
+		static DWORD tracked_touch_id[10] = {0,0,0,0,0,0,0,0,0,0};
+		for (int i=0; i<10; i++) {
+			if (tracked_touch_id[i] == dwID) {
+				if (del) {
+					tracked_touch_id[i] = 0;
+				}
+				return i;
+			}
+		}
+		if (del) {
+			return -1;
+		}
+		for (int i=0; i<10; i++) {
+			if (tracked_touch_id[i] == 0) {
+				tracked_touch_id[i] = dwID;
+				return i;
+			}
+		}
+		return -1;
+	};
 
 	switch (message)
     {
@@ -121,31 +146,79 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		case WM_DROPFILES:
 			// DragQueryFile((HDROP)wParam, 0, &fileNameBuff[0], 512);			
 			break;
-        case WM_LBUTTONDOWN:
-			if(mouse_stat) {	// ボタンを押したまま画面外に出た
-				// 最後の座標を使って、無理やり RELEASEを送る
-                // If going out of the screen with a pushed button
-                // Force sending a RELEASE signal.
-				CPFInterface::getInstance().client().inputPoint(0, IClientRequest::I_RELEASE,
-						lastX, lastY);
-				mouse_stat = 0;
+		case WM_TOUCH: {
+			auto cInputs = LOWORD(wParam);
+			auto pInputs = KLBNEWA(TOUCHINPUT, cInputs);
+			if (pInputs) {
+				std::vector<DWORD> processed;
+				if (GetTouchInputInfo((HTOUCHINPUT)lParam, cInputs, pInputs, sizeof(TOUCHINPUT))) {
+					for(int i=0; i < static_cast<INT>(cInputs); i++) {
+						auto ti = pInputs[i];
+						POINT ptInput = {TOUCH_COORD_TO_PIXEL(ti.x), TOUCH_COORD_TO_PIXEL(ti.y)};
+						ScreenToClient(hWnd, &ptInput);
+						if (ti.dwFlags & TOUCHEVENTF_DOWN) {
+							//DEBUG_PRINT("TOUCH %ld at %ld, %ld", ti.dwID, ptInput.x, ptInput.y);
+							//新的点
+							int id = getTouchId(ti.dwID, false);
+							if (id != -1) {
+								CPFInterface::getInstance().client().inputPoint(id, IClientRequest::I_CLICK,
+								ptInput.x, ptInput.y);
+							}
+						} else if (ti.dwFlags & TOUCHEVENTF_MOVE) {
+							//DEBUG_PRINT("DRAG TOUCH %ld", ti.dwID);
+							//已有的点
+							int id = getTouchId(ti.dwID, false);
+							if (id != -1) {
+								CPFInterface::getInstance().client().inputPoint(id, IClientRequest::I_DRAG,
+									ptInput.x, ptInput.y);
+							}
+						} else if (ti.dwFlags & TOUCHEVENTF_UP) {
+							//DEBUG_PRINT("RELEASE TOUCH %ld at %ld, %ld", ti.dwID, ptInput.x, ptInput.y);
+							//放开
+							int id = getTouchId(ti.dwID, true);
+							if (id != -1) {
+								CPFInterface::getInstance().client().inputPoint(id, IClientRequest::I_RELEASE,
+									ptInput.x, ptInput.y);
+							}
+						}
+					}
+				}
 			}
-			CPFInterface::getInstance().client().inputPoint(0, IClientRequest::I_CLICK,
-					GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
-			mouse_stat = 1;
+			KLBDELETEA(pInputs);
+			CloseTouchInputHandle((HTOUCHINPUT)lParam);
+			break;
+	}
+        case WM_LBUTTONDOWN:
+			if ((GetMessageExtraInfo() & 0xFFFFFF00) != 0xFF515700) { //如果是触摸屏产生的，不处理
+				if(mouse_stat) {	// ボタンを押したまま画面外に出た
+					// 最後の座標を使って、無理やり RELEASEを送る
+					// If going out of the screen with a pushed button
+					// Force sending a RELEASE signal.
+					CPFInterface::getInstance().client().inputPoint(0, IClientRequest::I_RELEASE,
+							lastX, lastY);
+					mouse_stat = 0;
+				}
+				CPFInterface::getInstance().client().inputPoint(0, IClientRequest::I_CLICK,
+						GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+				mouse_stat = 1;
+			}
 			break;
 		case WM_MOUSEMOVE:
-			if (wParam & MK_LBUTTON) {
-				lastX = GET_X_LPARAM(lParam);
-				lastY = GET_Y_LPARAM(lParam);
-				CPFInterface::getInstance().client().inputPoint(0, IClientRequest::I_DRAG,
-						lastX, lastY);
+			if ((GetMessageExtraInfo() & 0xFFFFFF00) != 0xFF515700) { //如果是触摸屏产生的，不处理
+				if (wParam & MK_LBUTTON) {
+					lastX = GET_X_LPARAM(lParam);
+					lastY = GET_Y_LPARAM(lParam);
+					CPFInterface::getInstance().client().inputPoint(0, IClientRequest::I_DRAG,
+							lastX, lastY);
+				}
 			}
 			break;
 		case WM_LBUTTONUP:
-			CPFInterface::getInstance().client().inputPoint(0, IClientRequest::I_RELEASE,
-					GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
-			mouse_stat = 0;
+			if ((GetMessageExtraInfo() & 0xFFFFFF00) != 0xFF515700) { //如果是触摸屏产生的，不处理
+				CPFInterface::getInstance().client().inputPoint(0, IClientRequest::I_RELEASE,
+						GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+				mouse_stat = 0;
+			}
 			break;
 		case WM_KEYDOWN:
 			switch (wParam) {
@@ -222,6 +295,67 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 					CPFInterface::getInstance().client().inputDeviceKey(IClientRequest::KEY_BACK, IClientRequest::KEYEVENT_CLICK);
 					break;
 				}
+			//TODO: 游戏代码的LIVE部分解析完成后移到那里面去，在引擎里实现不是个事
+			case 'A':
+				if (!hold[0]) {
+					CPFInterface::getInstance().client().inputPoint(1, IClientRequest::I_CLICK, 73, 199);
+					hold[0] = true;
+				}
+				break;
+			case 'S':
+				if (!hold[1]) {
+					CPFInterface::getInstance().client().inputPoint(2, IClientRequest::I_CLICK, 121, 364);
+					hold[1] = true;
+				}
+				break;
+			case 'D':
+				if (!hold[2]) {
+					CPFInterface::getInstance().client().inputPoint(3, IClientRequest::I_CLICK, 211, 505);
+					hold[2] = true;
+				}
+				break;
+			case 'F':
+				if (!hold[3]) {
+					CPFInterface::getInstance().client().inputPoint(4, IClientRequest::I_CLICK, 360, 598);
+					hold[3] = true;
+				}
+				break;
+			case ' ':
+				if (!hold[4]) {
+					CPFInterface::getInstance().client().inputPoint(5, IClientRequest::I_CLICK, 527, 617);
+					hold[4] = true;
+				}
+				break;
+			case 'J':
+				if (!hold[5]) {
+					CPFInterface::getInstance().client().inputPoint(6, IClientRequest::I_CLICK, 690, 593);
+					hold[5] = true;
+				}
+				break;
+			case 'K':
+				if (!hold[6]) {
+					CPFInterface::getInstance().client().inputPoint(7, IClientRequest::I_CLICK, 821, 491);
+					hold[6] = true;
+				}
+				break;
+			case 'L':
+				if (!hold[7]) {
+					CPFInterface::getInstance().client().inputPoint(8, IClientRequest::I_CLICK, 916, 383);
+					hold[7] = true;
+				}
+				break;
+			case 186:
+				if (!hold[8]) {
+					CPFInterface::getInstance().client().inputPoint(9, IClientRequest::I_CLICK, 953, 204);
+					hold[8] = true;
+				}
+				break;
+			case 'P':
+				if (!hold[9]) {
+					CPFInterface::getInstance().client().inputPoint(0, IClientRequest::I_CLICK, 999, 71);
+					hold[9] = true;
+				}
+				break;
 			default:
 				if (wParam >=32 && wParam <= 127) {
 					commandBuff[commandLen++] = wParam;
@@ -234,6 +368,51 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 				}
 			}
 
+			break;
+		case WM_KEYUP:
+			switch(wParam) {
+				//TODO: 游戏代码的LIVE部分解析完成后移到那里面去，在引擎里实现不是个事
+			case 'A':
+				hold[0] = false;
+				CPFInterface::getInstance().client().inputPoint(1, IClientRequest::I_RELEASE, 73, 199);
+				break;
+			case 'S':
+				hold[1] = false;
+				CPFInterface::getInstance().client().inputPoint(2, IClientRequest::I_RELEASE, 121, 364);
+				break;
+			case 'D':
+				hold[2] = false;
+				CPFInterface::getInstance().client().inputPoint(3, IClientRequest::I_RELEASE, 211, 505);
+				break;
+			case 'F':
+				hold[3] = false;
+				CPFInterface::getInstance().client().inputPoint(4, IClientRequest::I_RELEASE, 360, 598);
+				break;
+			case ' ':
+				hold[4] = false;
+				CPFInterface::getInstance().client().inputPoint(5, IClientRequest::I_RELEASE, 527, 617);
+				break;
+			case 'J':
+				hold[5] = false;
+				CPFInterface::getInstance().client().inputPoint(6, IClientRequest::I_RELEASE, 690, 593);
+				break;
+			case 'K':
+				hold[6] = false;
+				CPFInterface::getInstance().client().inputPoint(7, IClientRequest::I_RELEASE, 821, 491);
+				break;
+			case 'L':
+				hold[7] = false;
+				CPFInterface::getInstance().client().inputPoint(8, IClientRequest::I_RELEASE, 916, 383);
+				break;
+			case 186:
+				hold[8] = false;
+				CPFInterface::getInstance().client().inputPoint(9, IClientRequest::I_RELEASE, 953, 204);
+				break;
+			case 'P':
+				hold[9] = false;
+				CPFInterface::getInstance().client().inputPoint(0, IClientRequest::I_RELEASE, 999, 71);
+				break;
+			}
 			break;
         case WM_DESTROY:
             PostQuitMessage(0);                                             
@@ -465,7 +644,7 @@ int GameEngineMain(int argc, _TCHAR* argv[])
 	// create main window
 	hwnd = CreateWindow(
 		"GameEngineGL", "Playground", 
-		WS_CAPTION | WS_POPUPWINDOW | WS_VISIBLE,
+		WS_CAPTION | WS_POPUPWINDOW | WS_VISIBLE | WS_CLIPCHILDREN,
 		0, 0, 256, 256,
 		NULL, NULL, hInstance, NULL );
 
@@ -532,6 +711,16 @@ int GameEngineMain(int argc, _TCHAR* argv[])
 	SetForegroundWindow(hwnd);
 	ShowWindow(hwnd, SW_SHOWNORMAL);
 
+	//开启触屏支持
+	RegisterTouchWindow(hwnd, TWF_WANTPALM);
+	//禁用触屏右键一类的东西
+	const DWORD dwHwndTabletProperty = 
+		TABLET_DISABLE_PRESSANDHOLD | // disables press and hold (right-click) gesture
+		TABLET_DISABLE_PENTAPFEEDBACK | // disables UI feedback on pen up (waves)
+		TABLET_DISABLE_PENBARRELFEEDBACK | // disables UI feedback on pen button down (circle)
+		TABLET_DISABLE_FLICKS; // disables pen flicks (back, forward, drag down, drag up)
+	SetProp(hwnd, MICROSOFT_TABLETPENSERVICE_PROPERTY, reinterpret_cast<HANDLE>(dwHwndTabletProperty));
+
 	glClearColor(1.0f, 0.7f, 0.2039f, 0.0f);
 	glDisable( GL_CULL_FACE );
 
@@ -554,8 +743,9 @@ int GameEngineMain(int argc, _TCHAR* argv[])
 							|  (hasDefaultFont ? IClientRequest::ENGINE_USE_DEFAULTFONT : 0), NULL); 
 
 	// sound initialize
-	SoundSystemInitFor_Win32();
-	CWin32AudioMgr::getInstance().init(hwnd);
+	//SoundSystemInitFor_Win32();
+	//CWin32AudioMgr::getInstance().init(hwnd);
+	CWin32BassAudio::init(hwnd);
 
 	// set screen size
 	pfif.client().setScreenInfo(false, scrW, scrH);
@@ -629,14 +819,15 @@ int GameEngineMain(int argc, _TCHAR* argv[])
 
 	pfif.client().finishGame();
 
-	SoundSystemExitFor_Win32();
+	//SoundSystemExitFor_Win32();
 
 	delete pPlatform;
 
 	// shutdown OpenGL
 	DisableOpenGL( hwnd, hDC, hRC );
 
-	CWin32AudioMgr::getInstance().release();
+	//CWin32AudioMgr::getInstance().release();
+	CWin32BassAudio::free();
 
 	// End of COM
 	CoUninitialize();

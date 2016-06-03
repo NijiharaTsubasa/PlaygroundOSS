@@ -30,7 +30,6 @@
 #include "CWin32ReadFileStream.h"
 #include "CSockReadStream.h"
 #include "CWin32HttpStream.h"
-#include "CWin32Audio.h"
 #include "CWin32PathConv.h"
 #include "CWin32TmpFile.h"
 
@@ -179,7 +178,7 @@ CWin32Platform::nanotime()
 
 const char*
 CWin32Platform::getBundleVersion() {
-    return "0.0";
+    return "3.2.2"; //版本号修改此处
 }
 
 bool CWin32Platform::useEncryption() {
@@ -316,12 +315,12 @@ CWin32Platform::excludePathFromBackup(const char * /*fullpath*/)
 }
 
 void *
-CWin32Platform::loadAudio(const char* url, bool /*is_se*/)
+CWin32Platform::loadAudio(const char* url, bool is_se)
 {
 	int i;
 	for(i = 0; i < SND_SLOT; i++) {
         if(m_audio[i].isActive()) { continue; }
-		bool bResult = m_audio[i].openAudio(url);
+		bool bResult = m_audio[i].openAudio(url, is_se);
 		return (bResult) ? (void *)&m_audio[i] : 0;
 	}
 	return NULL;
@@ -337,8 +336,8 @@ bool
 CWin32Platform::preLoad(void* handle)
 {
     if(!handle) { return false; }
-	CWin32Audio * audio = (CWin32Audio *)handle;
-	return audio->loadMem();
+	CWin32BassAudio * audio = (CWin32BassAudio *)handle;
+	return audio->loadAudio();
 }
 
 
@@ -346,7 +345,7 @@ void
 CWin32Platform::playAudio(void* handle, s32 _msec, float _tgtVol, float _startVol)
 {
     if(!handle) { return; }
-	CWin32Audio * audio = (CWin32Audio *)handle;
+	CWin32BassAudio * audio = (CWin32BassAudio *)handle;
 	audio->play(_msec, _tgtVol, _startVol);
 }
 
@@ -355,42 +354,37 @@ void
 CWin32Platform::stopAudio(void* handle, s32 _msec, float _tgtVol)
 {
     if(!handle) { return; }
-	CWin32Audio * audio = (CWin32Audio *)handle;
+	CWin32BassAudio * audio = (CWin32BassAudio *)handle;
 	audio->stop(_msec, _tgtVol);
 }
 
 void
 CWin32Platform::setAudioVolume(void * handle, float volume)
 {
-	// ToDO
     if(!handle) { return; }
-	CWin32Audio * audio = (CWin32Audio *)handle;
+	CWin32BassAudio * audio = (CWin32BassAudio *)handle;
 	audio->setVolume(volume);
 }
 
 void
 CWin32Platform::setAudioPan(void * handle, float pan)
 {
-	// ToDO
     if(!handle) { return; }
-	CWin32Audio * audio = (CWin32Audio *)handle;
+	CWin32BassAudio * audio = (CWin32BassAudio *)handle;
 	audio->setPan(pan);
 }
 
 void
 CWin32Platform::setMasterVolume(float volume, bool SEmode)
 {
-	CWin32Audio::setMasterVolume(volume, SEmode);
-	for(int i = 0; i < SND_SLOT; i++) {
-        if(m_audio[i].isActive()) { m_audio[i].updateVolume(); }
-	}
+	CWin32BassAudio::setMasterVolume(volume, SEmode);
 }
 
 void
 CWin32Platform::releaseAudio(void* handle)
 {
     if(!handle) { return; }
-	CWin32Audio * audio = (CWin32Audio *)handle;
+	CWin32BassAudio * audio = (CWin32BassAudio *)handle;
 	audio->closeAudio();
 }
 
@@ -398,7 +392,7 @@ void
 CWin32Platform::pauseAudio(void * handle, s32 _msec, float _tgtVol)
 {
     if(!handle) { return; }
-	CWin32Audio * audio = (CWin32Audio *)handle;
+	CWin32BassAudio * audio = (CWin32BassAudio *)handle;
 	audio->pause(_msec, _tgtVol);
 }
 
@@ -406,20 +400,22 @@ void
 CWin32Platform::resumeAudio(void * handle, s32 _msec, float _tgtVol)
 {
     if(!handle) { return; }
-	CWin32Audio * audio = (CWin32Audio *)handle;
+	CWin32BassAudio * audio = (CWin32BassAudio *)handle;
 	audio->resume(_msec, _tgtVol);
 }
 void
-CWin32Platform::seekAudio(void * /*handle*/, s32 /*millisec*/)
+CWin32Platform::seekAudio(void * handle, s32 millisec)
 {
-
+	if (!handle) { return; }
+	CWin32BassAudio * audio = (CWin32BassAudio *)handle;
+	audio->seek(millisec);
 }
 
 s32
 CWin32Platform::tellAudio(void * handle)
 {
     if(!handle) { return 0; }
-	CWin32Audio * audio = (CWin32Audio *)handle;
+	CWin32BassAudio * audio = (CWin32BassAudio *)handle;
 	return audio->tell();
 }
 
@@ -427,15 +423,15 @@ s32
 CWin32Platform::totalTimeAudio(void * handle)
 {
     if(!handle) { return 0; }
-	CWin32Audio * audio = (CWin32Audio *)handle;
-	return audio->totalPlayTime();
+	CWin32BassAudio * audio = (CWin32BassAudio *)handle;
+	return audio->getTotalPlayTime();
 }
 
 s32
 CWin32Platform::getState(void * handle)
 {
     if(!handle) { return -1; }
-	CWin32Audio * audio = (CWin32Audio *)handle;
+	CWin32BassAudio * audio = (CWin32BassAudio *)handle;
 	return audio->getState();
 }
 
@@ -443,8 +439,8 @@ void
 CWin32Platform::setFadeParam(void * _handle, float _tgtVol, u32 _msec)
 {
     if( !_handle ) { return; }
-	CWin32Audio * audio = (CWin32Audio*)_handle;
-	audio->setFadeParam( _tgtVol, _msec );
+	CWin32BassAudio * audio = (CWin32BassAudio*)_handle;
+	audio->fade( _msec, _tgtVol );
 }
 
 /*!

@@ -27,7 +27,7 @@ class CDecryptBaseClass {
 public:
 	SUserStruct	m_userCtx;
 	bool		m_decrypt;
-	bool		m_useNew;
+	u8			m_useNew;
 private:
 	void		decrypt(void* ptr, u32 length);
 public:

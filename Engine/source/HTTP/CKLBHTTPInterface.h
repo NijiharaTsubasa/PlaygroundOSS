@@ -75,6 +75,10 @@ public:
 
 	bool isMaintenance()										{ return this->m_maintenance; }
 	bool hasHeader(const char* header, const char** value);
+	const char* getServerVersion() {
+		return m_pServerVersion;
+	}
+
 private:
 	void clear();
 	void init ();

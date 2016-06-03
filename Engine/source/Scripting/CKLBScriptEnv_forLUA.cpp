@@ -385,7 +385,7 @@ void CKLBScriptEnv::call_eventUpdateError(const char* funcName, CKLBObjectScript
 	lua.callback(funcName, "P", obj);
 }
 
-bool CKLBScriptEnv::call_netAPI_callback(const char* funcName, CKLBObjectScriptable* /*obj*/, int uniq, int msg, int status, CKLBJsonItem * pRoot) {
+bool CKLBScriptEnv::call_netAPI_callback(const char* funcName, CKLBObjectScriptable* /*obj*/, int uniq, int msg, int status, const char * response) {
 	if(!funcName) return false;
 
 	CLuaState& lua = CKLBLuaEnv::getInstance().getState();
@@ -393,11 +393,7 @@ bool CKLBScriptEnv::call_netAPI_callback(const char* funcName, CKLBObjectScripta
 	lua.retInt(uniq);
 	lua.retInt(msg);
 	lua.retInt(status);
-	if(pRoot) {
-		CKLBUtility::jsonItem2lua(lua, pRoot);
-	} else {
-		lua.retNil();
-	}
+	lua.retString(response);
 	return lua.call(4, funcName);
 }
 

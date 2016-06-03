@@ -17,7 +17,7 @@
 #define CWin32Platform_h
 
 #include "CPFInterface.h"
-#include "CWin32Audio.h"
+#include "CWin32BassAudio.h"
 #include "CWin32Widget.h"
 #include <setjmp.h>
 
@@ -57,8 +57,7 @@ class CWin32Platform : public IPlatformRequest
 {
 	friend class CWin32Font;
 	friend class CWin32Widget;
-	friend class CWin32AudioMgr;
-	friend class CWin32MP3;
+	friend class CWin32BassAudio;
 public:
 	CWin32Platform(HWND hWnd);
 	virtual ~CWin32Platform();
@@ -228,7 +227,7 @@ private:
 	enum {
 		SND_SLOT = 256
 	};
-	CWin32Audio			m_audio[ SND_SLOT ];
+	CWin32BassAudio		m_audio[ SND_SLOT ];
 	HWND				m_hWnd;
 	HDC					m_hDC;
 

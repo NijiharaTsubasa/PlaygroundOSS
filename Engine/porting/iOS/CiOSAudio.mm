@@ -953,10 +953,13 @@ bool AudioFileMemory::loadFile(const char* url) {
 	m_decryptBuffer	= NULL;
 	FILE* pFile = fopen(url,"rb");
 	if (pFile) {
-		u8 hdr[4];
-		fread(hdr, 1,4,pFile);
+		u8 hdr[16];
+		fread(hdr, 1,16,pFile);
 		
 		u32 hasHeader = decryptSetup( (u8*)url , hdr );
+		if (hasHeader == 2) {
+			hasHeader = 4;
+		}
 
 		// get Size
 		fseek(pFile, 0, SEEK_END);

@@ -41,3 +41,9 @@ project.xcworkspace/
 !libcurl.a
 *.so
 *.dll
+*.obj
+!bass.dll
+*.log
+Engine/porting/Win32/Debug
+Engine/porting/Win32/Release
+Engine/porting/Win32/Output

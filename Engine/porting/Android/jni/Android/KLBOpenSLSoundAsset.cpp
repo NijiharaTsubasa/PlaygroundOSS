@@ -50,7 +50,7 @@ int KLBOpenSLSoundAsset::seek_func(void *datasource, ogg_int64_t offset, int whe
 	// DEBUG_PRINT("AUDIO; seek_func(current=%d, offset=%d, whence=%d, new=%d)", me->src_location, (unsigned int)offset, whence, new_pos);
 	me->src_location = new_pos;
 	
-	fseek(me->fp, me->src_location + (me->decryptor.m_useNew ? 4 : 0), SEEK_SET);
+	fseek(me->fp, me->src_location + (me->decryptor.m_useNew * me->decryptor.m_useNew * 4), SEEK_SET);
 	me->decryptor.gotoOffset(me->src_location);
 	// TODO: update PCM buffer offset(pcm_total_read_pos)
 
@@ -95,23 +95,21 @@ pcm_total_read_pos(0)
 	fgetpos(fp, (fpos_t*)&src_file_size);
 	fseek(fp, 0, SEEK_SET);
 
-	u8 hdr[4];
-	hdr[0] = 0;
-	hdr[1] = 0;
-	hdr[2] = 0;
-	hdr[3] = 0;
-	fread(hdr, 1, 4, fp);
+	u8 hdr[16];
+	fread(hdr, 1, 16, fp);
 
 	if (is_se)
 	{
 		this->src_buf_flags |= 0x04;
 	}
 
-	decryptor.decryptSetup((const u8*)src_full_path, hdr);
-	if (decryptor.m_useNew) {
+	u32 result = decryptor.decryptSetup((const u8*)src_full_path, hdr);
+	if (result == 2) {
+		src_file_size -= 16;
+	} else if (result == 1) {
 		src_file_size -= 4;
-	}
-	else {
+		fseek(fp, 4, SEEK_SET);
+	} else {
 		fseek(fp, 0, SEEK_SET);
 	}
 

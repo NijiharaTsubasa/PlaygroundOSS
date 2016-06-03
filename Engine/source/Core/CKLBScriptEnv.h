@@ -134,7 +134,7 @@ public:
 	void call_eventUpdateError		(const char* funcName, CKLBObjectScriptable* obj);
 
 	// NetAPI
-	bool call_netAPI_callback		(const char* funcName, CKLBObjectScriptable* obj, int uniq, int msg, int status, CKLBJsonItem * pRoot);
+	bool call_netAPI_callback		(const char* funcName, CKLBObjectScriptable* obj, int uniq, int msg, int status, const char * response);
 	void call_netAPI_versionUp		(const char* funcName, CKLBObjectScriptable* obj, const char* clientVer, const char* serverVer);
 
 };

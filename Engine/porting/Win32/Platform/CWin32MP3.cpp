@@ -12,7 +12,7 @@
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
-*/
+
 #include "CWin32Platform.h"
 #include "CWin32MP3.h"
 #include "encryptFile.h"
@@ -112,14 +112,14 @@ CWin32MP3::loadMP3(const char * name)
 	if(!rfp) return false;
 	
 	if (CWin32Platform::g_useDecryption) {
-		u8 hdr[4];
-		hdr[0] = 0;
-		hdr[1] = 0;
-		hdr[2] = 0;
-		hdr[3] = 0;
-		fread(hdr,1,4,rfp);
+		u8 hdr[16];
+		fread(hdr,1,16,rfp);
 		u32 hasHeader = decryptSetup((const u8*)name, hdr);
-		if (hasHeader == 0) {
+		if (hasHeader == 2) {
+			fseek(rfp, 16, SEEK_SET);
+		} else if (hasHeader == 1) {
+			fseek(rfp, 4, SEEK_SET);
+		} else if (hasHeader == 0) {
 			fseek(rfp, 0, SEEK_SET);
 		}
 	}
@@ -350,3 +350,4 @@ CWin32MP3::loadMP3(const char * name)
 
 	return true;
 }
+*/

@@ -386,17 +386,19 @@ int fEncryptOpen					(sqlite3_vfs* vfs, const char *zName, sqlite3_file* file, i
 	
 	if (f) {
 		fileDecrypt->m_file	= f;
-		u8 header[4];
-		header[0] = 0;
-		header[1] = 0;
-		header[2] = 0;
-		header[3] = 0;
-		pltf.ifread(header,1,4,f);
+		u8 header[16];
+		pltf.ifread(header,1,16,f);
 		fileDecrypt->m_hasHeader = fileDecrypt->m_decrypt.decryptSetup((const u8*)zName, header);
 
 		pltf.ifseek(f, 0, SEEK_END);
-		fileDecrypt->m_size = pltf.iftell(f) - (fileDecrypt->m_hasHeader*4);
-		pltf.ifseek(f, (fileDecrypt->m_hasHeader*4), SEEK_SET);
+		if (fileDecrypt->m_hasHeader == 1) {
+			fileDecrypt->m_size = pltf.iftell(f) - 4;
+			pltf.ifseek(f, 4, SEEK_SET);
+		} else if (fileDecrypt->m_hasHeader == 2) {
+			fileDecrypt->m_size = pltf.iftell(f) - 16;
+			pltf.ifseek(f, 16, SEEK_SET);
+			fileDecrypt->m_hasHeader = 4; //懒得改前面了
+		}
 
 		return SQLITE_OK;
 	} else {

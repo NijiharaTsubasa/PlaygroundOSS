@@ -30,6 +30,7 @@
 
 // Net Task
 #include "CKLBStoreService.h"
+#include "CKLBNetAPI.h"
 
 // UI Task
 #include "CKLBUIActivityIndicator.h"
@@ -80,6 +81,7 @@ bool EngineTaskReference()
 	bResult = bResult && getFactoryFunc<CKLBStoreService>();
 	bResult = bResult && getFactoryFunc<CKLBUpdate>();
 	bResult = bResult && getFactoryFunc<CKLBUpdateZip>();
+	bResult = bResult && getFactoryFunc<CKLBNetAPI>();
 
 	// UI Task
 	bResult = bResult && getFactoryFunc<CKLBUIActivityIndicator>();

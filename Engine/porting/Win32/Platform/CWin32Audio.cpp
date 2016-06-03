@@ -16,7 +16,7 @@
 //
 //  CWin32Audio.cpp
 //
-
+/*
 #include <iostream>
 #include <io.h>
 #include <fcntl.h>
@@ -228,7 +228,7 @@ bool cAudioFadeParam::setFadeParam(s16 _fadeType, float _tgtVol, u32 _msec, s16 
 
 /*
     @brief  サウンドのフェードパラメータの初期処理(スレッドの作成など)
- */
+ *//*
 void cAudioFadeParam::AudioFadeParamInit()
 {
     // フェード管理用のスレッド作成
@@ -298,9 +298,9 @@ void cAudioFadeParam::Remove(void * _audio)
         pfadeParam = pNext;
     }
 }
-
-s32 cAudioFadeParam::ThreadAudioFadeParam(void * /*hThread*/, void * /*data*/)
-{
+*/
+//s32 cAudioFadeParam::ThreadAudioFadeParam(void * /*hThread*/, void * /*data*/)
+/*{
     while( 1 ) {
         cAudioFadeParam * pfadeParam = s_fadeParamList;
         while( pfadeParam ) {
@@ -484,9 +484,9 @@ CWin32Audio::resume(s32 _msec, float _tgtVol)
 	}
 }
 
-void
-CWin32Audio::seek(s32 /*millisec*/)
-{
+void*/
+//CWin32Audio::seek(s32 /*millisec*/)
+/*{
     if(!m_pDSBuffer) { return; }
 }
 
@@ -514,7 +514,7 @@ CWin32Audio::tell()
 	@brief	総演奏時間を取得
 	@param[in]	void
 	@return		s32		演奏時間(ミリ秒)
-*/
+*//*
 s32
 CWin32Audio::totalPlayTime()
 {
@@ -605,9 +605,9 @@ CWin32Audio::setFadeRatio(float _fadeRatio)
     updateVolume();
 }
 
-void
-CWin32Audio::setPan(float /*pan*/)
-{
+void*/
+//CWin32Audio::setPan(float /*pan*/)
+/*{
 }
 
 void
@@ -632,9 +632,9 @@ CWin32Audio::soundBufEventThread(LPVOID _lpParam)
 	return (DWORD)0;
 }
 
-DWORD WINAPI
-CWin32Audio::soundBufEvent(LPVOID /*_lpParam*/)
-{
+DWORD WINAPI*/
+//CWin32Audio::soundBufEvent(LPVOID /*_lpParam*/)
+/*{
 	while( 1 ) {
 		DWORD eventNo = WaitForMultipleObjects(SOUND_EVENT_NUM, m_soundEvent.m_eventHandle, FALSE, INFINITE);
 		switch( eventNo ) 
@@ -857,13 +857,13 @@ CWin32AudioMgr::loadWAV(CWin32Audio& audio, SNDINFO * info)
 	// Decryption
 	u32 hasHeader = 0;
 	if (CWin32Platform::g_useDecryption) {
-		u8 hdr[4];
-		hdr[0] = 0;
-		hdr[1] = 0;
-		hdr[2] = 0;
-		hdr[3] = 0;
-		fread(hdr,1,4,pFile);
+		u8 hdr[16];
+		fread(hdr,1,16,pFile);
 		hasHeader = decryptSetup((const u8*)soundpath, hdr);
+	}
+
+	if (hasHeader == 2) {
+		hasHeader = 4;
 	}
 
 	fseek	(pFile, 0, SEEK_END);
@@ -953,3 +953,4 @@ CWin32AudioMgr::loadMP3(CWin32Audio& audio, SNDINFO * info)
 	return mp3.readData(info->data, info->size);
 }
 
+*/
