@@ -47,3 +47,4 @@ project.xcworkspace/
 Engine/porting/Win32/Debug
 Engine/porting/Win32/Release
 Engine/porting/Win32/Output
+Engine/porting/Win32/SampleProject

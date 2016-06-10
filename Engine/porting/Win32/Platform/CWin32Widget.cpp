@@ -455,9 +455,19 @@ CWin32WebWidget::create(IWidget::CONTROL type, int id, const char * caption,
 				*os_version = 0;
 				os_version++;
 				*(strchr(os_version, ';')) = 0;
+				int type = 2; //安卓
+				if (strcmp(platform_info, "Win32") == 0) {
+					sprintf(platform_info, "iOS");
+					sprintf(os_version, "iPad4_4 iPad 7.0");
+					type = 1;
+				}
+				else if (strcmp(platform_info, "iOS") == 0) {
+					type = 1;
+				}
+
 				char *cHeader = KLBNEWA(char, 2000);
-				sprintf(cHeader, "API-Model: straightforward\r\Bundle-Version: %s\r\nClient-Version: %s\r\nOS-Version: %s\r\nOS: %s\r\nApplication-ID: %s\r\nTime-Zone: JST\r\nRegion: %s\r\n%s%s"
-					, CPFInterface::getInstance().platform().getBundleVersion(), client, os_version, platform_info, applicationId, region, authorize, user_id);
+				sprintf(cHeader, "API-Model: straightforward\r\Bundle-Version: %s\r\nClient-Version: %s\r\nOS-Version: %s\r\nOS: %s\r\nPlatform-Type: %d\r\nApplication-ID: %s\r\nTime-Zone: JST\r\nRegion: %s\r\n%s%s"
+					, CPFInterface::getInstance().platform().getBundleVersion(), client, os_version, platform_info, type, applicationId, region, authorize, user_id);
 				KLBDELETEA(authorize);
 				KLBDELETEA(user_id);
 				KLBDELETEA(platform_info);
