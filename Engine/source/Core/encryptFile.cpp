@@ -127,7 +127,7 @@ u32 CDecryptBaseClass::decryptSetup(const u8* ptr, const u8* hdr) {
 		m_userCtx.Type0.salt = (length & 0x3F) + 1;
 		m_userCtx.Type0.pos = 0;
 		const char* extname = strrchr(reinterpret_cast<const char*>(ptr), '.');
-		if (extname[1] == 'd' && extname[2] == 'b') {
+		if (extname && extname[1] == 'd' && extname[2] == 'b') {
 			m_userCtx.Type0.status = m_userCtx.Type0.undetected;
 		}
 		else {
