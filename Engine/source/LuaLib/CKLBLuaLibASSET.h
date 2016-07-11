@@ -40,6 +40,8 @@ private:
 	static s32	luaGetAssetPathIfNotExist(lua_State * L);
 	static s32	luaRegisterNotFound(lua_State * L);
 	static s32	luaSetPlaceHolder(lua_State * L);
+	static s32	luaStartDownload(lua_State * L);
+	static s32	luaKillDownload(lua_State * L);
 };
 
 

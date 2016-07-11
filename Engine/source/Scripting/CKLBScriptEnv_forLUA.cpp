@@ -408,5 +408,10 @@ void CKLBScriptEnv::call_assetNotFound(const char* funcName, CKLBObjectScriptabl
 	CLuaState& lua = CKLBLuaEnv::getInstance().getState();
 	lua.callback(funcName, "SS", imag, texb);
 }
+void CKLBScriptEnv::call_microDownload(const char* funcName, CKLBObjectScriptable* /*obj*/, const int result) {
+	if (!funcName) { return; }
+	CLuaState& lua = CKLBLuaEnv::getInstance().getState();
+	lua.callback(funcName, "IIII", result, result, result, result); //不知道前三个参数是啥，将来用到了再写
+}
 #endif
 #endif

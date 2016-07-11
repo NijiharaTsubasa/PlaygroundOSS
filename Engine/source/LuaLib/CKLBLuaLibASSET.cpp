@@ -15,6 +15,7 @@
 */
 #include "CKLBLuaLibASSET.h"
 #include "CKLBUtility.h"
+#include "CKLBMicroDownload.h"
 
 static ILuaFuncLib::DEFCONST luaConst[] = {
 //	{ "DBG_M_SWITCH",	DBG_MENU::M_SWITCH },
@@ -30,25 +31,25 @@ CKLBLuaLibASSET::~CKLBLuaLibASSET() {}
 void
 CKLBLuaLibASSET::addLibrary()
 {
-	addFunction("ASSET_getImageSize",		CKLBLuaLibASSET::luaGetImageSize);
-	addFunction("ASSET_getBoundSize",		CKLBLuaLibASSET::luaGetBoundSize);
-	addFunction("ASSET_getAssetInfo",		CKLBLuaLibASSET::luaGetAssetInfo);
-	addFunction("ASSET_delExternal",		CKLBLuaLibASSET::luaDelExternal);
-	addFunction("ASSET_getExternalFree",	CKLBLuaLibASSET::luaGetExternalFree);
-	addFunction("ASSET_getAssetPathIfNotExist", CKLBLuaLibASSET::luaGetAssetPathIfNotExist);
-	addFunction("ASSET_registerNotFound", CKLBLuaLibASSET::luaRegisterNotFound);
-	addFunction("ASSET_setPlaceHolder", CKLBLuaLibASSET::luaSetPlaceHolder);
-	//ASSET_getFileList 或 ASSET_FilePath(3.x)
+	addFunction("ASSET_getImageSize",			CKLBLuaLibASSET::luaGetImageSize);
+	addFunction("ASSET_getBoundSize",			CKLBLuaLibASSET::luaGetBoundSize);
+	addFunction("ASSET_getAssetInfo",			CKLBLuaLibASSET::luaGetAssetInfo);
+	addFunction("ASSET_delExternal",			CKLBLuaLibASSET::luaDelExternal);
+	addFunction("ASSET_getExternalFree",		CKLBLuaLibASSET::luaGetExternalFree);
+	addFunction("ASSET_getAssetPathIfNotExist",	CKLBLuaLibASSET::luaGetAssetPathIfNotExist);
+	addFunction("ASSET_registerNotFound",		CKLBLuaLibASSET::luaRegisterNotFound);
+	addFunction("ASSET_setPlaceHolder",			CKLBLuaLibASSET::luaSetPlaceHolder);
+	addFunction("ASSET_startDownload",			CKLBLuaLibASSET::luaStartDownload);
+	addFunction("ASSET_killDownload",			CKLBLuaLibASSET::luaKillDownload);
+	//ASSET_getFileList
 	//ASSET_CreateImageTexture
 	//ASSET_GridRequestCache
 	//ASSET_LoadImage
 	//ASSET_GridLock
 	//ASSET_GridError
 	//ASSET_MipmapOnce
-	//ASSET_GridSetDieCallback\
-	//ASSET_startDownload
+	//ASSET_GridSetDieCallback
 	//ASSET_pauseDownload
-	//ASSET_killDownload
 }
 
 s32
@@ -189,14 +190,55 @@ CKLBLuaLibASSET::luaGetAssetPathIfNotExist(lua_State * L)
 		return 1;
 	}
 	const char* input = lua.getString(1);
-	const char* res = CPFInterface::getInstance().platform().getFullPath(input, NULL);
-	if (res) {
-		lua.retNil();
-		delete[] res;
+	char * filename_tmp = KLBNEWA(char, 1000);
+	if (strncmp(input, "asset://", 8) && strncmp(input, "file://", 7)) {
+		sprintf(filename_tmp, "asset://%s", input);
 	}
 	else {
-		lua.retString(input);
+		sprintf(filename_tmp, "%s", input);
 	}
+	char* filename = KLBNEWA(char, 1000);
+	int len = strlen(input);
+	if (!(input[len - 5] == '.' && input[len - 4] == 'i' && input[len - 3] == 'm' && input[len - 2] == 'a' && input[len - 1] == 'g') && !(input[len - 5] == '.' && input[len - 4] == 't' && input[len - 3] == 'e' && input[len - 2] == 'x' && input[len - 1] == 'b')) {
+		if (CPFInterface::getInstance().platform().getPlatform()[0] == 'A') { //Android
+			sprintf(filename, "%s.ogg", filename_tmp);
+		} else {
+			sprintf(filename, "%s.mp3", filename_tmp);
+		}
+	}
+	else {
+		sprintf(filename, "%s", filename_tmp);
+	}
+	
+	IReadStream* stream = CPFInterface::getInstance().platform().openReadStream(filename, true);
+	if (stream->getStatus() != IReadStream::ESTATUS::NORMAL) {
+		lua.retString(filename_tmp);
+	}
+	else {
+		char read[5];
+		read[4] = 0;
+		stream->readBlock(read, 4);
+		if (strcmp(read, "LINK") == 0) {
+			stream->readBlock(read, 4);
+			char* texbPath = KLBNEWA(char, stream->getSize() - stream->getPosition());
+			stream->readBlock(texbPath, stream->getSize() - stream->getPosition());
+			sprintf(filename, "asset://%s", texbPath);
+			KLBDELETEA(texbPath);
+			delete stream;
+			stream = CPFInterface::getInstance().platform().openReadStream(filename, true);
+			if (stream->getStatus() != IReadStream::ESTATUS::NORMAL) {
+				lua.retString(filename);
+			}
+			else {
+				lua.retNil();
+			}
+		} else {
+			lua.retNil();
+		}
+	}
+	KLBDELETEA(filename_tmp);
+	KLBDELETEA(filename);
+	delete stream;
 	return 1;
 }
 
@@ -270,5 +312,28 @@ s32 CKLBLuaLibASSET::luaSetPlaceHolder(lua_State * L)
 	const char * placeholder = lua.getString(1);
 	CKLBAssetManager& pAssetManager = CKLBAssetManager::getInstance();
 	pAssetManager.setPlaceHolder(placeholder);
+	return 1;
+}
+
+s32 CKLBLuaLibASSET::luaStartDownload(lua_State * L)
+{
+	CLuaState lua(L);
+	int argc = lua.numArgs();
+	if (argc != 3) {
+		lua.retBool(false);
+		return 1;
+	}
+	const char * placeholder = lua.getString(1);
+	CKLBMicroDownload& pMicroDownload = CKLBMicroDownload::getInstance();
+	int nonce = pMicroDownload.startDownload(lua.getString(1), lua.getString(2), lua.getString(3));
+	lua.retInt(nonce);
+	return 1;
+}
+
+s32 CKLBLuaLibASSET::luaKillDownload(lua_State * L)
+{
+	CLuaState lua(L);
+	CKLBMicroDownload& pMicroDownload = CKLBMicroDownload::getInstance();
+	pMicroDownload.killAllDownloads();
 	return 1;
 }

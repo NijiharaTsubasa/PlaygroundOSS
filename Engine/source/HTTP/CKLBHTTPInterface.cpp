@@ -106,6 +106,7 @@ void CKLBHTTPInterface::download() {
 		curl_easy_setopt(m_pCurl, CURLOPT_PROGRESSDATA,		(void*)this		);
 		curl_easy_setopt(m_pCurl, CURLOPT_WRITEHEADER,		(void*)this		);
  		curl_easy_setopt(m_pCurl, CURLOPT_HEADERFUNCTION,	headerReceive_func);
+		curl_easy_setopt(m_pCurl, CURLOPT_FOLLOWLOCATION,	true);
 #ifndef _WIN32
 		curl_easy_setopt(m_pCurl, CURLOPT_ACCEPT_ENCODING,	"gzip,deflate");
 #endif
@@ -465,8 +466,10 @@ void CKLBHTTPInterface::init() {
 
 void CKLBHTTPInterface::clear() {
 	// Force file closing if necessary.
-	delete m_pTmpFile;
-	m_pTmpFile = NULL;
+	if (m_pTmpFile != NULL) {
+		delete m_pTmpFile;
+		m_pTmpFile = NULL;
+	}
 
 	KLBDELETEA(m_url);
 	KLBDELETEA(m_buffer);

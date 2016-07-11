@@ -436,7 +436,7 @@ CKLBAssetManager::loadAsset(u8* stream, u32 streamSize, CKLBAbstractAsset** ppAs
 			const char* imagPath = m_currentLoadingFile;
 			m_currentLoadingFile = fileName;
 			IReadStream* pStream = pf.openReadStream(fileName, pf.useEncryption());
-			if (pStream->getStatus() == IReadStream::ESTATUS::NOT_FOUND) {
+			if (pStream->getStatus() == IReadStream::ESTATUS::NOT_FOUND || pStream->getSize() == 0) {
 				if (m_onNotFoundCallback) {
 					CKLBScriptEnv::getInstance().call_assetNotFound(m_onNotFoundCallback, NULL, imagPath, m_currentLoadingFile);
 				}

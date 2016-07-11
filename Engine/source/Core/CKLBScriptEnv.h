@@ -139,6 +139,7 @@ public:
 
 	//ASSET_registerNotFound
 	void call_assetNotFound			(const char* funcName, CKLBObjectScriptable* obj, const char* imagAsset, const char* texbAsset);
+	void call_microDownload			(const char* funcName, CKLBObjectScriptable* obj, const int result);
 };
 
 #endif
