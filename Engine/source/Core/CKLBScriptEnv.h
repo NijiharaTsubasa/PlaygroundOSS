@@ -137,6 +137,8 @@ public:
 	bool call_netAPI_callback		(const char* funcName, CKLBObjectScriptable* obj, int uniq, int msg, int status, const char * response);
 	void call_netAPI_versionUp		(const char* funcName, CKLBObjectScriptable* obj, const char* clientVer, const char* serverVer);
 
+	//ASSET_registerNotFound
+	void call_assetNotFound			(const char* funcName, CKLBObjectScriptable* obj, const char* imagAsset, const char* texbAsset);
 };
 
 #endif

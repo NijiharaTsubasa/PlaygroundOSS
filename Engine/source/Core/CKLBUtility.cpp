@@ -331,6 +331,11 @@ CKLBUtility::loadAsset(const char * asset, u32 * handle, IKLBAssetPlugin* plugIn
 	if(!pAsset) {
 		return NULL;
 	}
+
+	if (pAsset->isReplaced()) {
+		asset = pAssetManager.getPlaceHolder();
+	}
+
 	if (handle) {
 		*handle = CKLBDataHandler::allocateHandle(pAsset);
 	}

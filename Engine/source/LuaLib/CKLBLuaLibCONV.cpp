@@ -15,6 +15,7 @@
 */
 #include "CKLBLuaLibCONV.h"
 #include "CKLBUtility.h"
+#include "base64.h"
 
 static CKLBLuaLibCONV libdef(0);
 
@@ -28,6 +29,11 @@ CKLBLuaLibCONV::addLibrary()
 	addFunction("CONV_Lua2Json",     CKLBLuaLibCONV::lua2json);
 	addFunction("CONV_Json2Lua",     CKLBLuaLibCONV::json2lua);
 	addFunction("CONV_JsonFile2Lua", CKLBLuaLibCONV::jsonfile2lua);
+	//4.0新增，只实现了LL需要的部分
+	//addFunction("CONV_base64_encode", CKLBLuaLibCONV::base64Encode);
+	addFunction("CONV_base64_decode", CKLBLuaLibCONV::base64Decode);
+	//CONV_xor_string
+	//CONV_hexlify
 }
 
 
@@ -87,3 +93,21 @@ CKLBLuaLibCONV::jsonfile2lua(lua_State * L)
 
 	return 1;
 }
+
+int
+CKLBLuaLibCONV::base64Decode(lua_State * L)
+{
+	CLuaState lua(L);
+	const char * base64 = lua.getString(1);
+	lua.retString(base64_decode(base64).c_str());
+	return 1;
+}
+/*
+int
+CKLBLuaLibCONV::base64Encode(lua_State * L)
+{
+	CLuaState lua(L);
+	const char * base64 = lua.getString(1);
+	lua.retString(base64_encode(reinterpret_cast<u8 const*>(base64), strlen(base64)).c_str); //需要判断长度，万一中间有\0
+	return 1;
+}*/

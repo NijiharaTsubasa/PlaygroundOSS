@@ -34,6 +34,9 @@ CKLBAssetManager::CKLBAssetManager()
 , m_currentLoadingFile	(NULL)
 , m_maxAssetEntry   	(0)
 , m_unloaded			(false)
+, m_placeholder			(NULL)
+, m_onNotFoundCallback	(NULL)
+, m_shouldReplace		(false)
 {
 	memset32(m_arrayByCharCode, NULL, 256*sizeof(IKLBAssetPlugin*));
 //	init();	// 2012.12.11  Reboot時に通らない為、外で明示的に呼びます
@@ -347,6 +350,12 @@ CKLBAssetManager::loadAssetByFileName(const char* fileName, IKLBAssetPlugin* plu
 				m_currentLoadingFile = NULL;
 				delete pStream;
 				if(!bResult || !pAsset) {
+					if (m_shouldReplace) {
+						m_shouldReplace = false;
+						CKLBAbstractAsset* replaced = loadAssetByFileName(m_placeholder, plugin, noStream, asyncLoad);
+						replaced->m_replaced = true;
+						return replaced;
+					}
 					return NULL;
 				}
 				return pAsset;
@@ -424,8 +433,18 @@ CKLBAssetManager::loadAsset(u8* stream, u32 streamSize, CKLBAbstractAsset** ppAs
 			char fileName[500];
 			sprintf(fileName, "asset://%s", stream);	// C String.
 			IPlatformRequest& pf = CPFInterface::getInstance().platform();
+			const char* imagPath = m_currentLoadingFile;
 			m_currentLoadingFile = fileName;
 			IReadStream* pStream = pf.openReadStream(fileName, pf.useEncryption());
+			if (pStream->getStatus() == IReadStream::ESTATUS::NOT_FOUND) {
+				if (m_onNotFoundCallback) {
+					CKLBScriptEnv::getInstance().call_assetNotFound(m_onNotFoundCallback, NULL, imagPath, m_currentLoadingFile);
+				}
+				if (m_placeholder && strcmp(imagPath, m_placeholder)) {
+					m_shouldReplace = true;
+					return false;
+				}
+			}
 			if (pStream) {
 				bool result = loadAssetStream(pStream, ppAsset,0,useAsync);
 				delete pStream;	// DO NOT USE KLBDELETE : platform use "new"
@@ -670,6 +689,7 @@ CKLBAbstractAsset::CKLBAbstractAsset()
 , m_assetID		(NULL_IDX)
 , m_refCount	(0)
 , m_marked		(false)
+, m_replaced	(false)
 {
 }
 

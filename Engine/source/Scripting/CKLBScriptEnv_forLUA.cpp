@@ -403,5 +403,10 @@ void CKLBScriptEnv::call_netAPI_versionUp		(const char* funcName, CKLBObjectScri
 	lua.callback(funcName, "PSS", obj, clientVer, serverVer);
 }
 
+void CKLBScriptEnv::call_assetNotFound(const char* funcName, CKLBObjectScriptable* /*obj*/, const char* imag, const char* texb) {
+	if (!funcName) { return; }
+	CLuaState& lua = CKLBLuaEnv::getInstance().getState();
+	lua.callback(funcName, "SS", imag, texb);
+}
 #endif
 #endif

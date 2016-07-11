@@ -125,6 +125,8 @@ public:
 
 	inline
 	const char*		getName					()	{ return m_pName; }
+
+	bool			isReplaced				()	{ return m_replaced; }
 protected:
 	const
 	char*				m_pName;		/* Used by debugger    */
@@ -135,6 +137,7 @@ protected:
 	u16					m_assetID;		/* Runtime decided ID */
 	u16					m_refCount;
 	bool				m_marked;
+	bool				m_replaced;
 protected:
 	char*	allocateName		(void* ptr, u32 size);
 };
@@ -390,6 +393,14 @@ private:
 	CKLBAssetManager();
 	~CKLBAssetManager();
 	void _release();
+
+	const char* m_onNotFoundCallback;
+	const char* m_placeholder;
+	bool m_shouldReplace;
+public:
+	void registerNotFound(const char* onNotFound) { m_onNotFoundCallback = onNotFound; }
+	void setPlaceHolder(const char* placeholder) { m_placeholder = placeholder; }
+	const char* getPlaceHolder() { return m_placeholder; }
 };
 
 #endif

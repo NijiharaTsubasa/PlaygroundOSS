@@ -35,6 +35,20 @@ CKLBLuaLibASSET::addLibrary()
 	addFunction("ASSET_getAssetInfo",		CKLBLuaLibASSET::luaGetAssetInfo);
 	addFunction("ASSET_delExternal",		CKLBLuaLibASSET::luaDelExternal);
 	addFunction("ASSET_getExternalFree",	CKLBLuaLibASSET::luaGetExternalFree);
+	addFunction("ASSET_getAssetPathIfNotExist", CKLBLuaLibASSET::luaGetAssetPathIfNotExist);
+	addFunction("ASSET_registerNotFound", CKLBLuaLibASSET::luaRegisterNotFound);
+	addFunction("ASSET_setPlaceHolder", CKLBLuaLibASSET::luaSetPlaceHolder);
+	//ASSET_getFileList 或 ASSET_FilePath(3.x)
+	//ASSET_CreateImageTexture
+	//ASSET_GridRequestCache
+	//ASSET_LoadImage
+	//ASSET_GridLock
+	//ASSET_GridError
+	//ASSET_MipmapOnce
+	//ASSET_GridSetDieCallback\
+	//ASSET_startDownload
+	//ASSET_pauseDownload
+	//ASSET_killDownload
 }
 
 s32
@@ -165,6 +179,27 @@ CKLBLuaLibASSET::luaGetExternalFree(lua_State * L)
 	return 1;
 }
 
+s32
+CKLBLuaLibASSET::luaGetAssetPathIfNotExist(lua_State * L)
+{
+	CLuaState lua(L);
+	int argc = lua.numArgs();
+	if (argc != 1) {
+		lua.retNil();
+		return 1;
+	}
+	const char* input = lua.getString(1);
+	const char* res = CPFInterface::getInstance().platform().getFullPath(input, NULL);
+	if (res) {
+		lua.retNil();
+		delete[] res;
+	}
+	else {
+		lua.retString(input);
+	}
+	return 1;
+}
+
 void CKLBLuaLibASSET::cmdGetImageSize(const char* asset_name, s32* pReturnWidth, s32* pReturnHeight)
 {
 	u32 handle;
@@ -207,4 +242,33 @@ void CKLBLuaLibASSET::cmdGetAssetInfo(const char* asset_name, s32* pReturnImgWid
 
 		CKLBDataHandler::releaseHandle(handle);
 	}
+}
+
+
+s32 CKLBLuaLibASSET::luaRegisterNotFound(lua_State * L)
+{
+	CLuaState lua(L);
+	int argc = lua.numArgs();
+	if (argc != 1) {
+		lua.retBool(false);
+		return 1;
+	}
+	const char * callback = lua.getString(1);
+	CKLBAssetManager& pAssetManager = CKLBAssetManager::getInstance();
+	pAssetManager.registerNotFound(callback);
+	return 1;
+}
+
+s32 CKLBLuaLibASSET::luaSetPlaceHolder(lua_State * L)
+{
+	CLuaState lua(L);
+	int argc = lua.numArgs();
+	if (argc != 1) {
+		lua.retBool(false);
+		return 1;
+	}
+	const char * placeholder = lua.getString(1);
+	CKLBAssetManager& pAssetManager = CKLBAssetManager::getInstance();
+	pAssetManager.setPlaceHolder(placeholder);
+	return 1;
 }
