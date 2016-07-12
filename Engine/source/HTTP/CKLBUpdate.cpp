@@ -64,9 +64,27 @@ enum {
 	UPDATE_KILL_LOCK		= 1,
 };
 
+enum {
+	CKLBUPDATE_DOWNLOAD_FORBIDDEN,
+	CKLBUPDATE_DOWNLOAD_INVALID_SIZE,
+	CKLBUPDATE_DOWNLOAD_NODATA,
+	CKLBUPDATE_DOWNLOAD_ERROR,
+	CKLBUPDATE_UNZIP_ERROR
+};
+
+
 static IFactory::DEFCMD cmd[] = {
 	{ 0, 0 }
 };
+
+static IFactory::DEFCMD cmd2[] = {
+	{ "CKLBUPDATE_DOWNLOAD_FORBIDDEN", CKLBUPDATE_DOWNLOAD_FORBIDDEN },
+	{ "CKLBUPDATE_DOWNLOAD_INVALID_SIZE", CKLBUPDATE_DOWNLOAD_INVALID_SIZE },
+	{ "CKLBUPDATE_DOWNLOAD_NODATA", CKLBUPDATE_DOWNLOAD_NODATA },
+	{ "CKLBUPDATE_DOWNLOAD_ERROR", CKLBUPDATE_DOWNLOAD_ERROR },
+	{ "CKLBUPDATE_UNZIP_ERROR", CKLBUPDATE_UNZIP_ERROR }
+};
+
 
 static CKLBTaskFactory<CKLBUpdate>		factoryA("ONLINE_Update",			CLS_KLBAPPUPDATE,		cmd);
 static CKLBTaskFactory<CKLBUpdateZip>	factoryB("ONLINE_CompleteZip",		CLS_KLBAPPUPDATEZIP,	cmd);
@@ -81,9 +99,10 @@ enum {
 	ARG_UNZIP_CALLBACK,
 	ARG_FINISH_CALLBACK,
 	ARG_ERROR_CALLBACK,
+	ARG_ERROR_CALLBACK_WITH_CODE,
 
 	ARG_REQUIRE = ARG_TMPNAME,
-	ARG_NUM = ARG_ERROR_CALLBACK
+	ARG_NUM = ARG_ERROR_CALLBACK_WITH_CODE
 };
 
 enum {
@@ -257,6 +276,7 @@ CKLBUpdate::initScript(CLuaState& lua)
 	const char * callbackUnzip		= (argc >= ARG_UNZIP_CALLBACK)		? lua.getString(ARG_UNZIP_CALLBACK)		: NULL;
 	const char * callbackFinish		= (argc >= ARG_FINISH_CALLBACK)		? lua.getString(ARG_FINISH_CALLBACK)	: NULL;
 	const char * callbackError		= (argc >= ARG_ERROR_CALLBACK)		? lua.getString(ARG_ERROR_CALLBACK)		: NULL;
+	const char * callbackErrorWithCode = (argc >= ARG_ERROR_CALLBACK_WITH_CODE) ? lua.getString(ARG_ERROR_CALLBACK_WITH_CODE) : NULL;
 	
 	const char * zip_url;
 	const char * zip_size;
@@ -277,6 +297,7 @@ CKLBUpdate::initScript(CLuaState& lua)
 	m_callbackZIP		= CKLBUtility::copyString(callbackUnzip);
 	m_callbackFinish	= CKLBUtility::copyString(callbackFinish);
 	m_callbackError		= callbackError ? CKLBUtility::copyString(callbackError) : NULL;
+	m_callbackErrorWithCode = callbackErrorWithCode ? CKLBUtility::copyString(callbackErrorWithCode) : NULL;
 
 	return regist(NULL, P_NORMAL);
 }
@@ -325,7 +346,7 @@ CKLBUpdate::die()
 	KLBDELETEA(m_callbackDL);
 	KLBDELETEA(m_callbackFinish);
 	KLBDELETEA(m_callbackError);
-
+	KLBDELETEA(m_callbackErrorWithCode);
 	KLBDELETE(m_unzip);
 }
 
@@ -391,6 +412,7 @@ CKLBUpdate::exec_download(u32 /*deltaT*/)
 			m_eStep = S_INIT_UNZIP;
 		} else {
 			CKLBScriptEnv::getInstance().call_eventUpdateError(m_callbackError, this);
+			CKLBScriptEnv::getInstance().call_eventUpdateErrorWithCode(m_callbackError, this, CKLBUPDATE_DOWNLOAD_ERROR, m_httpIF->getHttpState(), 0); //第三个参数没用到，先不写
 			DEBUG_PRINT("[update] download success but with invalid size. retry.");
 			m_eStep = S_INIT_DL;
 		}

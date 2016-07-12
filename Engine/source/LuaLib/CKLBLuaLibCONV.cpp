@@ -15,7 +15,7 @@
 */
 #include "CKLBLuaLibCONV.h"
 #include "CKLBUtility.h"
-#include "base64.h"
+#include "crypto_base64.h"
 
 static CKLBLuaLibCONV libdef(0);
 
@@ -99,7 +99,8 @@ CKLBLuaLibCONV::base64Decode(lua_State * L)
 {
 	CLuaState lua(L);
 	const char * base64 = lua.getString(1);
-	lua.retString(base64_decode(base64).c_str());
+	std::string result = base64_decode(base64);
+	lua.retBinary(result.c_str(), result.length());
 	return 1;
 }
 /*

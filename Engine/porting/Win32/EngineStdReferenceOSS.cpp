@@ -142,6 +142,7 @@ bool EngineTaskReference()
 #include "CKLBScrMgrPage.h"
 #include "CKLBScrMgrSolid.h"
 #include "CKLBTexturePacker.h"
+#include "CKLBLuaLibCRYPTO.h"
 
 bool EngineLuaFuncReference()
 {
@@ -166,6 +167,7 @@ bool EngineLuaFuncReference()
 	bResult = bResult && getFuncRegister<CKLBLuaLibUI>();
 	bResult = bResult && getFuncRegister<CKLBLuaLibUPDATE>();
 	bResult = bResult && getFuncRegister<CKLBLuaLibPackerControl>();
+	bResult = bResult && getFuncRegister<CKLBLuaLibCRYPTO>();
 	bResult = bResult && (0 != CKLBAppScriptIF::setValue);
 
 	return bResult;

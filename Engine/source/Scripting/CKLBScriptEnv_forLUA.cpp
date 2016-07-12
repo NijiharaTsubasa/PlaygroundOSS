@@ -385,6 +385,12 @@ void CKLBScriptEnv::call_eventUpdateError(const char* funcName, CKLBObjectScript
 	lua.callback(funcName, "P", obj);
 }
 
+void CKLBScriptEnv::call_eventUpdateErrorWithCode(const char* funcName, CKLBObjectScriptable* obj, int errCode, int httpCode, int curlCode) {
+	if (!funcName) { return; }
+	CLuaState& lua = CKLBLuaEnv::getInstance().getState();
+	lua.callback(funcName, "PIII", obj, errCode, httpCode, curlCode);
+}
+
 bool CKLBScriptEnv::call_netAPI_callback(const char* funcName, CKLBObjectScriptable* /*obj*/, int uniq, int msg, int status, const char * response) {
 	if(!funcName) return false;
 

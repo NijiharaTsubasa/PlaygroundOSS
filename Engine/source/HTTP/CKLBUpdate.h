@@ -107,6 +107,7 @@ protected:
 	const char			*	m_callbackZIP;
 	const char			*	m_callbackFinish;
 	const char			*	m_callbackError;
+	const char			*	m_callbackErrorWithCode;
 	
 	void*					m_thread;
 	const char			*	m_outPath;

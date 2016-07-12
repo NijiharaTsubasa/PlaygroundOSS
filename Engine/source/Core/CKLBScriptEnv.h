@@ -132,6 +132,7 @@ public:
 	void call_eventUpdateZIP		(const char* funcName, CKLBObjectScriptable* obj, int progress, int total);
 	void call_eventUpdateComplete	(const char* funcName, CKLBObjectScriptable* obj);
 	void call_eventUpdateError		(const char* funcName, CKLBObjectScriptable* obj);
+	void call_eventUpdateErrorWithCode (const char* funcName, CKLBObjectScriptable* obj, int errCode, int httpCode, int curlCode);
 
 	// NetAPI
 	bool call_netAPI_callback		(const char* funcName, CKLBObjectScriptable* obj, int uniq, int msg, int status, const char * response);

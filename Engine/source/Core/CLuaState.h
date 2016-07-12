@@ -96,6 +96,19 @@ public:
         const char * ret = lua_tostring(m_L, pos);
         return ret;
     }
+	inline const char * getBinary(int pos, size_t *length = NULL) {
+		size_t size;
+		if (!luaL_checklstring(m_L, pos, &size)) {
+			// 文字列ではない
+			errorMsg("binary", pos);
+			return 0;
+		}
+		const char * ret = lua_tolstring(m_L, pos, &size);
+		if (length != NULL) {
+			*length = size;
+		}
+		return ret;
+	}
     inline const void * getPointer(int pos) {
         if(!lua_islightuserdata(m_L, pos)) {
             // ポインタとは解釈できない
@@ -123,6 +136,7 @@ public:
     inline void retFloat	(float val)			{ lua_pushnumber(m_L, (lua_Number)val);		}
     inline void retDouble	(double val)		{ lua_pushnumber(m_L, (lua_Number)val);		}
     inline void retString	(const char * val)	{ lua_pushstring(m_L, val);					}
+	inline void retBinary	(const char * val, const int len) { lua_pushlstring(m_L, val, len); }
     inline void retPointer	(void * ptr)		{ lua_pushlightuserdata(m_L, ptr);			}
     inline void retGlobal	(const char * val)	{ lua_getglobal(m_L, val);					}
 

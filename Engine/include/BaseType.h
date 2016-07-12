@@ -205,6 +205,9 @@ typedef long long unsigned int u64;
 #define CLS_ASSETNODEANIM	(9 | CLS_KLBASSETCLASS)
 #define CLS_ASSETAI			(10| CLS_KLBASSETCLASS)
 
+//以下为后添加的task
+//micro download
+#define CLS_KLBMICRODOWNLOAD	(1000| CLS_KLBENGINECLASS | CLS_NONVISUALTASK)
 
 #ifdef DEBUG_MEMORY
 
