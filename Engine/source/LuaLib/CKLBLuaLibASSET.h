@@ -42,6 +42,7 @@ private:
 	static s32	luaSetPlaceHolder(lua_State * L);
 	static s32	luaStartDownload(lua_State * L);
 	static s32	luaKillDownload(lua_State * L);
+	static s32	luaGetFileList(lua_State * L);
 };
 
 

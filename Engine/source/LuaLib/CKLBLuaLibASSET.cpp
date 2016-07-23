@@ -16,6 +16,7 @@
 #include "CKLBLuaLibASSET.h"
 #include "CKLBUtility.h"
 #include "CKLBMicroDownload.h"
+#include <dirent.h>
 
 static ILuaFuncLib::DEFCONST luaConst[] = {
 //	{ "DBG_M_SWITCH",	DBG_MENU::M_SWITCH },
@@ -41,7 +42,7 @@ CKLBLuaLibASSET::addLibrary()
 	addFunction("ASSET_setPlaceHolder",			CKLBLuaLibASSET::luaSetPlaceHolder);
 	addFunction("ASSET_startDownload",			CKLBLuaLibASSET::luaStartDownload);
 	addFunction("ASSET_killDownload",			CKLBLuaLibASSET::luaKillDownload);
-	//ASSET_getFileList
+	addFunction("ASSET_getFileList",			CKLBLuaLibASSET::luaGetFileList);
 	//ASSET_CreateImageTexture
 	//ASSET_GridRequestCache
 	//ASSET_LoadImage
@@ -335,5 +336,40 @@ s32 CKLBLuaLibASSET::luaKillDownload(lua_State * L)
 	CLuaState lua(L);
 	CKLBMicroDownload& pMicroDownload = CKLBMicroDownload::getInstance();
 	pMicroDownload.killAllDownloads();
+	return 1;
+}
+
+s32 CKLBLuaLibASSET::luaGetFileList(lua_State * L)
+{
+	CLuaState lua(L);
+	if (lua.numArgs() != 1) {
+		lua.retNil();
+	}
+	else {
+		const char* path = lua.getString(1);
+		if (!strncmp(path, "file://", 7)) {
+			const char* fullpath = CPFInterface::getInstance().platform().getFullPath(path);
+			DIR* dir = opendir(fullpath);
+			if (dir) {
+				lua_createtable(L, 0, 0);
+				for (int i = 1; ; i++) {
+					dirent* file = readdir(dir);
+					if (!file) {
+						break;
+					}
+					lua_createtable(L, 0, 0);
+					lua.retString(file->d_name);
+					lua_setfield(L, -2, "name");
+					lua_rawseti(L, -2, i);
+				}
+				closedir(dir);
+			} else {
+				lua.retNil();
+			}
+			KLBDELETEA(fullpath);
+		} else {
+			lua.retNil();
+		}
+	}
 	return 1;
 }

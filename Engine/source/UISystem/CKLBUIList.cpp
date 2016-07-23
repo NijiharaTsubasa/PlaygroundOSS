@@ -82,6 +82,7 @@ enum {
 	UI_LIST_GET_ITEMCOUNT,	// Get Count List Item.
 	UI_LIST_GET_ITEMFORM,	// Return a form object if exist for a given item.
 	UI_LIST_SET_DRAGMINDISTANCE, //
+	UI_LIST_SET_DYNAMICMARGIN, //不知道干啥的总之加上
 };
 // コントロール用値
 enum {
@@ -176,6 +177,8 @@ static IFactory::DEFCMD cmd[] = {
 
 	{ "LIST_ITEM_NORMAL",				CKLBUIList::LIST_ITEM_NORMAL },
 	{ "LIST_ITEM_DYNAMIC",				CKLBUIList::LIST_ITEM_DYNAMIC },
+
+	{ "UI_LIST_SET_DYNAMICMARGIN",		UI_LIST_SET_DYNAMICMARGIN },
 
 	{0, 0}
 };
@@ -1269,6 +1272,7 @@ CKLBUIList::commandUI(CLuaState& lua, int argc, int cmd)
 	case UI_LIST_FWITEM_INSERTTOP:
 		ret = 0;
 		break;
+	case UI_LIST_SET_DYNAMICMARGIN: //总之先加上
 	case UI_LIST_SET_MARGIN:
 		if(argc == 4) {
 			int top		= lua.getInt(3);
