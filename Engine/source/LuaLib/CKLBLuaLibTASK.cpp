@@ -112,7 +112,11 @@ CKLBLuaLibTASK::isKill(lua_State * L)
 	if(!lua.isNil(1)) {
 		CKLBLuaTask * pTask = (CKLBLuaTask *)lua.getPointer(1);
 		if(!pTask) return 0;
-		CHECKTASK(pTask);
+		//CHECKTASK(pTask); ERROR the cancelled task was specified
+		if (!CKLBTaskMgr::getInstance().isExistTask(pTask)) {
+			lua.retBool(true);
+			return 1;
+		}
 		CKLBTaskMgr& mgr = CKLBTaskMgr::getInstance();
 		isRemove = mgr.is_remove(pTask);
 	}
