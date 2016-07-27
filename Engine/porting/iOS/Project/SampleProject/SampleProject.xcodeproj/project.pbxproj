@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		02F239661D49028100E0EAAB /* crypto in Resources */ = {isa = PBXBuildFile; fileRef = 02F239651D49028100E0EAAB /* crypto */; };
+		02F239691D4902AD00E0EAAB /* CKLBMicroDownload.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 02F239671D4902AD00E0EAAB /* CKLBMicroDownload.cpp */; };
 		17729FCE17C316F400D4E765 /* Default-568h@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 17729FCD17C316F400D4E765 /* Default-568h@2x.png */; };
 		17729FD517C3216A00D4E765 /* CSampleProjectEntrance.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 17729FCF17C31E2000D4E765 /* CSampleProjectEntrance.cpp */; };
 		3287A67E174C699300DF0E35 /* utf8.c in Sources */ = {isa = PBXBuildFile; fileRef = 3287A67C174C699300DF0E35 /* utf8.c */; };
@@ -282,6 +284,9 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		02F239651D49028100E0EAAB /* crypto */ = {isa = PBXFileReference; lastKnownFileType = folder; name = crypto; path = ../../../../libs/crypto; sourceTree = "<group>"; };
+		02F239671D4902AD00E0EAAB /* CKLBMicroDownload.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBMicroDownload.cpp; path = ../../../../source/HTTP/CKLBMicroDownload.cpp; sourceTree = "<group>"; };
+		02F239681D4902AD00E0EAAB /* CKLBMicroDownload.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBMicroDownload.h; path = ../../../../source/HTTP/CKLBMicroDownload.h; sourceTree = "<group>"; };
 		17729FCD17C316F400D4E765 /* Default-568h@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Default-568h@2x.png"; sourceTree = "<group>"; };
 		17729FCF17C31E2000D4E765 /* CSampleProjectEntrance.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CSampleProjectEntrance.cpp; sourceTree = "<group>"; };
 		17729FD017C31E2000D4E765 /* CSampleProjectEntrance.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CSampleProjectEntrance.h; sourceTree = "<group>"; };
@@ -1380,6 +1385,8 @@
 		8E842FB41532D11700C4800E /* HTTP */ = {
 			isa = PBXGroup;
 			children = (
+				02F239671D4902AD00E0EAAB /* CKLBMicroDownload.cpp */,
+				02F239681D4902AD00E0EAAB /* CKLBMicroDownload.h */,
 				6F4AD675170038AF007699EF /* MultithreadedNetwork.cpp */,
 				6F4AD676170038AF007699EF /* MultithreadedNetwork.h */,
 				3500F7A9164222B4005228DC /* CKLBUpdate.cpp */,
@@ -1494,6 +1501,7 @@
 		8E875F87152014D300B36A2C /* libs */ = {
 			isa = PBXGroup;
 			children = (
+				02F239651D49028100E0EAAB /* crypto */,
 				6FFE230F176B064B003B3F9F /* sha1 */,
 				3287AA04174C75F500DF0E35 /* freeType */,
 				6F4AD66B170037DA007699EF /* libCurl */,
@@ -1988,6 +1996,7 @@
 				35E358E716154D460092EB1E /* icon@2x.png in Resources */,
 				3287AAB1174C88B900DF0E35 /* MTLmr3m.ttf in Resources */,
 				17729FCE17C316F400D4E765 /* Default-568h@2x.png in Resources */,
+				02F239661D49028100E0EAAB /* crypto in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2044,6 +2053,7 @@
 				8E8760E31520188B00B36A2C /* NodeAnimationAsset.cpp in Sources */,
 				8E8760E41520189500B36A2C /* TextureManagement.cpp in Sources */,
 				8E8760E6152018CE00B36A2C /* CKLBNodeVirtualDocument.cpp in Sources */,
+				02F239691D4902AD00E0EAAB /* CKLBMicroDownload.cpp in Sources */,
 				8E8760E7152018D200B36A2C /* CKLBScoreNode.cpp in Sources */,
 				8E8760E8152018D500B36A2C /* CKLBSplineNode.cpp in Sources */,
 				8E8760E9152018D900B36A2C /* CKLBSWFPlayer.cpp in Sources */,
