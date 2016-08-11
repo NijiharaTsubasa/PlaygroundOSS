@@ -156,7 +156,11 @@ CKLBNetAPI::execute(u32 deltaT)
 		if (body == NULL) {
 			lua_callback(msg, state, "{\"status\":200,\"response_data\":[]}", m_nonce);
 		} else {
-			lua_callback(msg, state, (const char*)body, m_nonce);
+			char* tmp = KLBNEWA(char, bodyLen + 1);
+			memcpy(tmp, body, bodyLen);
+			tmp[bodyLen] = 0;
+			lua_callback(msg, state, tmp, m_nonce);
+			KLBDELETEA(tmp);
 		}
 		
 
