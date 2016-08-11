@@ -759,6 +759,17 @@ CKLBFormIF::updateLabelNode(CLuaState& lua, int argc, int base, int subcmd, CKLB
 			ret = 1;
 		}
 		break;
+	case FORM_LBL_SET_COLOR:
+		{
+			if (argc != base + 1) {
+				result = false;
+				break;
+			}
+			u32 color = lua.getInt(base + 1);
+
+			pLabel->setTextColor(color | 0xFF);
+		}
+		break;
 	}
 	return result;
 }

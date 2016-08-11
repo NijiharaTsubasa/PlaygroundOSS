@@ -562,3 +562,15 @@ CKLBTask::interposeTimer(CKLBTask* pTimer) {
 		m_pParent	= pTimer;
 	}
 }
+
+// 当游戏内下载完成后，通知刷新asset
+void CKLBTaskMgr::notifyAssetRefresh(const char* asset) {
+	for (int i = 0; i < CKLBTask::P_MAX; i++) {
+		TASK_LIST list = m_lstTask[i];
+		for (CKLBTask* task = list.begin; task != NULL; task = task->m_pExeNext) {
+			if (task->getTaskType() == CKLBTask::TASK_LUA_UI) {
+				task->notifyAssetUpdate(asset);
+			}
+		}
+	}
+}

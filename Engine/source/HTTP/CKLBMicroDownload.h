@@ -11,6 +11,13 @@ struct microDownloadFileInfo {
 	//bool paused; 顺序下载，不支持暂停
 	int nonce;
 	bool processing;
+	microDownloadFileInfo() : target(NULL), url(NULL), callback(NULL) {}
+	~microDownloadFileInfo() {
+		//设置这些值的时候复制了字符串
+		KLBDELETEA(target);
+		KLBDELETEA(url);
+		KLBDELETEA(callback);
+	}
 };
 
 class CKLBMicroDownload;

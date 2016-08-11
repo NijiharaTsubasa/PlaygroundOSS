@@ -16,9 +16,9 @@ int CKLBMicroDownload::startDownload(const char* callback, const char* path, con
 	//printf("add micro download %s -> %s\n", url, path);
 	microDownloadFileInfo* info = new microDownloadFileInfo();
 	info->nonce = this->nonce++;
-	info->callback = callback;
-	info->target = path;
-	info->url = url;
+	info->callback = CKLBUtility::copyString(callback);
+	info->target = CKLBUtility::copyString(path);
+	info->url = CKLBUtility::copyString(url);
 	info->processing = false;
 	filesToProcess.push(info);
 	if (workTask == NULL) {
@@ -83,6 +83,7 @@ void CKLBMicroDownloadTask::execute(u32) {
 			//printf("size: %d\n", workInterface->getSize());
 			CPFInterface::getInstance().platform().removeTmpFile(lastTmpFile_);
 			CKLBScriptEnv::getInstance().call_microDownload(f->callback, NULL, 1);
+			CKLBTaskMgr::getInstance().notifyAssetRefresh(lastTmpFile);
 			delete f;
 			ins.filesToProcess.pop();
 		}

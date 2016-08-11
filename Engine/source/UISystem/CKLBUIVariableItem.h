@@ -84,6 +84,8 @@ public:
 	}
 
 	bool setMaskAsset(const char* asset);
+private:
+	void notifyAssetUpdate(const char* asset);
 
 private:
 	bool initCore(u32 order, float x, float y, float width, float height, const char * asset);
