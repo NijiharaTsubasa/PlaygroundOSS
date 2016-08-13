@@ -68,7 +68,7 @@ void CKLBMicroDownloadTask::execute(u32) {
 		if (workInterface->httpRECV()) {
 			//下载完成，重命名文件
 			IReadStream* readFrom = CPFInterface::getInstance().platform().openReadStream(lastTmpFile_, false);
-			if (readFrom->getStatus() != IReadStream::ESTATUS::NORMAL) {
+			if (readFrom->getStatus() != IReadStream::NORMAL) {
 				delete readFrom;
 				return; //下一帧再处理
 			}

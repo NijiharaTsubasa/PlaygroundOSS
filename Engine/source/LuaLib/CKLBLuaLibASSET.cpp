@@ -212,7 +212,7 @@ CKLBLuaLibASSET::luaGetAssetPathIfNotExist(lua_State * L)
 	}
 	
 	IReadStream* stream = CPFInterface::getInstance().platform().openReadStream(filename, true);
-	if (stream->getStatus() != IReadStream::ESTATUS::NORMAL) {
+	if (stream->getStatus() != IReadStream::NORMAL) {
 		lua.retString(input);
 	}
 	else {
@@ -226,7 +226,7 @@ CKLBLuaLibASSET::luaGetAssetPathIfNotExist(lua_State * L)
 			sprintf(filename, "asset://%s", texbPath);
 			delete stream;
 			stream = CPFInterface::getInstance().platform().openReadStream(filename, true);
-			if (stream->getStatus() != IReadStream::ESTATUS::NORMAL) {
+			if (stream->getStatus() != IReadStream::NORMAL) {
 				lua.retString(texbPath);
 			}
 			else {
