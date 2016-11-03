@@ -579,6 +579,7 @@ CAndroidMovieWidget::create(IWidget::CONTROL type, int id, const char * caption,
 		return false;
 
 	case MOVIEPLAYER:
+  case BGMOVIEPLAYER:
 		m_pParent->logging("MovieView create!");
 		int len = strlen(caption);
 		char * buf = new char [ len + 1 ];
@@ -588,7 +589,7 @@ CAndroidMovieWidget::create(IWidget::CONTROL type, int id, const char * caption,
 		const char * fullpath = pathconv.fullpath(caption);
 
 		m_pParent->callJavaMethod(jval, "movieview_create", 'I', "IIIISZ",
-				x, y, width, height, fullpath, true);
+				x, y, width, height, fullpath, type == BGMOVIEPLAYER);
 		hIndex = jval.i;
 		m_pParent->logging("Create finished.: handle = %d", hIndex);
 		break;

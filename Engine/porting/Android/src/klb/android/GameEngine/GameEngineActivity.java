@@ -87,37 +87,8 @@ public class GameEngineActivity extends Activity {
 	// AlertDialog用
 	private String m_alertTitle = null;
 	private String m_alertMessage = null;
-
-	private boolean isSuBinaryPresent() {
-		String[] locationCandidates = { "/data/local", "/data/local/bin",
-				"/data/local/xbin", "/sbin", "/system/bin", "/system/sd/xbin",
-				"/system/xbin", "/system/bin/failsafe", "/vendor/bin" };
-		for (String candidateDir : locationCandidates) {
-			String candidate = candidateDir + "/su";
-			try {
-				File f = new File(candidate);
-				if (f.exists()) {
-					return true;
-				}
-			} catch (Exception e) {
-
-			}
-		}
-		try {
-			File f = new File("/system/app/Superuser.apk");
-			if (f.exists()) {
-				return true;
-			}
-		} catch (Exception e) {
-
-		}
-		return false;
-	}
 	
 	private boolean isInappropriateEnvSuspected() {
-		if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0) {
-			return Build.PRODUCT.equals("google_sdk") || Build.PRODUCT.equals("sdk") || isSuBinaryPresent();
-		}
 		return false;
 	}
 

@@ -32,15 +32,19 @@ class MovieView extends SurfaceView
 	private boolean pause = false;
 	private boolean finished = false;
 	private boolean m_bWaitPlayerCreated = false;
+	private Context m_context = null;
+	private boolean m_autoScale = false;
     private int m_current = 0;  // 2013.1.29  途中からの再生に対応
 	
 	public MovieView(Context context, int index) {
 		super(context);
 		m_index = index;
-		setZOrderOnTop(true);	// GLSurfaceView より手前に表示しなければならないため。
+		//setZOrderOnTop(true);	// GLSurfaceView より手前に表示しなければならないため。
 		SurfaceHolder holder = getHolder();
 		holder.addCallback(this);
 		holder.setType(SurfaceHolder.SURFACE_TYPE_PUSH_BUFFERS);
+		m_context = context;
+		m_autoScale = autoScale;
 	}
 
 	@Override
@@ -57,6 +61,7 @@ class MovieView extends SurfaceView
 				{
 					mp.setDataSource(fis.getFD());
 					mp.prepare();
+					updateScale();
 					fis = null;
 				}
 			}
@@ -173,5 +178,24 @@ class MovieView extends SurfaceView
 			mp.release();
 			mp = null;
 		}
+	}
+	
+	private void updateScale() {
+		if (!m_autoScale) {
+			return;
+		}
+		android.view.ViewGroup.LayoutParams params = getLayoutParams();
+		float mW = mp.getVideoWidth();
+		float mH = mp.getVideoHeight();
+		float wW = ((android.app.Activity) m_context).getWindowManager().getDefaultDisplay().getWidth();
+		float wH = ((android.app.Activity) m_context).getWindowManager().getDefaultDisplay().getHeight();
+		if (mW / mH < wW / wH) {
+			params.height = (int) wH;
+			params.width = (int) (wH * mW / mH);
+		} else {
+			params.width = (int) wW;
+			params.height = (int) (wW * mH / mW);
+		}
+		setLayoutParams(params);
 	}
 }

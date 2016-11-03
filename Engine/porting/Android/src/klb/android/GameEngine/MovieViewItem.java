@@ -95,7 +95,7 @@ class MovieViewItem
 	public void create() {
 		if(m_created) return;
 
-		m_video = new MovieView(m_context, m_index);
+		m_video = new MovieView(m_context, m_index, m_background);
 		if(m_background) {
 			m_params = new FrameLayout.LayoutParams(m_width, m_height);
 			m_params.gravity = Gravity.CENTER;

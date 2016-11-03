@@ -178,7 +178,7 @@ CWin32Platform::nanotime()
 
 const char*
 CWin32Platform::getBundleVersion() {
-    return "4.0"; //版本号修改此处
+    return "4.1.1"; //版本号修改此处
 }
 
 bool CWin32Platform::useEncryption() {

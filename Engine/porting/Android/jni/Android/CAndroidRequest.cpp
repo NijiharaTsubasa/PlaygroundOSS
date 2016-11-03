@@ -679,6 +679,7 @@ CAndroidRequest::createControl(IWidget::CONTROL type, int id, const char * capti
 		break;
 	}
 	case IWidget::MOVIEPLAYER:
+	case IWidget::BGMOVIEPLAYER:
 	{
 		CAndroidMovieWidget * pMovieWidget = new CAndroidMovieWidget(this);
 		if(!pMovieWidget || !pMovieWidget->create(type, id, caption, x, y, width, height)) {
