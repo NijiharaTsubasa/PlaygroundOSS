@@ -426,7 +426,11 @@ CKLBUIScore::commandUI(CLuaState& lua, int argc, int cmd)
 				ret = 1;
 				break;
 			}
-			int value = lua.getInt(3);
+			//LL4.1传进来了nil，做个兼容
+			int value = 0;
+			if (lua.isNum(3)) {
+				value = lua.getInt(3);
+			}
 			if(m_bCountClip && value >= m_maxvalue) value = m_maxvalue - 1;
 			setValue(value);
 		}

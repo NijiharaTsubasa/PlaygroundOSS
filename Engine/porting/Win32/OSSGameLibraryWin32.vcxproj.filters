@@ -115,6 +115,9 @@
     <Filter Include="libs\bass">
       <UniqueIdentifier>{b8d3c538-f94d-4748-b562-710ff636f43b}</UniqueIdentifier>
     </Filter>
+    <Filter Include="libs\crypto">
+      <UniqueIdentifier>{d5d3893e-63d2-4f5d-b1d4-676231347d0f}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <None Include="ReadMe.txt" />
@@ -680,6 +683,18 @@
     </ClInclude>
     <ClInclude Include="bass\bass.h">
       <Filter>libs\bass</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\source\LuaLib\CKLBLuaLibCRYPTO.h">
+      <Filter>Source Files\LuaLib\modules</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\source\HTTP\CKLBMicroDownload.h">
+      <Filter>Source Files\Network\Element</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\crypto\crypto_aes.h">
+      <Filter>libs\crypto</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\crypto\crypto_base64.h">
+      <Filter>libs\crypto</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -1795,6 +1810,18 @@
     </ClCompile>
     <ClCompile Include="Platform\CWin32Audio.cpp">
       <Filter>Platform</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\source\HTTP\CKLBMicroDownload.cpp">
+      <Filter>Source Files\Network\Element</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\source\LuaLib\CKLBLuaLibCRYPTO.cpp">
+      <Filter>Source Files\LuaLib\modules</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\crypto\crypto_base64.cpp">
+      <Filter>libs\crypto</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\crypto\crypto_aes.c">
+      <Filter>libs\crypto</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
