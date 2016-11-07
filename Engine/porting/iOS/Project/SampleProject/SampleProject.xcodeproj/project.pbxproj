@@ -9,57 +9,6 @@
 /* Begin PBXBuildFile section */
 		020B30951D5F57F100A008A0 /* crypto_aes.c in Sources */ = {isa = PBXBuildFile; fileRef = 020B30911D5F57F100A008A0 /* crypto_aes.c */; };
 		020B30961D5F57F100A008A0 /* crypto_base64.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 020B30931D5F57F100A008A0 /* crypto_base64.cpp */; };
-		020B30CA1D5F5A8700A008A0 /* assets in Resources */ = {isa = PBXBuildFile; fileRef = 020B30971D5F5A8700A008A0 /* assets */; };
-		020B30CB1D5F5A8700A008A0 /* common in Resources */ = {isa = PBXBuildFile; fileRef = 020B30981D5F5A8700A008A0 /* common */; };
-		020B30CC1D5F5A8700A008A0 /* config in Resources */ = {isa = PBXBuildFile; fileRef = 020B30991D5F5A8700A008A0 /* config */; };
-		020B30CD1D5F5A8700A008A0 /* db in Resources */ = {isa = PBXBuildFile; fileRef = 020B309A1D5F5A8700A008A0 /* db */; };
-		020B30CE1D5F5A8700A008A0 /* formula in Resources */ = {isa = PBXBuildFile; fileRef = 020B309B1D5F5A8700A008A0 /* formula */; };
-		020B30CF1D5F5A8700A008A0 /* gamedb.db in Resources */ = {isa = PBXBuildFile; fileRef = 020B309C1D5F5A8700A008A0 /* gamedb.db */; };
-		020B30D01D5F5A8700A008A0 /* lib in Resources */ = {isa = PBXBuildFile; fileRef = 020B309D1D5F5A8700A008A0 /* lib */; };
-		020B30D11D5F5A8700A008A0 /* m_achievement in Resources */ = {isa = PBXBuildFile; fileRef = 020B309E1D5F5A8700A008A0 /* m_achievement */; };
-		020B30D21D5F5A8700A008A0 /* m_album in Resources */ = {isa = PBXBuildFile; fileRef = 020B309F1D5F5A8700A008A0 /* m_album */; };
-		020B30D31D5F5A8700A008A0 /* m_award in Resources */ = {isa = PBXBuildFile; fileRef = 020B30A01D5F5A8700A008A0 /* m_award */; };
-		020B30D41D5F5A8700A008A0 /* m_background in Resources */ = {isa = PBXBuildFile; fileRef = 020B30A11D5F5A8700A008A0 /* m_background */; };
-		020B30D51D5F5A8700A008A0 /* m_basicsettings in Resources */ = {isa = PBXBuildFile; fileRef = 020B30A21D5F5A8700A008A0 /* m_basicsettings */; };
-		020B30D61D5F5A8700A008A0 /* m_battle_event in Resources */ = {isa = PBXBuildFile; fileRef = 020B30A31D5F5A8700A008A0 /* m_battle_event */; };
-		020B30D71D5F5A8700A008A0 /* m_boot in Resources */ = {isa = PBXBuildFile; fileRef = 020B30A41D5F5A8700A008A0 /* m_boot */; };
-		020B30D81D5F5A8700A008A0 /* m_debug in Resources */ = {isa = PBXBuildFile; fileRef = 020B30A51D5F5A8700A008A0 /* m_debug */; };
-		020B30D91D5F5A8700A008A0 /* m_download in Resources */ = {isa = PBXBuildFile; fileRef = 020B30A61D5F5A8700A008A0 /* m_download */; };
-		020B30DA1D5F5A8700A008A0 /* m_event in Resources */ = {isa = PBXBuildFile; fileRef = 020B30A71D5F5A8700A008A0 /* m_event */; };
-		020B30DB1D5F5A8700A008A0 /* m_exchange in Resources */ = {isa = PBXBuildFile; fileRef = 020B30A81D5F5A8700A008A0 /* m_exchange */; };
-		020B30DC1D5F5A8700A008A0 /* m_favorite_ranking in Resources */ = {isa = PBXBuildFile; fileRef = 020B30A91D5F5A8700A008A0 /* m_favorite_ranking */; };
-		020B30DD1D5F5A8700A008A0 /* m_friends in Resources */ = {isa = PBXBuildFile; fileRef = 020B30AA1D5F5A8700A008A0 /* m_friends */; };
-		020B30DE1D5F5A8700A008A0 /* m_hint in Resources */ = {isa = PBXBuildFile; fileRef = 020B30AB1D5F5A8700A008A0 /* m_hint */; };
-		020B30DF1D5F5A8700A008A0 /* m_history in Resources */ = {isa = PBXBuildFile; fileRef = 020B30AC1D5F5A8700A008A0 /* m_history */; };
-		020B30E01D5F5A8700A008A0 /* m_idol_skill in Resources */ = {isa = PBXBuildFile; fileRef = 020B30AD1D5F5A8700A008A0 /* m_idol_skill */; };
-		020B30E11D5F5A8700A008A0 /* m_live in Resources */ = {isa = PBXBuildFile; fileRef = 020B30AE1D5F5A8700A008A0 /* m_live */; };
-		020B30E21D5F5A8700A008A0 /* m_live_adjust in Resources */ = {isa = PBXBuildFile; fileRef = 020B30AF1D5F5A8700A008A0 /* m_live_adjust */; };
-		020B30E31D5F5A8700A008A0 /* m_live_menu in Resources */ = {isa = PBXBuildFile; fileRef = 020B30B01D5F5A8700A008A0 /* m_live_menu */; };
-		020B30E41D5F5A8700A008A0 /* m_login in Resources */ = {isa = PBXBuildFile; fileRef = 020B30B11D5F5A8700A008A0 /* m_login */; };
-		020B30E51D5F5A8700A008A0 /* m_menu in Resources */ = {isa = PBXBuildFile; fileRef = 020B30B21D5F5A8700A008A0 /* m_menu */; };
-		020B30E61D5F5A8700A008A0 /* m_notice in Resources */ = {isa = PBXBuildFile; fileRef = 020B30B31D5F5A8700A008A0 /* m_notice */; };
-		020B30E71D5F5A8700A008A0 /* m_online in Resources */ = {isa = PBXBuildFile; fileRef = 020B30B41D5F5A8700A008A0 /* m_online */; };
-		020B30E81D5F5A8700A008A0 /* m_player_profile in Resources */ = {isa = PBXBuildFile; fileRef = 020B30B51D5F5A8700A008A0 /* m_player_profile */; };
-		020B30E91D5F5A8700A008A0 /* m_ranking in Resources */ = {isa = PBXBuildFile; fileRef = 020B30B61D5F5A8700A008A0 /* m_ranking */; };
-		020B30EA1D5F5A8700A008A0 /* m_reward in Resources */ = {isa = PBXBuildFile; fileRef = 020B30B71D5F5A8700A008A0 /* m_reward */; };
-		020B30EB1D5F5A8700A008A0 /* m_sandbox in Resources */ = {isa = PBXBuildFile; fileRef = 020B30B81D5F5A8700A008A0 /* m_sandbox */; };
-		020B30EC1D5F5A8700A008A0 /* m_scenario in Resources */ = {isa = PBXBuildFile; fileRef = 020B30B91D5F5A8700A008A0 /* m_scenario */; };
-		020B30ED1D5F5A8700A008A0 /* m_scenario_menu in Resources */ = {isa = PBXBuildFile; fileRef = 020B30BA1D5F5A8700A008A0 /* m_scenario_menu */; };
-		020B30EE1D5F5A8700A008A0 /* m_secretbox in Resources */ = {isa = PBXBuildFile; fileRef = 020B30BB1D5F5A8700A008A0 /* m_secretbox */; };
-		020B30EF1D5F5A8700A008A0 /* m_shop in Resources */ = {isa = PBXBuildFile; fileRef = 020B30BC1D5F5A8700A008A0 /* m_shop */; };
-		020B30F01D5F5A8700A008A0 /* m_top in Resources */ = {isa = PBXBuildFile; fileRef = 020B30BD1D5F5A8700A008A0 /* m_top */; };
-		020B30F11D5F5A8700A008A0 /* m_tutorial in Resources */ = {isa = PBXBuildFile; fileRef = 020B30BE1D5F5A8700A008A0 /* m_tutorial */; };
-		020B30F21D5F5A8700A008A0 /* m_unit in Resources */ = {isa = PBXBuildFile; fileRef = 020B30BF1D5F5A8700A008A0 /* m_unit */; };
-		020B30F31D5F5A8700A008A0 /* Maintenance.lua in Resources */ = {isa = PBXBuildFile; fileRef = 020B30C01D5F5A8700A008A0 /* Maintenance.lua */; };
-		020B30F41D5F5A8700A008A0 /* MTLmr3m.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 020B30C11D5F5A8700A008A0 /* MTLmr3m.ttf */; };
-		020B30F51D5F5A8700A008A0 /* pl_assets in Resources */ = {isa = PBXBuildFile; fileRef = 020B30C21D5F5A8700A008A0 /* pl_assets */; };
-		020B30F61D5F5A8700A008A0 /* pl_bootstrap in Resources */ = {isa = PBXBuildFile; fileRef = 020B30C31D5F5A8700A008A0 /* pl_bootstrap */; };
-		020B30F71D5F5A8700A008A0 /* pl_category_live_menu in Resources */ = {isa = PBXBuildFile; fileRef = 020B30C41D5F5A8700A008A0 /* pl_category_live_menu */; };
-		020B30F81D5F5A8700A008A0 /* pl_common in Resources */ = {isa = PBXBuildFile; fileRef = 020B30C51D5F5A8700A008A0 /* pl_common */; };
-		020B30F91D5F5A8700A008A0 /* pl_local_live in Resources */ = {isa = PBXBuildFile; fileRef = 020B30C61D5F5A8700A008A0 /* pl_local_live */; };
-		020B30FA1D5F5A8700A008A0 /* pl_ui in Resources */ = {isa = PBXBuildFile; fileRef = 020B30C71D5F5A8700A008A0 /* pl_ui */; };
-		020B30FB1D5F5A8700A008A0 /* start_old.lua in Resources */ = {isa = PBXBuildFile; fileRef = 020B30C81D5F5A8700A008A0 /* start_old.lua */; };
-		020B30FC1D5F5A8700A008A0 /* start.lua in Resources */ = {isa = PBXBuildFile; fileRef = 020B30C91D5F5A8700A008A0 /* start.lua */; };
 		020B30FF1D5F714400A008A0 /* CKLBLuaLibCRYPTO.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 020B30FD1D5F714400A008A0 /* CKLBLuaLibCRYPTO.cpp */; };
 		02F239691D4902AD00E0EAAB /* CKLBMicroDownload.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 02F239671D4902AD00E0EAAB /* CKLBMicroDownload.cpp */; };
 		17729FCE17C316F400D4E765 /* Default-568h@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 17729FCD17C316F400D4E765 /* Default-568h@2x.png */; };
@@ -343,57 +292,6 @@
 		020B30921D5F57F100A008A0 /* crypto_aes.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = crypto_aes.h; path = ../../../../libs/crypto/crypto_aes.h; sourceTree = "<group>"; };
 		020B30931D5F57F100A008A0 /* crypto_base64.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = crypto_base64.cpp; path = ../../../../libs/crypto/crypto_base64.cpp; sourceTree = "<group>"; };
 		020B30941D5F57F100A008A0 /* crypto_base64.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = crypto_base64.h; path = ../../../../libs/crypto/crypto_base64.h; sourceTree = "<group>"; };
-		020B30971D5F5A8700A008A0 /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = assets; path = ../../../../../../PLC/assets; sourceTree = "<group>"; };
-		020B30981D5F5A8700A008A0 /* common */ = {isa = PBXFileReference; lastKnownFileType = folder; name = common; path = ../../../../../../PLC/common; sourceTree = "<group>"; };
-		020B30991D5F5A8700A008A0 /* config */ = {isa = PBXFileReference; lastKnownFileType = folder; name = config; path = ../../../../../../PLC/config; sourceTree = "<group>"; };
-		020B309A1D5F5A8700A008A0 /* db */ = {isa = PBXFileReference; lastKnownFileType = folder; name = db; path = ../../../../../../PLC/db; sourceTree = "<group>"; };
-		020B309B1D5F5A8700A008A0 /* formula */ = {isa = PBXFileReference; lastKnownFileType = folder; name = formula; path = ../../../../../../PLC/formula; sourceTree = "<group>"; };
-		020B309C1D5F5A8700A008A0 /* gamedb.db */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = gamedb.db; path = ../../../../../../PLC/gamedb.db; sourceTree = "<group>"; };
-		020B309D1D5F5A8700A008A0 /* lib */ = {isa = PBXFileReference; lastKnownFileType = folder; name = lib; path = ../../../../../../PLC/lib; sourceTree = "<group>"; };
-		020B309E1D5F5A8700A008A0 /* m_achievement */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_achievement; path = ../../../../../../PLC/m_achievement; sourceTree = "<group>"; };
-		020B309F1D5F5A8700A008A0 /* m_album */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_album; path = ../../../../../../PLC/m_album; sourceTree = "<group>"; };
-		020B30A01D5F5A8700A008A0 /* m_award */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_award; path = ../../../../../../PLC/m_award; sourceTree = "<group>"; };
-		020B30A11D5F5A8700A008A0 /* m_background */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_background; path = ../../../../../../PLC/m_background; sourceTree = "<group>"; };
-		020B30A21D5F5A8700A008A0 /* m_basicsettings */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_basicsettings; path = ../../../../../../PLC/m_basicsettings; sourceTree = "<group>"; };
-		020B30A31D5F5A8700A008A0 /* m_battle_event */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_battle_event; path = ../../../../../../PLC/m_battle_event; sourceTree = "<group>"; };
-		020B30A41D5F5A8700A008A0 /* m_boot */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_boot; path = ../../../../../../PLC/m_boot; sourceTree = "<group>"; };
-		020B30A51D5F5A8700A008A0 /* m_debug */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_debug; path = ../../../../../../PLC/m_debug; sourceTree = "<group>"; };
-		020B30A61D5F5A8700A008A0 /* m_download */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_download; path = ../../../../../../PLC/m_download; sourceTree = "<group>"; };
-		020B30A71D5F5A8700A008A0 /* m_event */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_event; path = ../../../../../../PLC/m_event; sourceTree = "<group>"; };
-		020B30A81D5F5A8700A008A0 /* m_exchange */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_exchange; path = ../../../../../../PLC/m_exchange; sourceTree = "<group>"; };
-		020B30A91D5F5A8700A008A0 /* m_favorite_ranking */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_favorite_ranking; path = ../../../../../../PLC/m_favorite_ranking; sourceTree = "<group>"; };
-		020B30AA1D5F5A8700A008A0 /* m_friends */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_friends; path = ../../../../../../PLC/m_friends; sourceTree = "<group>"; };
-		020B30AB1D5F5A8700A008A0 /* m_hint */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_hint; path = ../../../../../../PLC/m_hint; sourceTree = "<group>"; };
-		020B30AC1D5F5A8700A008A0 /* m_history */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_history; path = ../../../../../../PLC/m_history; sourceTree = "<group>"; };
-		020B30AD1D5F5A8700A008A0 /* m_idol_skill */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_idol_skill; path = ../../../../../../PLC/m_idol_skill; sourceTree = "<group>"; };
-		020B30AE1D5F5A8700A008A0 /* m_live */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_live; path = ../../../../../../PLC/m_live; sourceTree = "<group>"; };
-		020B30AF1D5F5A8700A008A0 /* m_live_adjust */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_live_adjust; path = ../../../../../../PLC/m_live_adjust; sourceTree = "<group>"; };
-		020B30B01D5F5A8700A008A0 /* m_live_menu */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_live_menu; path = ../../../../../../PLC/m_live_menu; sourceTree = "<group>"; };
-		020B30B11D5F5A8700A008A0 /* m_login */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_login; path = ../../../../../../PLC/m_login; sourceTree = "<group>"; };
-		020B30B21D5F5A8700A008A0 /* m_menu */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_menu; path = ../../../../../../PLC/m_menu; sourceTree = "<group>"; };
-		020B30B31D5F5A8700A008A0 /* m_notice */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_notice; path = ../../../../../../PLC/m_notice; sourceTree = "<group>"; };
-		020B30B41D5F5A8700A008A0 /* m_online */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_online; path = ../../../../../../PLC/m_online; sourceTree = "<group>"; };
-		020B30B51D5F5A8700A008A0 /* m_player_profile */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_player_profile; path = ../../../../../../PLC/m_player_profile; sourceTree = "<group>"; };
-		020B30B61D5F5A8700A008A0 /* m_ranking */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_ranking; path = ../../../../../../PLC/m_ranking; sourceTree = "<group>"; };
-		020B30B71D5F5A8700A008A0 /* m_reward */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_reward; path = ../../../../../../PLC/m_reward; sourceTree = "<group>"; };
-		020B30B81D5F5A8700A008A0 /* m_sandbox */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_sandbox; path = ../../../../../../PLC/m_sandbox; sourceTree = "<group>"; };
-		020B30B91D5F5A8700A008A0 /* m_scenario */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_scenario; path = ../../../../../../PLC/m_scenario; sourceTree = "<group>"; };
-		020B30BA1D5F5A8700A008A0 /* m_scenario_menu */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_scenario_menu; path = ../../../../../../PLC/m_scenario_menu; sourceTree = "<group>"; };
-		020B30BB1D5F5A8700A008A0 /* m_secretbox */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_secretbox; path = ../../../../../../PLC/m_secretbox; sourceTree = "<group>"; };
-		020B30BC1D5F5A8700A008A0 /* m_shop */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_shop; path = ../../../../../../PLC/m_shop; sourceTree = "<group>"; };
-		020B30BD1D5F5A8700A008A0 /* m_top */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_top; path = ../../../../../../PLC/m_top; sourceTree = "<group>"; };
-		020B30BE1D5F5A8700A008A0 /* m_tutorial */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_tutorial; path = ../../../../../../PLC/m_tutorial; sourceTree = "<group>"; };
-		020B30BF1D5F5A8700A008A0 /* m_unit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = m_unit; path = ../../../../../../PLC/m_unit; sourceTree = "<group>"; };
-		020B30C01D5F5A8700A008A0 /* Maintenance.lua */ = {isa = PBXFileReference; lastKnownFileType = file; name = Maintenance.lua; path = ../../../../../../PLC/Maintenance.lua; sourceTree = "<group>"; };
-		020B30C11D5F5A8700A008A0 /* MTLmr3m.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = MTLmr3m.ttf; path = ../../../../../../PLC/MTLmr3m.ttf; sourceTree = "<group>"; };
-		020B30C21D5F5A8700A008A0 /* pl_assets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = pl_assets; path = ../../../../../../PLC/pl_assets; sourceTree = "<group>"; };
-		020B30C31D5F5A8700A008A0 /* pl_bootstrap */ = {isa = PBXFileReference; lastKnownFileType = folder; name = pl_bootstrap; path = ../../../../../../PLC/pl_bootstrap; sourceTree = "<group>"; };
-		020B30C41D5F5A8700A008A0 /* pl_category_live_menu */ = {isa = PBXFileReference; lastKnownFileType = folder; name = pl_category_live_menu; path = ../../../../../../PLC/pl_category_live_menu; sourceTree = "<group>"; };
-		020B30C51D5F5A8700A008A0 /* pl_common */ = {isa = PBXFileReference; lastKnownFileType = folder; name = pl_common; path = ../../../../../../PLC/pl_common; sourceTree = "<group>"; };
-		020B30C61D5F5A8700A008A0 /* pl_local_live */ = {isa = PBXFileReference; lastKnownFileType = folder; name = pl_local_live; path = ../../../../../../PLC/pl_local_live; sourceTree = "<group>"; };
-		020B30C71D5F5A8700A008A0 /* pl_ui */ = {isa = PBXFileReference; lastKnownFileType = folder; name = pl_ui; path = ../../../../../../PLC/pl_ui; sourceTree = "<group>"; };
-		020B30C81D5F5A8700A008A0 /* start_old.lua */ = {isa = PBXFileReference; lastKnownFileType = file; name = start_old.lua; path = ../../../../../../PLC/start_old.lua; sourceTree = "<group>"; };
-		020B30C91D5F5A8700A008A0 /* start.lua */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = start.lua; path = ../../../../../../PLC/start.lua; sourceTree = "<group>"; };
 		020B30FD1D5F714400A008A0 /* CKLBLuaLibCRYPTO.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBLuaLibCRYPTO.cpp; path = ../../../../source/LuaLib/CKLBLuaLibCRYPTO.cpp; sourceTree = "<group>"; };
 		020B30FE1D5F714400A008A0 /* CKLBLuaLibCRYPTO.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBLuaLibCRYPTO.h; path = ../../../../source/LuaLib/CKLBLuaLibCRYPTO.h; sourceTree = "<group>"; };
 		02E03CAC1D5F78E200994B5D /* libc++.1.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = "libc++.1.tbd"; path = "usr/lib/libc++.1.tbd"; sourceTree = SDKROOT; };
@@ -1513,57 +1411,6 @@
 		8E3CEEF8152C3775008C7EC1 /* ProjectResources */ = {
 			isa = PBXGroup;
 			children = (
-				020B30971D5F5A8700A008A0 /* assets */,
-				020B30981D5F5A8700A008A0 /* common */,
-				020B30991D5F5A8700A008A0 /* config */,
-				020B309A1D5F5A8700A008A0 /* db */,
-				020B309B1D5F5A8700A008A0 /* formula */,
-				020B309C1D5F5A8700A008A0 /* gamedb.db */,
-				020B309D1D5F5A8700A008A0 /* lib */,
-				020B309E1D5F5A8700A008A0 /* m_achievement */,
-				020B309F1D5F5A8700A008A0 /* m_album */,
-				020B30A01D5F5A8700A008A0 /* m_award */,
-				020B30A11D5F5A8700A008A0 /* m_background */,
-				020B30A21D5F5A8700A008A0 /* m_basicsettings */,
-				020B30A31D5F5A8700A008A0 /* m_battle_event */,
-				020B30A41D5F5A8700A008A0 /* m_boot */,
-				020B30A51D5F5A8700A008A0 /* m_debug */,
-				020B30A61D5F5A8700A008A0 /* m_download */,
-				020B30A71D5F5A8700A008A0 /* m_event */,
-				020B30A81D5F5A8700A008A0 /* m_exchange */,
-				020B30A91D5F5A8700A008A0 /* m_favorite_ranking */,
-				020B30AA1D5F5A8700A008A0 /* m_friends */,
-				020B30AB1D5F5A8700A008A0 /* m_hint */,
-				020B30AC1D5F5A8700A008A0 /* m_history */,
-				020B30AD1D5F5A8700A008A0 /* m_idol_skill */,
-				020B30AE1D5F5A8700A008A0 /* m_live */,
-				020B30AF1D5F5A8700A008A0 /* m_live_adjust */,
-				020B30B01D5F5A8700A008A0 /* m_live_menu */,
-				020B30B11D5F5A8700A008A0 /* m_login */,
-				020B30B21D5F5A8700A008A0 /* m_menu */,
-				020B30B31D5F5A8700A008A0 /* m_notice */,
-				020B30B41D5F5A8700A008A0 /* m_online */,
-				020B30B51D5F5A8700A008A0 /* m_player_profile */,
-				020B30B61D5F5A8700A008A0 /* m_ranking */,
-				020B30B71D5F5A8700A008A0 /* m_reward */,
-				020B30B81D5F5A8700A008A0 /* m_sandbox */,
-				020B30B91D5F5A8700A008A0 /* m_scenario */,
-				020B30BA1D5F5A8700A008A0 /* m_scenario_menu */,
-				020B30BB1D5F5A8700A008A0 /* m_secretbox */,
-				020B30BC1D5F5A8700A008A0 /* m_shop */,
-				020B30BD1D5F5A8700A008A0 /* m_top */,
-				020B30BE1D5F5A8700A008A0 /* m_tutorial */,
-				020B30BF1D5F5A8700A008A0 /* m_unit */,
-				020B30C01D5F5A8700A008A0 /* Maintenance.lua */,
-				020B30C11D5F5A8700A008A0 /* MTLmr3m.ttf */,
-				020B30C21D5F5A8700A008A0 /* pl_assets */,
-				020B30C31D5F5A8700A008A0 /* pl_bootstrap */,
-				020B30C41D5F5A8700A008A0 /* pl_category_live_menu */,
-				020B30C51D5F5A8700A008A0 /* pl_common */,
-				020B30C61D5F5A8700A008A0 /* pl_local_live */,
-				020B30C71D5F5A8700A008A0 /* pl_ui */,
-				020B30C81D5F5A8700A008A0 /* start_old.lua */,
-				020B30C91D5F5A8700A008A0 /* start.lua */,
 				3287AAB0174C88B900DF0E35 /* MTLmr3m.ttf */,
 			);
 			name = ProjectResources;
@@ -2157,6 +2004,11 @@
 			isa = PBXProject;
 			attributes = {
 				LastUpgradeCheck = 0460;
+				TargetAttributes = {
+					8E0A29DE14D12A6E007E98B3 = {
+						DevelopmentTeam = 49NGBVBCZV;
+					};
+				};
 			};
 			buildConfigurationList = 8E0A29D914D12A6E007E98B3 /* Build configuration list for PBXProject "SampleProject" */;
 			compatibilityVersion = "Xcode 3.2";
@@ -2180,64 +2032,13 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				020B30DD1D5F5A8700A008A0 /* m_friends in Resources */,
-				020B30F41D5F5A8700A008A0 /* MTLmr3m.ttf in Resources */,
-				020B30D31D5F5A8700A008A0 /* m_award in Resources */,
-				020B30F01D5F5A8700A008A0 /* m_top in Resources */,
-				020B30CF1D5F5A8700A008A0 /* gamedb.db in Resources */,
-				020B30CC1D5F5A8700A008A0 /* config in Resources */,
-				020B30DC1D5F5A8700A008A0 /* m_favorite_ranking in Resources */,
 				8E0A29EE14D12A6E007E98B3 /* InfoPlist.strings in Resources */,
-				020B30CA1D5F5A8700A008A0 /* assets in Resources */,
-				020B30D21D5F5A8700A008A0 /* m_album in Resources */,
-				020B30D01D5F5A8700A008A0 /* lib in Resources */,
-				020B30FB1D5F5A8700A008A0 /* start_old.lua in Resources */,
-				020B30EA1D5F5A8700A008A0 /* m_reward in Resources */,
-				020B30E91D5F5A8700A008A0 /* m_ranking in Resources */,
-				020B30D91D5F5A8700A008A0 /* m_download in Resources */,
 				8E0A29FA14D12A6E007E98B3 /* ViewController_iPhone.xib in Resources */,
 				8E0A29FD14D12A6E007E98B3 /* ViewController_iPad.xib in Resources */,
 				B0A50A80153425AE008CCF28 /* Default@2x.png in Resources */,
-				020B30E81D5F5A8700A008A0 /* m_player_profile in Resources */,
 				35E358E716154D460092EB1E /* icon@2x.png in Resources */,
-				020B30F31D5F5A8700A008A0 /* Maintenance.lua in Resources */,
-				020B30F71D5F5A8700A008A0 /* pl_category_live_menu in Resources */,
-				020B30D71D5F5A8700A008A0 /* m_boot in Resources */,
 				3287AAB1174C88B900DF0E35 /* MTLmr3m.ttf in Resources */,
-				020B30F81D5F5A8700A008A0 /* pl_common in Resources */,
-				020B30CB1D5F5A8700A008A0 /* common in Resources */,
-				020B30D81D5F5A8700A008A0 /* m_debug in Resources */,
-				020B30CE1D5F5A8700A008A0 /* formula in Resources */,
-				020B30E21D5F5A8700A008A0 /* m_live_adjust in Resources */,
-				020B30E51D5F5A8700A008A0 /* m_menu in Resources */,
-				020B30D51D5F5A8700A008A0 /* m_basicsettings in Resources */,
-				020B30E71D5F5A8700A008A0 /* m_online in Resources */,
-				020B30E61D5F5A8700A008A0 /* m_notice in Resources */,
-				020B30E31D5F5A8700A008A0 /* m_live_menu in Resources */,
-				020B30E41D5F5A8700A008A0 /* m_login in Resources */,
-				020B30D61D5F5A8700A008A0 /* m_battle_event in Resources */,
-				020B30EF1D5F5A8700A008A0 /* m_shop in Resources */,
-				020B30DB1D5F5A8700A008A0 /* m_exchange in Resources */,
-				020B30F11D5F5A8700A008A0 /* m_tutorial in Resources */,
-				020B30FA1D5F5A8700A008A0 /* pl_ui in Resources */,
-				020B30F21D5F5A8700A008A0 /* m_unit in Resources */,
-				020B30D11D5F5A8700A008A0 /* m_achievement in Resources */,
-				020B30EC1D5F5A8700A008A0 /* m_scenario in Resources */,
-				020B30FC1D5F5A8700A008A0 /* start.lua in Resources */,
 				17729FCE17C316F400D4E765 /* Default-568h@2x.png in Resources */,
-				020B30F91D5F5A8700A008A0 /* pl_local_live in Resources */,
-				020B30EE1D5F5A8700A008A0 /* m_secretbox in Resources */,
-				020B30E01D5F5A8700A008A0 /* m_idol_skill in Resources */,
-				020B30DF1D5F5A8700A008A0 /* m_history in Resources */,
-				020B30DA1D5F5A8700A008A0 /* m_event in Resources */,
-				020B30DE1D5F5A8700A008A0 /* m_hint in Resources */,
-				020B30F61D5F5A8700A008A0 /* pl_bootstrap in Resources */,
-				020B30D41D5F5A8700A008A0 /* m_background in Resources */,
-				020B30E11D5F5A8700A008A0 /* m_live in Resources */,
-				020B30ED1D5F5A8700A008A0 /* m_scenario_menu in Resources */,
-				020B30EB1D5F5A8700A008A0 /* m_sandbox in Resources */,
-				020B30CD1D5F5A8700A008A0 /* db in Resources */,
-				020B30F51D5F5A8700A008A0 /* pl_assets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2568,8 +2369,8 @@
 		80C120D91682F365009C09EC /* Debug Opt */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				ENABLE_BITCODE = NO;
 				GCC_GENERATE_DEBUGGING_SYMBOLS = YES;
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
@@ -2595,6 +2396,7 @@
 				);
 				New_Setting = "";
 				PRODUCT_NAME = plclient;
+				PROVISIONING_PROFILE = "";
 				WRAPPER_EXTENSION = app;
 			};
 			name = "Debug Opt";
@@ -2659,8 +2461,8 @@
 		8E0A2A1614D12A6E007E98B3 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				ENABLE_BITCODE = NO;
 				GCC_GENERATE_DEBUGGING_SYMBOLS = YES;
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
@@ -2689,6 +2491,7 @@
 				);
 				New_Setting = "";
 				PRODUCT_NAME = plclient;
+				PROVISIONING_PROFILE = "";
 				WRAPPER_EXTENSION = app;
 			};
 			name = Debug;
@@ -2696,8 +2499,8 @@
 		8E0A2A1714D12A6E007E98B3 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				ENABLE_BITCODE = NO;
 				GCC_GENERATE_DEBUGGING_SYMBOLS = NO;
 				GCC_OPTIMIZATION_LEVEL = s;
@@ -2717,6 +2520,7 @@
 				);
 				New_Setting = "";
 				PRODUCT_NAME = plclient;
+				PROVISIONING_PROFILE = "";
 				WRAPPER_EXTENSION = app;
 			};
 			name = Release;
