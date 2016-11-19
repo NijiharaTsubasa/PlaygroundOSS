@@ -214,7 +214,7 @@ CKLBInnerDef::CKLBInnerDef()
 		handler[n] = NULL;
 	}
 
-	for (u32 n = 0; n < ____END_ASSET ; n++) {
+	for (u32 n = 0; n < ____END_ASSET + 1 ; n++) {
 		assets[n] = NULL;
 	}
 
@@ -951,6 +951,9 @@ int CKLBCompositeAsset::readString(const unsigned char * stringVal, size_t strin
 	case ASSET_9:
 		m_pCurrInnerDef->assets[m_parserField - ASSET_FIELD] = this->registerString((const char*)stringVal, stringLen, &err);
 		break;
+	case ASSET_DOT: //add
+		m_pCurrInnerDef->assets[10] = this->registerString((const char*)stringVal, stringLen, &err);
+		break;
 	case NAME_FIELD:
 		m_pCurrInnerDef->name					= this->registerString((const char*)stringVal, stringLen, &err);
 		break;
@@ -1094,6 +1097,8 @@ static const key_name_value keywords5[] = {
 
 static const key_name_value keywords6[] = {
 	// Size 6
+	{ "anchor",(sizeof("anchor") - 1),CKLBCompositeAsset::ANCHOR }, //防炸
+
 	{"asset0",(sizeof("asset0")-1),CKLBCompositeAsset::ASSET_FIELD + 0},
 	{"asset1",(sizeof("asset1")-1),CKLBCompositeAsset::ASSET_FIELD + 1},
 	{"asset2",(sizeof("asset2")-1),CKLBCompositeAsset::ASSET_FIELD + 2},
@@ -1155,7 +1160,7 @@ static const key_name_value keywordsOther[] = {
 	{"animtime",(sizeof("animtime")-1),CKLBCompositeAsset::ANIM_TIME_FIELD},
 	{"arrownavigation",(sizeof("arrownavigation")-1),CKLBCompositeAsset::FLAG_0_FIELD},
 
-	{ "assetdot",(sizeof("assetdot") - 1),25252 }, //防炸
+	{ "assetdot",(sizeof("assetdot") - 1),CKLBCompositeAsset::ASSET_DOT }, //防炸
 
 	{"baseinvisible",(sizeof("baseinvisible")-1),CKLBCompositeAsset::BASEINVISIBLE_FIELD},
 	{"callback",(sizeof("callback")-1),CKLBCompositeAsset::CALLBACK_FIELD},
@@ -1931,6 +1936,9 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 
 				tsk->setValue(templateDef->value);
 				tsk->setColor(filterDBInt(templateDef->dbField[DB_VAL_COLOR], templateDef->color));
+				if (NULL != templateDef->assets[10]) {
+					tsk->setDot(addAssetPrefix(templateDef->assets[10]->string), templateDef->sx, templateDef->sy);
+				}
 
 				setupTask(templateDef,tsk);
 

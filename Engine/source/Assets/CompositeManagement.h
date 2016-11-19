@@ -181,6 +181,8 @@ public:
 		CHARTYPE,
 		VOL_AUDIO_UP,
 		VOL_AUDIO_DOWN,
+		ASSET_DOT,
+		ANCHOR,
 	};
 private:
 	bool init();
@@ -332,7 +334,7 @@ public:
 	u32	color;
 
 	CKLBCompositeAsset::STRINGENTRY*	handler	[MAX_HANDLER];
-	CKLBCompositeAsset::STRINGENTRY*	assets	[MAX_ASSETS];
+	CKLBCompositeAsset::STRINGENTRY*	assets	[MAX_ASSETS + 1]; //assetdot
 
 	CKLBCompositeAsset::STRINGENTRY*	name;
 	CKLBCompositeAsset::STRINGENTRY*	text;

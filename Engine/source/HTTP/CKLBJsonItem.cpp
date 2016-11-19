@@ -139,7 +139,8 @@ CKLBJsonItem::ReadJsonData(const char * json_string, u32 json_size)
 			if (stat == yajl_status_ok) {
 				yajl_free(hand);
 				s64 time = CPFInterface::getInstance().platform().nanotime() - start;
-				DEBUG_PRINT("JSon -> Tree : %f ms",(float)(time / 1000000.0));
+				//以下日志太过频繁，干掉
+				//DEBUG_PRINT("JSon -> Tree : %f ms",(float)(time / 1000000.0));
 				return pRoot;
 			}
 		}
