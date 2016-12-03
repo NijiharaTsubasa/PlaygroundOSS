@@ -203,6 +203,8 @@ private:
 	static CAndroidRequest * ms_instance;
 	static void getElapsedTimeSpec(struct timespec * ts);
 	static s64 getElapsedNanoTime(void);
+  
+  const char* m_bundleVersion;
 };
 
 #endif // cppinterface_h

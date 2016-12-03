@@ -73,12 +73,22 @@ CAndroidRequest::CAndroidRequest(const char* model, const char * brand, const ch
 	sprintf(buf, "Android;%s %s %s %s;%s", model, brand, board, version, tz);
 	m_platform = (const char *)buf;
 	ms_instance = this;
+  
+  jvalue value;
+  callJavaMethod(value, "getVersionName", 'S', "");
+  jstring jstr = (jstring)value.l;
+  const char * str = CJNI::getJNIEnv()->GetStringUTFChars(jstr, NULL);
+  buf = new char[strlen(str) + 1];
+  sprintf(buf, "%s", str);
+  m_bundleVersion = (const char *)buf;
+  CJNI::getJNIEnv()->ReleaseStringUTFChars(jstr, str);
 }
 
 CAndroidRequest::~CAndroidRequest() {
 	delete [] m_homePath;
 	delete [] m_platform;
         delete [] m_regId;
+        delete [] m_bundleVersion;
 }
 
 CAndroidRequest *
@@ -158,13 +168,7 @@ CAndroidRequest::logging(const char * format, ...)
 
 const char*
 CAndroidRequest::getBundleVersion() {
-    jvalue value;
-    CAndroidRequest::getInstance()->callJavaMethod(value, "getVersionName", 'S', "");
-    jstring jstr = (jstring)value.l;
-    const char * str = CJNI::getJNIEnv()->GetStringUTFChars(jstr, NULL);
-    CJNI::getJNIEnv()->ReleaseStringUTFChars(jstr, str);
-    // FIXME ReleaseStringUTFChars 後のポインタを返してしまっている
-    return str;
+    return m_bundleVersion;
 }
 
 ITmpFile *
