@@ -16,6 +16,7 @@
 package klb.android.GameEngine;
 
 import klb.android.GameEngine.GameEngineActivity;
+import android.graphics.PixelFormat;
 //import android.content.Context;
 import android.opengl.GLSurfaceView;
 import android.view.MotionEvent;
@@ -38,6 +39,8 @@ public class GameGLSurfaceView extends GLSurfaceView {
         setEGLContextClientVersion(glver);
         // setEGLContextClientVersion(1);	// use OpenGL ES 1.1
         // setEGLContextClientVersion(2);	// use OpenGL ES 2.0
+        setEGLConfigChooser(8, 8, 8, 8, 16, 0);
+        getHolder().setFormat(PixelFormat.RGBA_8888);
         mRenderer = new GLES20GameRenderer(context, path);
         setRenderer(mRenderer);
     }

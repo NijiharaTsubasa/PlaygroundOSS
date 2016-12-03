@@ -130,14 +130,14 @@ public class GameEngineActivity extends Activity {
 		
         // SenderIDをマニフェストから取得する
         String SenderID = null;
-        try {
+        /*try {
         	m_appliInfo = getPackageManager().getApplicationInfo(getPackageName(), PackageManager.GET_META_DATA);
             SenderID = m_appliInfo.metaData.getString("GCM_SENDER_ID");
             if(SenderID.equals("")) SenderID = null;
         } catch(PackageManager.NameNotFoundException e) {
         	Log.v("GE", "GCM SenderID Not Found.");
         	SenderID = null;
-        }
+        }*/
         
         if(!m_initialized) {
         	boolean install_sd = false;

@@ -58,11 +58,11 @@ public class BillingManager {
 		 *
 		 *  2013/5/23
 		 */
-		
+      return false;/*
 	    final PackageManager packageManager = this.activity.getPackageManager();
 	    final Intent intent = new Intent("com.android.vending.billing.InAppBillingService.BIND");
 	    List<ResolveInfo> list = packageManager.queryIntentServices(intent, 0);
-	    return list.size() > 0;
+	    return list.size() > 0;*/
 	}
 	
 	private BillingManager(Activity context) {

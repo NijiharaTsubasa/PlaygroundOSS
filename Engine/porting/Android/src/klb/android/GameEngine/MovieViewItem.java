@@ -98,7 +98,6 @@ class MovieViewItem
 		m_video = new MovieView(m_context, m_index, m_background);
 		if(m_background) {
 			m_params = new FrameLayout.LayoutParams(m_width, m_height);
-			m_params.gravity = Gravity.CENTER;
 			m_params.setMargins(m_x, m_y, 0, 0);
 			m_context.m_MovieLayout.addView(m_video,m_params);
 		} else {
