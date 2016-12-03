@@ -36,7 +36,7 @@ class MovieView extends SurfaceView
 	private boolean m_autoScale = false;
     private int m_current = 0;  // 2013.1.29  途中からの再生に対応
 	
-	public MovieView(Context context, int index) {
+	public MovieView(Context context, int index, boolean autoScale) {
 		super(context);
 		m_index = index;
 		//setZOrderOnTop(true);	// GLSurfaceView より手前に表示しなければならないため。

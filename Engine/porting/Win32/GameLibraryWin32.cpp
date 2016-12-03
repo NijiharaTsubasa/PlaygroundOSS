@@ -558,6 +558,7 @@ int GameEngineMain(int argc, _TCHAR* argv[])
 
 	bool hasDefaultFont = true;
 	bool hasDefaultDB   = false;
+	char fullScreenMode = 0;
 
 	if (argc > 1) {
 		int parse	= 1;
@@ -601,6 +602,14 @@ int GameEngineMain(int argc, _TCHAR* argv[])
 					if (strcmp("defaultfont", argv[parse+1]) == 0) {
 						hasDefaultFont = false;
 					}
+				}
+
+				if (strcmp("-fullscreen", argv[parse]) == 0) {
+					fullScreenMode = 1;
+				}
+
+				if (strcmp("-fullscreen-top", argv[parse]) == 0) {
+					fullScreenMode = 2;
 				}
 
 				parse += 2;
@@ -673,39 +682,42 @@ int GameEngineMain(int argc, _TCHAR* argv[])
 	area.left = 0;
 	area.top = 0;
 #ifdef _WIN32_WCE
-	area.right = GetSystemMetrics(SM_CXSCREEN);
-	area.bottom = GetSystemMetrics(SM_CYSCREEN);
-
-	SetWindowLong(hwnd, GWL_STYLE, WS_POPUP);
-
-	SetWindowPos(hwnd, HWND_TOPMOST,
-					area.left, area.top,
-					area.right, area.bottom,
-					SWP_FRAMECHANGED);
-#else
-	// Window border hard coded
-	//area.right = scrW + 8;
-	//area.bottom = scrH + 27;
-	////area.right = GetSystemMetrics(SM_CXSCREEN);
-	////area.bottom = GetSystemMetrics(SM_CYSCREEN);
-	int addW = GetSystemMetrics(SM_CXSIZEFRAME) * 2;
-	int addH = GetSystemMetrics(SM_CYSIZEFRAME) * 2 + GetSystemMetrics(SM_CYCAPTION);
-	area.right = scrW + addW;
-	area.bottom = scrH + addH;
-	
-
-	/*
-	AdjustWindowRect(
-		&area,
-		WS_SYSMENU|WS_THICKFRAME|WS_DISABLED,
-		false
-	);*/
-
-	SetWindowPos(hwnd, HWND_TOP,
-					area.left, area.top,
-					area.right, area.bottom,
-					SWP_NOMOVE);
+	fullScreenMode = 2;
 #endif
+	if (fullScreenMode) {
+		area.right = scrW = GetSystemMetrics(SM_CXSCREEN);
+		area.bottom = scrH = GetSystemMetrics(SM_CYSCREEN);
+
+		SetWindowLong(hwnd, GWL_STYLE, WS_POPUP | WS_CLIPCHILDREN);
+
+		SetWindowPos(hwnd, fullScreenMode == 2 ? HWND_TOPMOST : HWND_TOP,
+			area.left, area.top,
+			area.right, area.bottom,
+			SWP_FRAMECHANGED);
+	} else {
+		// Window border hard coded
+		//area.right = scrW + 8;
+		//area.bottom = scrH + 27;
+		////area.right = GetSystemMetrics(SM_CXSCREEN);
+		////area.bottom = GetSystemMetrics(SM_CYSCREEN);
+		int addW = GetSystemMetrics(SM_CXSIZEFRAME) * 2;
+		int addH = GetSystemMetrics(SM_CYSIZEFRAME) * 2 + GetSystemMetrics(SM_CYCAPTION);
+		area.right = scrW + addW;
+		area.bottom = scrH + addH;
+
+
+		/*
+		AdjustWindowRect(
+			&area,
+			WS_SYSMENU|WS_THICKFRAME|WS_DISABLED,
+			false
+		);*/
+
+		SetWindowPos(hwnd, HWND_TOP,
+			area.left, area.top,
+			area.right, area.bottom,
+			SWP_NOMOVE);
+	}
 
 	/* set as foreground window to give this app focus in case it doesn't have it */
 	SetForegroundWindow(hwnd);

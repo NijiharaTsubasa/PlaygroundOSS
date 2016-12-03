@@ -466,7 +466,7 @@ CWin32WebWidget::create(IWidget::CONTROL type, int id, const char * caption,
 				}
 
 				char *cHeader = KLBNEWA(char, 2000);
-				sprintf(cHeader, "API-Model: straightforward\r\Bundle-Version: %s\r\nClient-Version: %s\r\nOS-Version: %s\r\nOS: %s\r\nPlatform-Type: %d\r\nApplication-ID: %s\r\nTime-Zone: JST\r\nRegion: %s\r\n%s%s"
+				sprintf(cHeader, "API-Model: straightforward\r\nBundle-Version: %s\r\nClient-Version: %s\r\nOS-Version: %s\r\nOS: %s\r\nPlatform-Type: %d\r\nApplication-ID: %s\r\nTime-Zone: JST\r\nRegion: %s\r\n%s%s"
 					, CPFInterface::getInstance().platform().getBundleVersion(), client, os_version, platform_info, type, applicationId, region, authorize, user_id);
 				KLBDELETEA(authorize);
 				KLBDELETEA(user_id);

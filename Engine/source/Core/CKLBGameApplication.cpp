@@ -59,7 +59,11 @@ CKLBGameApplication::CKLBGameApplication()
 : IClientRequest    ()
 , m_bootFile        (NULL)
 , m_reboot          (false)
-, m_frameTime       (0)
+#ifdef  WIN32
+, m_frameTime(0) //我也不知道调成0才能不卡的原因
+#else
+, m_frameTime(16)
+#endif //  WIN32
 , m_outStream       (NULL)
 , m_useDefaultDB    (false)
 , m_useDefaultFont  (true)
