@@ -310,7 +310,7 @@ CKLBUpdate::execute(u32 deltaT)
 	case S_INIT_DL:		exec_init_download(deltaT); break;
 	case S_DOWNLOAD:	exec_download(deltaT);		break;
 	case S_INIT_UNZIP:	exec_init_unzip(deltaT);	break;
-	case S_UNZIP:		exec_unzip(deltaT);/* Now multithreaded */		break;
+	case S_UNZIP:		exec_unzip(deltaT);/* Now multithreaded←这一定是韩国人干的我说怎么一直崩溃 */		break;
 	case S_COMPLETE:	exec_complete(deltaT);		break;
 	case S_FINISHED:	exec_finish(deltaT);		break;
 	}
@@ -326,8 +326,8 @@ CKLBUpdate::threadFunc(void* /*pThread*/, void* data)
 s32 
 CKLBUpdate::workThread() 
 {
-	while (m_eStep != S_COMPLETE && m_unzip != NULL) {
-		real_exec_unzip(0);
+	while (m_eStep != S_COMPLETE) {
+		exec_unzip(0);
 	}
 	return 1;
 }
@@ -335,10 +335,10 @@ CKLBUpdate::workThread()
 void
 CKLBUpdate::die()
 {
-	if (m_thread) {
-		CPFInterface::getInstance().platform().deleteThread(m_thread);
-		m_thread = NULL;
-	}
+	//if (m_thread) {
+	//	CPFInterface::getInstance().platform().deleteThread(m_thread);
+	//	m_thread = NULL;
+	//}
 
 	KLBDELETEA(m_zipURL);
 	KLBDELETEA(m_tmpPath);
@@ -436,11 +436,11 @@ CKLBUpdate::exec_init_unzip(u32 /*deltaT*/)
 	m_extracting = false;
 	m_eStep      = S_UNZIP;
 
-	m_thread = CPFInterface::getInstance().platform().createThread(threadFunc,this);
+	//m_thread = CPFInterface::getInstance().platform().createThread(threadFunc,this);
 }
 
 void
-CKLBUpdate::real_exec_unzip(u32 /*deltaT*/)
+CKLBUpdate::exec_unzip(u32 /*deltaT*/)
 {
 	bool bResult = true;
 	if(m_extracting) {
@@ -450,8 +450,8 @@ CKLBUpdate::real_exec_unzip(u32 /*deltaT*/)
 			bResult = m_unzip->gotoNextFile();	// 次のファイルへ
 
 			// 現在展開済みのファイル数を得る
-			//int finished = m_unzip->getFinishedEntry();
-			//CKLBScriptEnv::getInstance().call_eventUpdateZIP(m_callbackZIP, this, finished, m_zipEntry);
+			int finished = m_unzip->getFinishedEntry();
+			CKLBScriptEnv::getInstance().call_eventUpdateZIP(m_callbackZIP, this, finished, m_zipEntry);
 
 			if(!bResult) {
 				// 展開終了
@@ -459,7 +459,7 @@ CKLBUpdate::real_exec_unzip(u32 /*deltaT*/)
 				m_unzip = NULL;
 				// テンポラリzip削除
 				CPFInterface::getInstance().platform().removeTmpFile(m_tmpPath);
-				//m_eStep = S_COMPLETE;
+				m_eStep = S_COMPLETE;
 			}
 		}
 	}
@@ -473,23 +473,12 @@ CKLBUpdate::real_exec_unzip(u32 /*deltaT*/)
 }
 
 void
-CKLBUpdate::exec_unzip(u32 /*deltaT*/)
-{
-	int finished = (m_unzip == NULL) ? m_zipEntry : m_unzip->getFinishedEntry();
-	CKLBScriptEnv::getInstance().call_eventUpdateZIP(m_callbackZIP, this, finished, m_zipEntry);
-
-	if (m_unzip == NULL) {
-		m_eStep = S_COMPLETE;
-	}
-}
-
-void
 CKLBUpdate::exec_complete(u32 /*deltaT*/) 
 {
-	if (m_thread) {
-		CPFInterface::getInstance().platform().deleteThread(m_thread);
-		m_thread = NULL;
-	}
+	//if (m_thread) {
+	//	CPFInterface::getInstance().platform().deleteThread(m_thread);
+	//	m_thread = NULL;
+	//}
 	// Delete Update State file.
 	m_eStep = S_FINISHED;
 	CPFInterface::getInstance().platform().removeTmpFile(gUpdateFile);

@@ -79,7 +79,6 @@ protected:
 	void exec_init_download	(u32 deltaT);
 	void exec_download		(u32 deltaT);
 	void exec_init_unzip	(u32 deltaT);
-	void real_exec_unzip	(u32 deltaT);
 	void exec_unzip			(u32 deltaT);
 	void exec_complete		(u32 deltaT);
 	void exec_finish		(u32 deltaT);
