@@ -509,6 +509,7 @@ s64 CAndroidRequest::getElapsedTime(void)
   jmethodID mid = env->GetStaticMethodID(cls, "elapsedRealtimeNanos", "()J");
   jlong sec;
   sec = env->CallStaticLongMethod(cls, mid);
+  env->DeleteLocalRef(cls);
   return sec / 1000000000LL;
 }
 
