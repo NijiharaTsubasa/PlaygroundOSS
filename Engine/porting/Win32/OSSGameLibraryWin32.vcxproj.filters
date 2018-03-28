@@ -198,9 +198,6 @@
     <ClInclude Include="Platform\CWin32WriteFileStream.h">
       <Filter>Platform</Filter>
     </ClInclude>
-    <ClInclude Include="Platform\CWin32Audio.h">
-      <Filter>Platform</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\source\Core\CKLBLuaTask.h">
       <Filter>Source Files\Core</Filter>
     </ClInclude>
@@ -398,9 +395,6 @@
     </ClInclude>
     <ClInclude Include="Lame\lame.h">
       <Filter>libs\mp3lame</Filter>
-    </ClInclude>
-    <ClInclude Include="Platform\CWin32MP3.h">
-      <Filter>Platform</Filter>
     </ClInclude>
     <ClInclude Include="..\..\source\Assets\CKLBTexturePacker.h">
       <Filter>Source Files\Assets</Filter>
@@ -696,6 +690,9 @@
     <ClInclude Include="..\..\libs\crypto\crypto_base64.h">
       <Filter>libs\crypto</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\CommonDefine.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\source\Animation\CKLBSystem.cpp">
@@ -892,9 +889,6 @@
     </ClCompile>
     <ClCompile Include="..\..\source\SystemTask\CKLBOSCtrlEvent.cpp">
       <Filter>SystemTask</Filter>
-    </ClCompile>
-    <ClCompile Include="Platform\CWin32MP3.cpp">
-      <Filter>Platform</Filter>
     </ClCompile>
     <ClCompile Include="..\..\source\Assets\CKLBTexturePacker.cpp">
       <Filter>Source Files\Assets</Filter>
@@ -1808,9 +1802,6 @@
     <ClCompile Include="CWin32BassAudio.cpp">
       <Filter>Platform</Filter>
     </ClCompile>
-    <ClCompile Include="Platform\CWin32Audio.cpp">
-      <Filter>Platform</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\source\HTTP\CKLBMicroDownload.cpp">
       <Filter>Source Files\Network\Element</Filter>
     </ClCompile>
@@ -1822,6 +1813,102 @@
     </ClCompile>
     <ClCompile Include="..\..\libs\crypto\crypto_aes.c">
       <Filter>libs\crypto</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lapi.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lauxlib.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lbaselib.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lbitlib.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lcode.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lcorolib.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lctype.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\ldblib.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\ldebug.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\ldo.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\ldump.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lfunc.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lgc.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\linit.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\liolib.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\llex.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lmathlib.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lmem.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\loadlib.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lobject.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lopcodes.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\loslib.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lparser.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lstate.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lstring.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lstrlib.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\ltable.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\ltablib.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\ltm.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lundump.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lvm.c">
+      <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\lua\lzio.c">
+      <Filter>libs\Lua</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
