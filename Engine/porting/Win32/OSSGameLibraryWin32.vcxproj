@@ -158,8 +158,8 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\..\Projects\WorldTest\CWorldTask.h" />
-    <ClInclude Include="..\..\CommonDefine.h" />
     <ClInclude Include="..\..\include\BaseType.h" />
+    <ClInclude Include="..\..\include\CommonDefine.h" />
     <ClInclude Include="..\..\include\FileSystem.h" />
     <ClInclude Include="..\..\include\ITmpFile.h" />
     <ClInclude Include="..\..\include\OSWidget.h" />
@@ -325,6 +325,7 @@
     <ClInclude Include="..\..\source\UISystem\CKLBWebViewNode.h" />
     <ClInclude Include="..\..\source\UISystem\IMgrEntry.h" />
     <ClInclude Include="..\..\source\UnitSystem\UnitSystem.h" />
+    <ClInclude Include="..\..\CAuthorize.h" />
     <ClInclude Include="bass\bass.h" />
     <ClInclude Include="CWin32BassAudio.h" />
     <ClInclude Include="EngineStdReference.h" />

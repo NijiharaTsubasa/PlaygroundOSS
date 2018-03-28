@@ -669,9 +669,6 @@
     <ClInclude Include="..\..\source\SystemTask\CKLBDeviceKeyEvent.h">
       <Filter>SystemTask</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\source\HTTP\CKLBNetAPI.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="CWin32BassAudio.h">
       <Filter>Platform</Filter>
     </ClInclude>
@@ -690,7 +687,13 @@
     <ClInclude Include="..\..\libs\crypto\crypto_base64.h">
       <Filter>libs\crypto</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\CommonDefine.h">
+    <ClInclude Include="..\..\source\HTTP\CKLBNetAPI.h">
+      <Filter>Source Files\Network</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\CAuthorize.h">
+      <Filter>Source Files\Network\Element</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\CommonDefine.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
@@ -1796,9 +1799,6 @@
     <ClCompile Include="EngineStdReferenceOSS.cpp">
       <Filter>boot</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\source\HTTP\CKLBNetAPI.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="CWin32BassAudio.cpp">
       <Filter>Platform</Filter>
     </ClCompile>
@@ -1909,6 +1909,9 @@
     </ClCompile>
     <ClCompile Include="..\..\libs\lua\lzio.c">
       <Filter>libs\Lua</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\source\HTTP\CKLBNetAPI.cpp">
+      <Filter>Source Files\Network</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

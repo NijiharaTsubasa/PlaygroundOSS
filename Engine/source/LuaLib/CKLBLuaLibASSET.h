@@ -43,6 +43,10 @@ private:
 	static s32	luaStartDownload(lua_State * L);
 	static s32	luaKillDownload(lua_State * L);
 	static s32	luaGetFileList(lua_State * L);
+  static s32	luaGetNMAsset(lua_State * L);
+  static s32	luaSetNMAsset(lua_State * L);
+  static s32	luaGetNMAssetSize(lua_State * L);
+  static s32	luaSetNMAssetSize(lua_State * L);
 };
 
 

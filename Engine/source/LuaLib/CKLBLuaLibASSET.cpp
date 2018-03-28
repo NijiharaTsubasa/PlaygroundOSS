@@ -17,6 +17,9 @@
 #include "CKLBUtility.h"
 #include "CKLBMicroDownload.h"
 #include <dirent.h>
+#include "CommonDefine.h"
+#include <openssl/rand.h>
+#include <sstream>
 
 static ILuaFuncLib::DEFCONST luaConst[] = {
 //	{ "DBG_M_SWITCH",	DBG_MENU::M_SWITCH },
@@ -43,6 +46,10 @@ CKLBLuaLibASSET::addLibrary()
 	addFunction("ASSET_startDownload",			CKLBLuaLibASSET::luaStartDownload);
 	addFunction("ASSET_killDownload",			CKLBLuaLibASSET::luaKillDownload);
 	addFunction("ASSET_getFileList",			CKLBLuaLibASSET::luaGetFileList);
+  addFunction("Asset_getNMAssetSize", CKLBLuaLibASSET::luaGetNMAssetSize);
+  addFunction("Asset_setNMAssetSize", CKLBLuaLibASSET::luaSetNMAssetSize);
+  addFunction("Asset_getNMAsset", CKLBLuaLibASSET::luaGetNMAsset);
+  addFunction("Asset_setNMAsset", CKLBLuaLibASSET::luaSetNMAsset);
 	//ASSET_CreateImageTexture
 	//ASSET_GridRequestCache
 	//ASSET_LoadImage
@@ -372,4 +379,67 @@ s32 CKLBLuaLibASSET::luaGetFileList(lua_State * L)
 		}
 	}
 	return 1;
+}
+
+s32 CKLBLuaLibASSET::luaGetNMAsset(lua_State * L)
+{
+  CLuaState lua(L);
+  lua.retString(HKEY);
+  return 1;
+}
+
+s32 CKLBLuaLibASSET::luaSetNMAsset(lua_State * L)
+{
+  CLuaState lua(L);
+  int argc = lua.numArgs();
+  if (argc != 1) {
+    lua.retBool(false);
+    return 1;
+  }
+  const char *s1 = lua.getString(1);
+  const char *s2 = lua.getString(2);
+  size_t len = strlen(s1);
+  char *tmp = KLBNEWA(char, len + 1);
+  for (size_t i = 0; i < len; ++i) {
+    tmp[i] = s1[i] ^ s2[i];
+  }
+  tmp[len] = 0;
+  lua.retString(tmp);
+  KLBDELETEA(tmp);
+  return 1;
+}
+
+s32 CKLBLuaLibASSET::luaGetNMAssetSize(lua_State * L)
+{
+  CLuaState lua(L);
+  int argc = lua.numArgs();
+  if (argc != 1) {
+    lua.retBool(false);
+    return 1;
+  }
+  int len = lua.getInt(1);
+  u8 *temp = KLBNEWA(u8, len + 1);
+  temp[len] = 0;
+  RAND_pseudo_bytes(temp, len);
+  lua.retString((char *)temp);
+  KLBDELETEA(temp);
+  return 1;
+}
+
+s32 CKLBLuaLibASSET::luaSetNMAssetSize(lua_State * L)
+{
+  CLuaState lua(L);
+  int argc = lua.numArgs();
+  if (argc != 1) {
+    lua.retBool(false);
+    return 1;
+  }
+  const char *s = lua.getString(1);
+  int len = lua.getInt(2);
+  stringstream tmp;
+  for (int i = 0; i < len; ++i) {
+    tmp << hex << s[i];
+  }
+  lua.retString(tmp.str().c_str());
+  return 1;
 }
