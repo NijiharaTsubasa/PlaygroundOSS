@@ -183,6 +183,8 @@ public:
 		VOL_AUDIO_DOWN,
 		ASSET_DOT,
 		ANCHOR,
+    ANCHOR_X,
+    ANCHOR_Y
 	};
 private:
 	bool init();

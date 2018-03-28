@@ -696,6 +696,9 @@
     <ClInclude Include="..\..\include\CommonDefine.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\source\LuaLib\CKLBLuaLibMisc.h">
+      <Filter>Source Files\LuaLib\modules</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\source\Animation\CKLBSystem.cpp">
@@ -1912,6 +1915,9 @@
     </ClCompile>
     <ClCompile Include="..\..\source\HTTP\CKLBNetAPI.cpp">
       <Filter>Source Files\Network</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\source\LuaLib\CKLBLuaLibMisc.cpp">
+      <Filter>Source Files\LuaLib\modules</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

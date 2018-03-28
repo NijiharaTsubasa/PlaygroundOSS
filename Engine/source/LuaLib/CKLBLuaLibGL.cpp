@@ -44,6 +44,8 @@ CKLBLuaLibGL::addLibrary()
 	addFunction("GL_Unloadtexture",			CKLBLuaLibGL::luaGLUnloadTexture		);
 	addFunction("GL_Reloadtexture",			CKLBLuaLibGL::luaGLReloadTexture		);
 	addFunction("GL_DoScreenShot",			CKLBLuaLibGL::luaGLDoScreenShot			);
+
+  addFunction("GL_GetScreenScale",    CKLBLuaLibGL::luaGLGetScreenScale);
 }
 
 /*static*/
@@ -279,5 +281,17 @@ CKLBLuaLibGL::luaGLSetQuarter(lua_State * L)
 
 	lua.retBoolean(pTexPlug != NULL);
 	return 1;
+}
+
+int
+CKLBLuaLibGL::luaGLGetScreenScale(lua_State * L)
+{
+  CLuaState lua(L);
+
+  CKLBDrawResource& draw = CKLBDrawResource::getInstance();
+
+  lua.retFloat(draw.getScaleX());
+  lua.retFloat(draw.getScaleY());
+  return 2;
 }
 

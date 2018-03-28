@@ -135,6 +135,8 @@ bool EngineTaskReference()
 #include "CKLBLuaLibSOUND.h"
 #include "CKLBLuaLibTASK.h"
 #include "CKLBLuaLibUI.h"
+#include "CKLBLuaLibHASH.h"
+#include "CKLBLuaLibMisc.h"
 
 #include "CKLBAppProperty.h"
 
@@ -168,6 +170,8 @@ bool EngineLuaFuncReference()
 	bResult = bResult && getFuncRegister<CKLBLuaLibUPDATE>();
 	bResult = bResult && getFuncRegister<CKLBLuaLibPackerControl>();
 	bResult = bResult && getFuncRegister<CKLBLuaLibCRYPTO>();
+  bResult = bResult && getFuncRegister<CKLBLuaLibHASH>();
+  bResult = bResult && getFuncRegister<CKLBLuaLibMisc>();
 	bResult = bResult && (0 != CKLBAppScriptIF::setValue);
 
 	return bResult;

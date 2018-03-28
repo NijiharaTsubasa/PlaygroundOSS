@@ -96,6 +96,13 @@ public:
 
 	u32 incrementFrame();
 
+  inline float getScaleX() {
+    return m_scaleX;
+  }
+  inline float getScaleY() {
+    return m_scaleY;
+  }
+
 private:
 	bool		m_hasBorder;
 	bool		m_allowLog;

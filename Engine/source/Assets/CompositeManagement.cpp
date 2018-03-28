@@ -1131,6 +1131,8 @@ static const key_name_value keywords7[] = {
 	// KEEP LIST IN ORDER !!! UPDATE USING EXCEL, NOT MANUALLY !!!!
 	// Update using EXCEL 
 	//
+  {"anchorX",(sizeof("anchorX") - 1),CKLBCompositeAsset::ANCHOR_X },
+  {"anchorY",(sizeof("anchorY") - 1),CKLBCompositeAsset::ANCHOR_Y },
 	{"animate",(sizeof("animate")-1),CKLBCompositeAsset::ANIMATE_FIELD},
 	{"centerx",(sizeof("centerx")-1),CKLBCompositeAsset::CENTERX_FIELD},
 	{"centery",(sizeof("centery")-1),CKLBCompositeAsset::CENTERY_FIELD},
