@@ -102,7 +102,7 @@ void CALLBACK BASS_AUDIO_LOOP_CALLBACK(HSYNC handle, DWORD channel, DWORD data, 
 	audio->loopCount++;
 }
 
-void CWin32BassAudio::play(int msec, float fromVol, float toVol) {
+void CWin32BassAudio::play(int msec, float toVol, float fromVol) {
 	if (!opened) { return; }
 	if (!loaded) { loadAudio(); }
 	if (!loaded) { return; }

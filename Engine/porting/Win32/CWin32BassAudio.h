@@ -61,7 +61,7 @@ public:
 	~CWin32BassAudio();
 	bool openAudio(const char* file, bool noLoop);
 	bool loadAudio();
-	void play(int msec, float fromVol, float toVol);
+	void play(int msec, float toVol, float fromVol);
 	void stop(int msec, float toVol);
 	void setVolume(float volume);
 	void setPan(float pan);

@@ -18,10 +18,15 @@ struct SUserStruct {
 	// Here add your custom information needed in the decrypter
 	u32 key;
 	u32 current_key;
+  struct {
+    u32 m;
+    u32 a;
+    u32 s;
+  } V3;
 	struct {
 		u8 keysplit[2];
 		char ofs;
-	} Type1;
+	} V2;
 	struct {
 		u32 salt;
 		char pos;
@@ -40,6 +45,6 @@ struct SUserStruct {
 			}
 			this->status = this->plain;
 		}
-	} Type0;
+	} V1;
 	int offset;
 };
