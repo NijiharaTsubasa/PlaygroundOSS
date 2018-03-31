@@ -135,7 +135,7 @@ public:
 	void call_eventUpdateErrorWithCode (const char* funcName, CKLBObjectScriptable* obj, int errCode, int httpCode, int curlCode);
 
 	// NetAPI
-	bool call_netAPI_callback		(const char* funcName, CKLBObjectScriptable* obj, int uniq, int msg, int status, const char * response);
+	bool call_netAPI_callback		(const char* funcName, CKLBObjectScriptable* obj, int uniq, int msg, int status, CKLBJsonItem * pRoot);
 	void call_netAPI_versionUp		(const char* funcName, CKLBObjectScriptable* obj, const char* clientVer, const char* serverVer);
 
 	//ASSET_registerNotFound

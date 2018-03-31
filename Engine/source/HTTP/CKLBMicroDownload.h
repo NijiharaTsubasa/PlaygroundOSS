@@ -51,6 +51,7 @@ public:
 class CKLBMicroDownload {
 	friend class CKLBMicroDownloadTask;
 private:
+  CKLBMicroDownload();
 	queue<microDownloadFileInfo*> filesToProcess;
 	CKLBMicroDownloadTask* workTask;
 	int nonce;
@@ -62,6 +63,5 @@ public:
 	}
 	int startDownload(const char* callback, const char* path, const char* url);
 	void killAllDownloads();
-	CKLBMicroDownload();
 	~CKLBMicroDownload();
 };

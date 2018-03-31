@@ -18,8 +18,7 @@
 #include "CKLBMicroDownload.h"
 #include <dirent.h>
 #include "CommonDefine.h"
-#include <openssl/rand.h>
-#include <sstream>
+#include "crypto.h"
 
 static ILuaFuncLib::DEFCONST luaConst[] = {
 //	{ "DBG_M_SWITCH",	DBG_MENU::M_SWITCH },
@@ -418,9 +417,8 @@ s32 CKLBLuaLibASSET::luaGetNMAssetSize(lua_State * L)
     return 1;
   }
   int len = lua.getInt(1);
-  u8 *temp = KLBNEWA(u8, len + 1);
+  u8 *temp = crypto::randomBytes(len + 1);
   temp[len] = 0;
-  RAND_pseudo_bytes(temp, len);
   lua.retString((char *)temp);
   KLBDELETEA(temp);
   return 1;
@@ -436,10 +434,6 @@ s32 CKLBLuaLibASSET::luaSetNMAssetSize(lua_State * L)
   }
   const char *s = lua.getString(1);
   int len = lua.getInt(2);
-  stringstream tmp;
-  for (int i = 0; i < len; ++i) {
-    tmp << hex << s[i];
-  }
-  lua.retString(tmp.str().c_str());
+  lua.retString(crypto::toHexString((const u8*)s, len).c_str());
   return 1;
 }

@@ -163,8 +163,6 @@
     <ClInclude Include="..\..\include\FileSystem.h" />
     <ClInclude Include="..\..\include\ITmpFile.h" />
     <ClInclude Include="..\..\include\OSWidget.h" />
-    <ClInclude Include="..\..\libs\crypto\crypto_aes.h" />
-    <ClInclude Include="..\..\libs\crypto\crypto_base64.h" />
     <ClInclude Include="..\..\libs\JSonParser\api\yajl_common.h" />
     <ClInclude Include="..\..\libs\JSonParser\api\yajl_gen.h" />
     <ClInclude Include="..\..\libs\JSonParser\api\yajl_parse.h" />
@@ -237,6 +235,7 @@
     <ClInclude Include="..\..\source\Core\CKLBTextTempBuffer.h" />
     <ClInclude Include="..\..\source\Core\CKLBUtility.h" />
     <ClInclude Include="..\..\source\Core\CLuaState.h" />
+    <ClInclude Include="..\..\source\Core\crypto.h" />
     <ClInclude Include="..\..\source\Core\DebugAlloc.h" />
     <ClInclude Include="..\..\source\Core\DebugTracker.h" />
     <ClInclude Include="..\..\source\Core\yasper.h" />
@@ -244,6 +243,7 @@
     <ClInclude Include="..\..\source\Database\CKLBLanguageDatabase.h" />
     <ClInclude Include="..\..\source\Database\CKLBLuaDB.h" />
     <ClInclude Include="..\..\source\Database\DataSet.h" />
+    <ClInclude Include="..\..\source\HTTP\CAuthorize.h" />
     <ClInclude Include="..\..\source\HTTP\CKLBHTTPInterface.h" />
     <ClInclude Include="..\..\source\HTTP\CKLBJsonItem.h" />
     <ClInclude Include="..\..\source\HTTP\CKLBMicroDownload.h" />
@@ -326,7 +326,6 @@
     <ClInclude Include="..\..\source\UISystem\CKLBWebViewNode.h" />
     <ClInclude Include="..\..\source\UISystem\IMgrEntry.h" />
     <ClInclude Include="..\..\source\UnitSystem\UnitSystem.h" />
-    <ClInclude Include="..\..\CAuthorize.h" />
     <ClInclude Include="bass\bass.h" />
     <ClInclude Include="CWin32BassAudio.h" />
     <ClInclude Include="EngineStdReference.h" />
@@ -349,8 +348,6 @@
     <ClInclude Include="targetver.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\libs\crypto\crypto_aes.c" />
-    <ClCompile Include="..\..\libs\crypto\crypto_base64.cpp" />
     <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\amigaos.c">
       <CompileAs Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">CompileAsC</CompileAs>
       <CompileAs Condition="'$(Configuration)|$(Platform)'=='Debug_Cpp|Win32'">CompileAsC</CompileAs>
@@ -1360,6 +1357,7 @@
     <ClCompile Include="..\..\source\Core\CKLBUtility.cpp" />
     <ClCompile Include="..\..\source\Core\CLuaState.cpp" />
     <ClCompile Include="..\..\source\Core\CPFInterface.cpp" />
+    <ClCompile Include="..\..\source\Core\crypto.cpp" />
     <ClCompile Include="..\..\source\Core\DebugAlloc.cpp" />
     <ClCompile Include="..\..\source\Core\DebugTracker.cpp" />
     <ClCompile Include="..\..\source\Core\Dictionnary.cpp" />
@@ -1369,6 +1367,7 @@
     <ClCompile Include="..\..\source\Database\CKLBLanguageDatabase.cpp" />
     <ClCompile Include="..\..\source\Database\CKLBLuaDB.cpp" />
     <ClCompile Include="..\..\source\Database\DataSet_JSonDB.cpp" />
+    <ClCompile Include="..\..\source\HTTP\CAuthorize.cpp" />
     <ClCompile Include="..\..\source\HTTP\CKLBHTTPInterface.cpp" />
     <ClCompile Include="..\..\source\HTTP\CKLBJsonItem.cpp" />
     <ClCompile Include="..\..\source\HTTP\CKLBMicroDownload.cpp" />

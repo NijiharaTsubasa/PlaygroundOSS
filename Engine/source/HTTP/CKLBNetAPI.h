@@ -21,6 +21,7 @@
 #include "CKLBJsonItem.h"
 #include "CKLBUtility.h"
 #include "MultithreadedNetwork.h"
+#include "CAuthorize.h"
 
 // regionを指定しなかった場合のデフォルトregion値(ISO 3166-1)
 #define DEFAULT_REGION "840"    // 北米アメリカ合衆国
@@ -61,6 +62,7 @@ class CKLBNetAPI;
 class CKLBNetAPI : public CKLBLuaTask
 {
 	friend class CKLBTaskFactory<CKLBNetAPI>;
+  friend class CAuthorize;
 private:
 	CKLBNetAPI();
 	virtual ~CKLBNetAPI();
@@ -95,11 +97,16 @@ private:
 	// HTTP通信で追加するヘッダの配列
 	const char			**	m_http_header_array;
 
+  CAuthorize *m_authorize;
+
 private:
 	void freeHeader();
 	void freeJSonResult();
 
-	bool lua_callback(int msg, int status, const char * pRoot, int nonce);
+  const char* genUrl(const char* module);
+  bool httpSend(const char* url, const char* send_json);
+
+	bool lua_callback(int msg, int status, CKLBJsonItem * pRoot, int nonce);
 
 	CKLBJsonItem * getJsonTree(const char * json_string, u32 dataLen);
 	bool get_token(CKLBJsonItem * pRoot);

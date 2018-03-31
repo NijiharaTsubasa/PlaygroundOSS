@@ -38,6 +38,8 @@
 
 #include "FontRendering.h"
 
+#include "CommonDefine.h"
+
 bool CWin32Platform::g_useDecryption = false;
 
 void CWin32Platform::setEncrypt(bool encrypt) {
@@ -178,7 +180,7 @@ CWin32Platform::nanotime()
 
 const char*
 CWin32Platform::getBundleVersion() {
-    return "4.1"; //版本号修改此处
+  return WIN32_VERSION_STRING;
 }
 
 bool CWin32Platform::useEncryption() {

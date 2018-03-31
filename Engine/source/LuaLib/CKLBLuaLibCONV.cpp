@@ -15,7 +15,7 @@
 */
 #include "CKLBLuaLibCONV.h"
 #include "CKLBUtility.h"
-#include "crypto_base64.h"
+#include "crypto.h"
 
 static CKLBLuaLibCONV libdef(0);
 
@@ -29,8 +29,7 @@ CKLBLuaLibCONV::addLibrary()
 	addFunction("CONV_Lua2Json",     CKLBLuaLibCONV::lua2json);
 	addFunction("CONV_Json2Lua",     CKLBLuaLibCONV::json2lua);
 	addFunction("CONV_JsonFile2Lua", CKLBLuaLibCONV::jsonfile2lua);
-	//4.0新增，只实现了LL需要的部分
-	//addFunction("CONV_base64_encode", CKLBLuaLibCONV::base64Encode);
+	addFunction("CONV_base64_encode", CKLBLuaLibCONV::base64Encode);
 	addFunction("CONV_base64_decode", CKLBLuaLibCONV::base64Decode);
 	//CONV_xor_string
 	//CONV_hexlify
@@ -99,16 +98,17 @@ CKLBLuaLibCONV::base64Decode(lua_State * L)
 {
 	CLuaState lua(L);
 	const char * base64 = lua.getString(1);
-	std::string result = base64_decode(base64);
+	std::string result = crypto::base64Decode(base64, strlen(base64));
 	lua.retBinary(result.c_str(), result.length());
 	return 1;
 }
-/*
 int
 CKLBLuaLibCONV::base64Encode(lua_State * L)
 {
 	CLuaState lua(L);
-	const char * base64 = lua.getString(1);
-	lua.retString(base64_encode(reinterpret_cast<u8 const*>(base64), strlen(base64)).c_str); //需要判断长度，万一中间有\0
+  size_t len;
+	const char * str = lua.getBinary(1, &len);
+  std::string result = crypto::base64Encode(reinterpret_cast<const u8*>(str), len);
+	lua.retString(result.c_str());
 	return 1;
-}*/
+}

@@ -17,13 +17,11 @@
 #include "CKLBLuaEnv.h"
 #include "CKLBUtility.h"
 #include "CKLBJsonItem.h"
-#include "CPFInterface.h"
 #include "CKLBNetAPIKeyChain.h"
+#include "CAuthorize.h"
 
 #include <time.h>
 #include <ctype.h>
-
-#include "hmac_sha1.hpp"
 
 
 enum {
@@ -31,18 +29,14 @@ enum {
 	NETAPI_SEND,				// send JSON packet
 	NETAPI_CANCEL,				// selected session cancel.
 	NETAPI_BUSY,				// busy
-	PL_NETAPI_SETTOKEN,
-	PL_NETAPI_SETUID,
-	PL_NETAPI_CLEARALL,
+  NETAPI_LOGIN
 };
 
 static IFactory::DEFCMD cmd[] = {
 	{"NETAPI_SEND",					NETAPI_SEND			},
     {"NETAPI_CANCEL",				NETAPI_CANCEL		},
 	{"NETAPI_BUSY",					NETAPI_BUSY			},
-	{"PL_NETAPI_SETTOKEN",			PL_NETAPI_SETTOKEN	},
-	{"PL_NETAPI_SETUID",			PL_NETAPI_SETUID	},
-	{"PL_NETAPI_CLEARALL",			PL_NETAPI_CLEARALL	},
+  { "NETAPI_LOGIN",					NETAPI_LOGIN },
 
 	//
 	// Callback constants
@@ -84,6 +78,7 @@ CKLBNetAPI::CKLBNetAPI()
 , m_url					(NULL)
 , m_nonce				(0)
 , m_module				(NULL)
+, m_authorize     (NULL)
 {
 }
 
@@ -109,6 +104,8 @@ CKLBNetAPI::execute(u32 deltaT)
 
 	// Check cancel first
 	if (m_canceled) {
+    m_authorize->cancel();
+
 		lua_callback(NETAPIMSG_CONNECTION_CANCELED, -1, NULL, m_nonce);
 
 		NetworkManager::releaseConnection(m_http);
@@ -145,24 +142,39 @@ CKLBNetAPI::execute(u32 deltaT)
 		// Get Status Code
 		int state = m_http->getHttpState();
 		bool invalid = ((state >= 500) && (state <= 599)) || (state == 204);
-		//int msg = invalid ? NETAPIMSG_REQUEST_SUCCESS : NETAPIMSG_SERVER_ERROR;
-		//↑上面这行代码足以证明klab都是韩国人
-		int msg = invalid ? NETAPIMSG_REQUEST_FAILED: NETAPIMSG_REQUEST_SUCCESS;
 
-		//
-		// 因为lua_Interger的范围问题，改为直接返回文本。。。。。。
-		// 
+    int msg = NETAPIMSG_REQUEST_SUCCESS;
+    if (m_authorize->isLoggingIn() && state != 200) {
+      msg = NETAPIMSG_LOGIN_FAILED;
+    }
+    else if (m_authorize->isRegistering() && state != 200) {
+      msg = NETAPIMSG_STARTUP_FAILED;
+    }
+    else if (invalid) {
+      msg = NETAPIMSG_SERVER_ERROR;
+    }
+
 		freeJSonResult();
 		if (body == NULL) {
-			lua_callback(msg, state, "{\"status\":200,\"response_data\":[]}", m_nonce);
+      const char *tmp = "{\"status\":200,\"response_data\":[]}";
+      getJsonTree(tmp, strlen(tmp));
 		} else {
-			char* tmp = KLBNEWA(char, bodyLen + 1);
-			memcpy(tmp, body, bodyLen);
-			tmp[bodyLen] = 0;
-			lua_callback(msg, state, tmp, m_nonce);
-			KLBDELETEA(tmp);
+      getJsonTree((const char*)body, bodyLen);
 		}
-		
+
+    if (state != 200) {
+      m_authorize->cancel();
+    }
+
+    if (m_authorize->isLoggingIn()) {
+      m_authorize->loginCallback();
+    }
+    else if (m_authorize->isRegistering()) {
+      //m_authorize->startupCallback();
+    }
+    else {
+      lua_callback(msg, state, m_pRoot, m_nonce);
+    }
 
 		NetworkManager::releaseConnection(m_http);
 		m_http = NULL;
@@ -193,6 +205,7 @@ CKLBNetAPI::die()
 	KLBDELETEA(m_callback);
 	KLBDELETEA(m_updateCallback);
 	KLBDELETEA(m_url);
+  KLBDELETE(m_authorize);
 	freeHeader();
 	freeJSonResult();
 }
@@ -243,6 +256,8 @@ CKLBNetAPI::init(	CKLBTask* pTask,
 	m_callback = (callback) ? CKLBUtility::copyString(callback) : NULL;
 	m_updateCallback = (updateCb) ? CKLBUtility::copyString(updateCb) : NULL;
 
+  m_authorize = KLBNEWC(CAuthorize, (*this));
+
 	// 一通り初期化値が作れたのでタスクを登録
 	bool res = regist(pTask, P_INPUT);
 	return res;
@@ -275,6 +290,81 @@ CKLBNetAPI::getJsonTree(const char * json_string, u32 dataLen)
 	return pRoot;
 }
 
+const char* CKLBNetAPI::genUrl(const char* module) {
+  KLBDELETEA(m_module);
+  char * url = KLBNEWA(char, 1024);
+  if (module != NULL) {
+    strcpy(url, module);
+    if (url[0] != 'h' || url[1] != 't' || url[2] != 't' || url[3] != 'p') {
+      //参数4是module
+      strcpy(url, const_cast<char*>(m_url));
+      strcat(url, module);
+      m_module = CKLBUtility::copyString(module);
+    }
+    //否则参数4是完整地址
+  }
+  else {
+    //请求api……
+    strcpy(url, const_cast<char*>(m_url));
+    strcat(url, "/api");
+    m_module = CKLBUtility::copyString("/api");
+  }
+  return (const char*)url;
+}
+
+bool CKLBNetAPI::httpSend(const char* url, const char* send_json) {
+  // Header list
+  freeHeader();
+
+  int idx = 0;
+  int max_hdr = 100; //改大方便将来扩展
+
+  m_http_header_array = KLBNEWA(const char*, max_hdr);
+
+  if (m_http_header_array == NULL) {
+    return false;
+  }
+
+  // Reset all handle to NULL
+  for (idx = 0; idx < max_hdr; idx++) {
+    m_http_header_array[idx] = NULL;
+  }
+
+  m_http_header_length = m_authorize->setHeader(m_http_header_array, send_json);
+
+  m_http = NetworkManager::createConnection();
+
+  if (m_http) {
+    if (m_http_header_array) {
+      m_http->setHeader(m_http_header_array);
+    }
+    if (send_json) {
+      char* json;
+      const char * items[2];
+      const char* req = "request_data=";
+      int send_json_length = strlen(send_json);
+      int req_length = strlen(req);
+
+      json = KLBNEWA(char, send_json_length + req_length + 1);
+      strcpy(json, req);
+      strcat(json, send_json);
+      items[0] = json;
+      items[1] = NULL;
+
+      m_http->setForm(items);
+      m_http->httpPOST(url, false);
+
+      KLBDELETEA(json);
+    }
+    else {
+      m_http->httpPOST(url, false);
+      //m_http->httpGET(url, false);
+    }
+    return true;
+  }
+  return false;
+}
+
 int
 CKLBNetAPI::commandScript(CLuaState& lua)
 {
@@ -287,7 +377,6 @@ CKLBNetAPI::commandScript(CLuaState& lua)
 
 	int cmd = lua.getInt(2);
 	int ret = 1;
-	CKLBNetAPIKeyChain& kc = CKLBNetAPIKeyChain::getInstance();
 	switch(cmd)
 	{
 	default:
@@ -295,20 +384,32 @@ CKLBNetAPI::commandScript(CLuaState& lua)
 			lua.retBoolean(false);
 		}
 		break;
-	case PL_NETAPI_SETTOKEN:
-		kc.setToken(lua.getString(3));
-		lua.retBoolean(true);
-		break;
-	case PL_NETAPI_SETUID:
-		kc.setUserID(lua.getString(3));
-		lua.retBoolean(true);
-		break;
-	case PL_NETAPI_CLEARALL:
-		kc.setToken(NULL);
-		kc.setUserID(NULL);
-		m_nonce=0;
-		lua.retBoolean(true);
-		break;
+  case NETAPI_LOGIN:
+    {
+      //3: 用户名
+      //4: 密码
+      //5: 超时
+      //6~7: xorpad
+
+      if (argc != 7) {
+        lua.retBoolean(false);
+      }
+
+      const char* username = lua.getString(3);
+      const char *password = lua.getString(4);
+      const char *x1 = lua.getBinary(6);
+      const char *x2 = lua.getBinary(7);
+      if (!m_authorize->login(username, password, x1, x2)) {
+        lua.retBoolean(false);
+        ret = 1;
+        break;
+      }
+      m_timeout = lua.getInt(5);
+      m_timestart = 0;
+
+      lua.retInt(m_nonce);
+    }
+    break;
 	case NETAPI_CANCEL:
 		{
 			if (m_http != NULL) {
@@ -325,51 +426,31 @@ CKLBNetAPI::commandScript(CLuaState& lua)
 		break;
 	case NETAPI_SEND:
 		{
-			// “正确”的参数列表：
 			// 3. POST
 			// 4. module或URL或NULL（如果为NULL则请求api）
 			// 5. timeout
-			// 6. 是否跳过更新检查（TODO:）
-			
-			// KLAB开源那个引擎的参数列表：
-			// 3. URL
-			// 4. Header table ←应该自动生成而不是传进来
-			// 5. POST optionnal
-			// 6. Timeout
-			//
+			// 6. 是否跳过更新检查（TODO）
+
 			if(argc < 3 || argc > 6) {
 				lua.retBoolean(false);
 			}
-			else
-			if (m_http) {
+			else if (m_http) {
 				// Connection is still busy,you can not send
 				lua.retBoolean(false);
 			}
 			else {
-				KLBDELETEA(m_module);
-				char * api = KLBNEWA(char, 1024);
-				if(!lua.isNil(4)) {
-					strcpy(api, lua.getString(4));
-					if(api[0] != 'h' || api[1] != 't' || api[2] != 't' || api[3]!='p') {
-						//参数4是module
-						strcpy(api, const_cast<char*>(m_url));
-						strcat(api, lua.getString(4));
-						m_module = CKLBUtility::copyString(lua.getString(4));
-					}
-					//否则参数4是完整地址
-				} else {
-					//请求api……
-					strcpy(api, const_cast<char*>(m_url));
-					strcat(api, "/api");
-					m_module = CKLBUtility::copyString("/api");
-				}
+        const char *module = NULL;
+        if (!lua.isNil(4)) {
+          module = lua.getString(4);
+        }
+        const char *url = genUrl(module);
 
 				// POST JSon payload
 				const char* send_json = NULL;
 				if(!lua.isNil(3)) {
 					// POST method
 					if(lua.isString(3)) {
-						send_json = lua.getString(3);
+						send_json = CKLBUtility::copyString(lua.getString(3));
 					} else {
 						lua.retValue(3);
 						u32 size;
@@ -380,135 +461,22 @@ CKLBNetAPI::commandScript(CLuaState& lua)
 					// GET method if null json.
 				}
 
-				// Header list
-				const char** headers = NULL;
-				const char** values  = NULL;
-				freeHeader();
+        if (!httpSend(url, send_json)) {
+          KLBDELETEA(url);
+          KLBDELETEA(send_json);
 
-				int idx=0;
-				int max = 14;
+          lua.retBoolean(false);
+          ret = 1;
+          break;
+        }
 
-				m_http_header_array = KLBNEWA(const char*, max);
+				KLBDELETEA(url);
+        KLBDELETEA(send_json);
 
-				if (m_http_header_array==NULL) {
-					// Connection is still busy,you can not send
-					lua.retBoolean(false);
-					ret = 1;
-					break;
-				}
+				m_timeout	= lua.getInt(5);
+				m_timestart = 0;
 
-				// Reset all handle to NULL
-				for (idx = 0; idx < max; idx++) {
-					m_http_header_array[idx] = NULL;
-				}
-
-				idx = 0;
-				char* string;
-				string = KLBNEWA(char, 1024);
-				sprintf(string, "API-Model: straightforward");
-				m_http_header_array[idx++] = string;
-				string = KLBNEWA(char, 1024);
-				sprintf(string, "Debug: 1");
-				m_http_header_array[idx++] = string;
-				string = KLBNEWA(char, 1024);
-				sprintf(string, "Bundle-Version: %s", CPFInterface::getInstance().platform().getBundleVersion());
-				m_http_header_array[idx++] = string;
-				string = KLBNEWA(char, 1024);
-				sprintf(string, "Client-Version: %s", kc.getClient());
-				m_http_header_array[idx++] = string;
-				
-				const char* platform_info_const = CPFInterface::getInstance().platform().getPlatform();
-				char* platform_info = KLBNEWA(char, 1024);
-				sprintf(platform_info, "%s", platform_info_const);
-				char* os_version = strchr(platform_info, ';');
-				*os_version = 0;
-				os_version++;
-				*(strchr(os_version, ';')) = 0;
-				int type = 2; //安卓
-				if (strcmp(platform_info, "Win32") == 0) {
-					sprintf(platform_info, "iOS");
-					sprintf(os_version, "iPad4_4 iPad 7.0");
-					type = 1;
-				} else if (strcmp(platform_info, "iOS") == 0) {
-					type = 1;
-				}
-				string = KLBNEWA(char, 1024);
-				sprintf(string, "OS-Version: %s", os_version);
-				m_http_header_array[idx++] = string;
-				string = KLBNEWA(char, 1024);
-				sprintf(string, "OS: %s", platform_info);
-				m_http_header_array[idx++] = string;
-				string = KLBNEWA(char, 1024);
-				sprintf(string, "Platform-Type: %d", type);
-				m_http_header_array[idx++] = string;
-				KLBDELETEA(platform_info);
-				
-				string = KLBNEWA(char, 1024);
-				sprintf(string, "Application-ID: %s", kc.getAppID());
-				m_http_header_array[idx++] = string;
-				string = KLBNEWA(char, 1024);
-				sprintf(string, "Time-Zone: JST");
-				m_http_header_array[idx++] = string;
-				string = KLBNEWA(char, 1024);
-				sprintf(string, "Region: %s", kc.getRegion());
-				m_http_header_array[idx++] = string;
-				string = KLBNEWA(char, 1024);
-				const char* token = kc.getToken();
-				if (token == NULL) {
-					sprintf(string, "Authorize: consumerKey=%s&timeStamp=%d&version=1.1&nonce=%d", kc.getConsumerKey(), (int)time(NULL), ++m_nonce);
-				} else {
-					sprintf(string, "Authorize: consumerKey=%s&timeStamp=%d&version=1.1&token=%s&nonce=%d", kc.getConsumerKey(), (int)time(NULL), token, ++m_nonce);
-				}
-				m_http_header_array[idx++] = string;
-				if (kc.getUserID() != NULL) {
-					string = KLBNEWA(char, 1024);
-					sprintf(string, "User-ID: %s", kc.getUserID());
-					m_http_header_array[idx++] = string;
-				}
-				if(!lua.isNil(3)) {
-					string = KLBNEWA(char, 1024);
-					sprintf(string, "X-Message-Code: %s", hmac<SHA1>(send_json, "WytVirvyiab").c_str());
-					m_http_header_array[idx++] = string;
-				}
-				m_http_header_length = idx;
-
-				m_http = NetworkManager::createConnection();
-
-				if (m_http) {
-					if (m_http_header_array) {
-						m_http->setHeader(m_http_header_array);
-					}
-					if (send_json) {
-						char* json;
-						const char * items[2];
-						const char* req = "request_data=";
-						int send_json_length = strlen( send_json );
-						int req_length = strlen( req );
-
-						json = KLBNEWA( char , send_json_length+req_length+1 );
-						strcpy( json , req );
-						strcat( json , send_json );
-						items[0] = json;
-						items[1] = NULL;
-
-						m_http->setForm(items);
-						m_http->httpPOST(api, false);
-
-						KLBDELETEA(json);
-					} else {
-						m_http->httpPOST(api, false);
-						//m_http->httpGET(api, false);
-					}
-					KLBDELETEA(api);
-
-					m_timeout	= lua.getInt(5);
-					m_timestart = 0;
-
-					lua.retInt(m_nonce);
-				} else {
-					// Connection creation failed.
-					lua.retBoolean(false);
-				}
+				lua.retInt(m_nonce);
 			}
 		}
 		break;
@@ -517,7 +485,7 @@ CKLBNetAPI::commandScript(CLuaState& lua)
 }
 
 bool
-CKLBNetAPI::lua_callback(int msg, int status, const char * pRoot, int nonce = 0)
+CKLBNetAPI::lua_callback(int msg, int status, CKLBJsonItem * pRoot, int nonce = 0)
 {
 	return CKLBScriptEnv::getInstance().call_netAPI_callback(m_callback, this, nonce, msg, status, pRoot);
 }

@@ -1,5 +1,5 @@
 #include "CKLBLuaLibCRYPTO.h"
-#include "crypto_aes.h"
+#include "crypto.h"
 
 static CKLBLuaLibCRYPTO libdef(0);
 
@@ -27,16 +27,20 @@ CKLBLuaLibCRYPTO::decryptAES128CBC(lua_State * L)
 
 	klb_assert(lua.numArgs() == 2, "decryptAES128CBC: invalid args");
 	size_t dataLength;
-	char* data = const_cast<char*>(lua.getBinary(1, &dataLength));
-	char* key = const_cast<char*>(lua.getBinary(2));
-	char iv[16];
+	const u8* data = reinterpret_cast<const u8*>(lua.getBinary(1, &dataLength));
+  const u8* key = reinterpret_cast<const u8*>(lua.getBinary(2));
+	u8 iv[16];
 	memcpy(iv, data, 16);
 	data = data + 16;
-	u8* output = KLBNEWA(u8, dataLength - 16);
-	AES128_CBC_decrypt_buffer(output, reinterpret_cast<u8*>(data), dataLength - 16, reinterpret_cast<u8*>(key), reinterpret_cast<u8*>(&iv));
-	char padding = output[dataLength - 17];
-	output[dataLength - 16 - padding] = 0;
-	lua.retString(reinterpret_cast<char*>(output));
+
+	u8* output = KLBNEWA(u8, dataLength);
+  int decLength = crypto::aes128cbcDecrypt(data, dataLength, key, iv, output);
+  if (decLength == -1) {
+    lua.retNil();
+  }
+  else {
+    lua.retBinary(reinterpret_cast<const char*>(output), decLength);
+  }
 	KLBDELETEA(output);
 	return 1;
 }
