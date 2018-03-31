@@ -128,7 +128,7 @@ void CAuthorize::loginCallbackAuthkey() {
   sendJson << "{\"login_key\":\"" << base64Username << "\","
     << "\"login_passwd\":\"" << base64Password << "\"}";
 
-  const char* api = m_netApi.genUrl(m_status == STARTUP ? "/login/startup" : "/login/login");
+  const char* api = m_netApi.genUrl(m_status == STARTUP ? "/login/startUp" : "/login/login");
   if (!m_netApi.httpSend(api, sendJson.str().c_str())) {
     KLBDELETEA(api);
     emitLoginRes(false);
