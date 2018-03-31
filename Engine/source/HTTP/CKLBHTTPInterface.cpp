@@ -110,6 +110,8 @@ void CKLBHTTPInterface::download() {
 #ifndef _WIN32
 		curl_easy_setopt(m_pCurl, CURLOPT_ACCEPT_ENCODING,	"gzip,deflate");
 #endif
+    curl_easy_setopt(m_pCurl, CURLOPT_SSL_VERIFYHOST, 0L);
+    curl_easy_setopt(m_pCurl, CURLOPT_SSL_VERIFYPEER, 0L);
 		CURLcode res = curl_easy_perform(m_pCurl);
 		if (res == CURLE_OK) {
 			curl_easy_getinfo (m_pCurl, CURLINFO_RESPONSE_CODE, &m_errorCode);

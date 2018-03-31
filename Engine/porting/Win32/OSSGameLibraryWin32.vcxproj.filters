@@ -97,15 +97,6 @@
     <Filter Include="Source Files\Core">
       <UniqueIdentifier>{9c3d1702-4fb8-41bb-b582-3498f145662b}</UniqueIdentifier>
     </Filter>
-    <Filter Include="libs\LibCurl">
-      <UniqueIdentifier>{45dc69c1-9e00-43c4-8044-41d9a863e6f1}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="libs\LibCurl\Src">
-      <UniqueIdentifier>{b19b49cf-8a93-4290-87ae-5a5f1a68603a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="libs\LibCurl\lib">
-      <UniqueIdentifier>{a088816b-559a-41ed-9d78-267e7c85ebdd}</UniqueIdentifier>
-    </Filter>
     <Filter Include="libs\sha1">
       <UniqueIdentifier>{9bbe57f9-d7c4-4903-aa44-22a0551ecaaa}</UniqueIdentifier>
     </Filter>
@@ -115,6 +106,18 @@
     <Filter Include="libs\bass">
       <UniqueIdentifier>{b8d3c538-f94d-4748-b562-710ff636f43b}</UniqueIdentifier>
     </Filter>
+    <Filter Include="libs\LibCurl">
+      <UniqueIdentifier>{0fed0697-bb9b-4d20-aae1-aa2b1b7bc6d7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="libs\LibCurl\include">
+      <UniqueIdentifier>{f59ff117-dd69-4a6e-9baa-19482f24b895}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="libs\LibCurl\lib">
+      <UniqueIdentifier>{0664d476-aa3f-461d-b259-2e3644e98d2d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="libs\LibCurl\src">
+      <UniqueIdentifier>{182f15c9-29f1-4fc1-8b63-343bec0a7619}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <None Include="ReadMe.txt" />
@@ -123,6 +126,9 @@
     </None>
     <None Include="Playground.ico">
       <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\..\libs\curl-7.59.0\lib\objnames.inc">
+      <Filter>libs\LibCurl\lib</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>
@@ -693,6 +699,549 @@
     <ClInclude Include="..\..\source\Core\crypto.h">
       <Filter>Source Files\Core</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\include\curl\curl.h">
+      <Filter>libs\LibCurl\include</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\include\curl\curlver.h">
+      <Filter>libs\LibCurl\include</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\include\curl\easy.h">
+      <Filter>libs\LibCurl\include</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\include\curl\mprintf.h">
+      <Filter>libs\LibCurl\include</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\include\curl\multi.h">
+      <Filter>libs\LibCurl\include</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\include\curl\stdcheaders.h">
+      <Filter>libs\LibCurl\include</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\include\curl\system.h">
+      <Filter>libs\LibCurl\include</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\include\curl\typecheck-gcc.h">
+      <Filter>libs\LibCurl\include</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\slist_wc.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_binmode.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_bname.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_cb_dbg.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_cb_hdr.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_cb_prg.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_cb_rea.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_cb_see.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_cb_wrt.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_cfgable.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_convert.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_dirhie.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_doswin.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_easysrc.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_filetime.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_formparse.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_getparam.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_getpass.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_help.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_helpers.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_homedir.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_hugehelp.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_libinfo.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_main.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_metalink.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_msgs.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_operate.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_operhlp.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_panykey.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_paramhlp.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_parsecfg.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_sdecls.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_setopt.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_setup.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_sleep.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_strdup.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_urlglob.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_util.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_version.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_vms.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_writeout.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\src\tool_xattr.h">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\amigaos.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\arpa_telnet.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\asyn.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\config-amigaos.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\config-dos.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\config-mac.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\config-os400.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\config-riscos.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\config-symbian.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\config-tpf.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\config-vxworks.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\config-win32.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\config-win32ce.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\conncache.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\connect.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\content_encoding.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\cookie.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curlx.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_addrinfo.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_base64.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_ctype.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_des.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_endian.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_fnmatch.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_gethostname.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_gssapi.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_hmac.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_ldap.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_md4.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_md5.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_memory.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_memrchr.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_multibyte.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_ntlm_core.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_ntlm_wb.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_path.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_printf.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_range.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_rtmp.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_sasl.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_sec.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_setup.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_setup_once.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_sha256.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_sspi.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\curl_threads.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\dict.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\dotdot.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\easyif.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\escape.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\file.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\fileinfo.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\formdata.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\ftp.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\ftplistparser.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\getinfo.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\gopher.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\hash.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\hostcheck.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\hostip.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\http.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\http2.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\http_chunks.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\http_digest.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\http_negotiate.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\http_ntlm.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\http_proxy.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\if2ip.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\imap.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\inet_ntop.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\inet_pton.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\llist.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\memdebug.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\mime.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\multihandle.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\multiif.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\netrc.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\non-ascii.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\nonblock.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\parsedate.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\pingpong.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\pipeline.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\pop3.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\progress.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\rand.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\rtsp.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\select.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\sendf.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\setopt.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\setup-os400.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\setup-vms.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\share.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\sigpipe.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\slist.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\smb.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\smtp.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\sockaddr.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\socks.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\speedcheck.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\splay.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\ssh.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\strcase.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\strdup.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\strerror.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\strtok.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\strtoofft.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\system_win32.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\telnet.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\tftp.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\timeval.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\transfer.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\url.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\urldata.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\vauth\digest.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\vauth\ntlm.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\vauth\vauth.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\vtls\axtls.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\vtls\cyassl.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\vtls\darwinssl.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\vtls\gskit.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\vtls\gtls.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\vtls\mbedtls.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\vtls\nssg.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\vtls\openssl.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\vtls\polarssl.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\vtls\polarssl_threadlock.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\vtls\schannel.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\vtls\vtls.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\warnless.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\wildcard.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libs\curl-7.59.0\lib\x509asn1.h">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\source\Animation\CKLBSystem.cpp">
@@ -1187,450 +1736,6 @@
     <ClCompile Include="..\..\source\Core\encryptFile.cpp">
       <Filter>Source Files\Core</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_easysrc.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_formparse.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_getparam.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_getpass.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_help.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_helpers.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_homedir.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_hugehelp.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_libinfo.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_main.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_metalink.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_mfiles.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_msgs.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_operate.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_operhlp.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_panykey.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_paramhlp.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_parsecfg.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_setopt.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_sleep.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_urlglob.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_util.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_vms.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_writeenv.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_writeout.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_xattr.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_binmode.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_bname.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_cb_dbg.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_cb_hdr.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_cb_prg.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_cb_rea.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_cb_see.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_cb_wrt.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_cfgable.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_convert.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_dirhie.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\src\tool_doswin.c">
-      <Filter>libs\LibCurl\Src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\amigaos.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\asyn-ares.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\asyn-thread.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\axtls.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\base64.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\bundles.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\conncache.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\connect.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\content_encoding.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\cookie.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\curl_addrinfo.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\curl_darwinssl.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\curl_fnmatch.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\curl_gethostname.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\curl_gssapi.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\curl_memrchr.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\curl_multibyte.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\curl_ntlm.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\curl_ntlm_core.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\curl_ntlm_msgs.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\curl_ntlm_wb.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\curl_rand.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\curl_rtmp.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\curl_sasl.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\curl_schannel.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\curl_sspi.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\curl_threads.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\cyassl.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\dict.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\easy.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\escape.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\file.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\fileinfo.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\formdata.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\ftp.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\ftplistparser.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\getenv.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\getinfo.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\gopher.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\gtls.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\hash.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\hmac.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\hostasyn.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\hostcheck.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\hostip.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\hostip4.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\hostip6.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\hostsyn.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\http.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\http_chunks.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\http_digest.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\http_negotiate.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\http_negotiate_sspi.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\http_proxy.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\idn_win32.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\if2ip.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\imap.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\inet_ntop.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\inet_pton.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\krb4.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\krb5.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\ldap.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\llist.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\md4.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\md5.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\memdebug.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\mprintf.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\multi.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\netrc.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\non-ascii.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\nonblock.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\nss.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\nwlib.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\nwos.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\openldap.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\parsedate.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\pingpong.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\polarssl.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\pop3.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\progress.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\qssl.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\rawstr.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\rtsp.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\security.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\select.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\sendf.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\share.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\slist.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\smtp.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\socks.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\socks_gssapi.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\socks_sspi.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\speedcheck.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\splay.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\ssh.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\sslgen.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\ssluse.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\strdup.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\strequal.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\strerror.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\strtok.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\strtoofft.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\telnet.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\tftp.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\timeval.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\transfer.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\url.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\version.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\warnless.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\libs\curl-7.29.0-minimal\lib\wildcard.c">
-      <Filter>libs\LibCurl\lib</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\source\HTTP\MultithreadedNetwork.cpp">
       <Filter>Source Files\Network\Element</Filter>
     </ClCompile>
@@ -1912,6 +2017,525 @@
     </ClCompile>
     <ClCompile Include="..\..\source\Core\crypto.cpp">
       <Filter>Source Files\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\slist_wc.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_binmode.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_bname.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_cb_dbg.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_cb_hdr.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_cb_prg.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_cb_rea.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_cb_see.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_cb_wrt.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_cfgable.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_convert.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_dirhie.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_doswin.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_easysrc.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_filetime.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_formparse.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_getparam.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_getpass.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_help.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_helpers.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_homedir.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_hugehelp.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_libinfo.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_main.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_metalink.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_msgs.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_operate.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_operhlp.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_panykey.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_paramhlp.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_parsecfg.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_setopt.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_sleep.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_strdup.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_urlglob.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_util.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_vms.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_writeout.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\src\tool_xattr.c">
+      <Filter>libs\LibCurl\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\amigaos.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\asyn-ares.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\asyn-thread.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\base64.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\conncache.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\connect.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\content_encoding.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\cookie.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\curl_addrinfo.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\curl_ctype.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\curl_des.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\curl_endian.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\curl_fnmatch.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\curl_gethostname.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\curl_gssapi.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\curl_memrchr.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\curl_multibyte.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\curl_ntlm_core.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\curl_ntlm_wb.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\curl_path.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\curl_range.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\curl_rtmp.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\curl_sasl.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\curl_sspi.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\curl_threads.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\dict.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\dotdot.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\easy.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\escape.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\file.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\fileinfo.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\formdata.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\ftp.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\ftplistparser.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\getenv.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\getinfo.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\gopher.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\hash.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\hmac.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\hostasyn.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\hostcheck.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\hostip.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\hostip4.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\hostip6.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\hostsyn.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\http.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\http2.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\http_chunks.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\http_digest.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\http_negotiate.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\http_ntlm.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\http_proxy.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\idn_win32.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\if2ip.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\imap.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\inet_ntop.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\inet_pton.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\krb5.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\ldap.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\llist.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\md4.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\md5.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\memdebug.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\mime.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\mprintf.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\multi.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\netrc.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\non-ascii.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\nonblock.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\nwlib.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\nwos.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\openldap.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\parsedate.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\pingpong.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\pipeline.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\pop3.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\progress.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\rand.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\rtsp.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\security.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\select.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\sendf.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\setopt.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\sha256.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\share.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\slist.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\smb.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\smtp.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\socks.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\socks_gssapi.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\socks_sspi.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\speedcheck.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\splay.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\ssh-libssh.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\ssh.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\strcase.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\strdup.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\strerror.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\strtok.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\strtoofft.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\system_win32.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\telnet.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\tftp.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\timeval.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\transfer.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\url.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vauth\cleartext.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vauth\cram.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vauth\digest.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vauth\digest_sspi.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vauth\krb5_gssapi.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vauth\krb5_sspi.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vauth\ntlm.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vauth\ntlm_sspi.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vauth\oauth2.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vauth\spnego_gssapi.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vauth\spnego_sspi.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vauth\vauth.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\version.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vtls\axtls.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vtls\cyassl.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vtls\darwinssl.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vtls\gskit.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vtls\gtls.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vtls\mbedtls.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vtls\nss.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vtls\openssl.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vtls\polarssl.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vtls\polarssl_threadlock.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vtls\schannel.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\vtls\vtls.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\warnless.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\wildcard.c">
+      <Filter>libs\LibCurl\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libs\curl-7.59.0\lib\x509asn1.c">
+      <Filter>libs\LibCurl\lib</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
