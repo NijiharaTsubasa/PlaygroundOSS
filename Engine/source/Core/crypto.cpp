@@ -12,7 +12,10 @@ using namespace std;
 string crypto::toHexString(const u8 *data, size_t len) {
   stringstream tmp;
   for (int i = 0; i < len; ++i) {
-    tmp << hex << data[i];
+    if (data[i] < 0x10) {
+      tmp << 0;
+    }
+    tmp << hex << (int)data[i];
   }
   return tmp.str();
 }
@@ -76,7 +79,7 @@ int crypto::rsaPublicEncrypt(const u8 *data, int datalen, const char *key, u8 *o
   }
 
   RSA *rsakey = NULL;
-  rsakey = PEM_read_bio_RSA_PUBKEY(keybio, &rsakey, NULL, NULL);
+  rsakey = PEM_read_bio_RSA_PUBKEY(keybio, NULL, NULL, NULL);
   if (!rsakey) {
     BIO_free(keybio);
     KLBDELETEA(tmpkey);

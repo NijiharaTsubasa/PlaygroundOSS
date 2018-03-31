@@ -35,6 +35,7 @@
 
 #pragma comment(lib, "Rpcrt4.lib")
 #pragma comment(lib, "libeay32.lib")
+#pragma comment(lib, "ssleay32.lib")
 
 #include "FontRendering.h"
 

@@ -29,14 +29,16 @@ enum {
 	NETAPI_SEND,				// send JSON packet
 	NETAPI_CANCEL,				// selected session cancel.
 	NETAPI_BUSY,				// busy
-  NETAPI_LOGIN
+  NETAPI_LOGIN,
+  NETAPI_STARTUP
 };
 
 static IFactory::DEFCMD cmd[] = {
 	{"NETAPI_SEND",					NETAPI_SEND			},
-    {"NETAPI_CANCEL",				NETAPI_CANCEL		},
+  {"NETAPI_CANCEL",				NETAPI_CANCEL		},
 	{"NETAPI_BUSY",					NETAPI_BUSY			},
   { "NETAPI_LOGIN",					NETAPI_LOGIN },
+  { "NETAPI_STARTUP",					NETAPI_STARTUP },
 
 	//
 	// Callback constants
@@ -157,20 +159,20 @@ CKLBNetAPI::execute(u32 deltaT)
 		freeJSonResult();
 		if (body == NULL) {
       const char *tmp = "{\"status\":200,\"response_data\":[]}";
-      getJsonTree(tmp, strlen(tmp));
+      m_pRoot = getJsonTree(tmp, strlen(tmp));
 		} else {
-      getJsonTree((const char*)body, bodyLen);
+      m_pRoot = getJsonTree((const char*)body, bodyLen);
 		}
 
     if (state != 200) {
       m_authorize->cancel();
     }
 
-    if (m_authorize->isLoggingIn()) {
+    if (m_authorize->isLoggingIn() || m_authorize->isRegistering()) {
+      NetworkManager::releaseConnection(m_http);
+      m_http = NULL;
       m_authorize->loginCallback();
-    }
-    else if (m_authorize->isRegistering()) {
-      //m_authorize->startupCallback();
+      return;
     }
     else {
       lua_callback(msg, state, m_pRoot, m_nonce);
@@ -182,6 +184,7 @@ CKLBNetAPI::execute(u32 deltaT)
 	}
 
 	if ((m_http->m_threadStop == 1) && (m_http->getHttpState() == -1)) {
+    m_authorize->cancel();
 		lua_callback(NETAPIMSG_CONNECTION_FAILED, -1, NULL, m_nonce);
 		NetworkManager::releaseConnection(m_http);
 		m_http = NULL;
@@ -189,6 +192,7 @@ CKLBNetAPI::execute(u32 deltaT)
 
 	// Time out third (after check that valid has arrived)
 	if (m_timestart >= m_timeout) {
+    m_authorize->cancel();
 		lua_callback(NETAPIMSG_SERVER_TIMEOUT, -1, NULL, m_nonce);
 		NetworkManager::releaseConnection(m_http);
 		m_http = NULL;
@@ -394,12 +398,17 @@ CKLBNetAPI::commandScript(CLuaState& lua)
       if (argc != 7) {
         lua.retBoolean(false);
       }
+      if (m_http) {
+        // Connection is still busy,you can not send
+        lua.retBoolean(false);
+      }
 
       const char* username = lua.getString(3);
       const char *password = lua.getString(4);
       const char *x1 = lua.getBinary(6);
       const char *x2 = lua.getBinary(7);
-      if (!m_authorize->login(username, password, x1, x2)) {
+      bool isStartup = (cmd == NETAPI_STARTUP);
+      if (!m_authorize->login(username, password, x1, x2, isStartup)) {
         lua.retBoolean(false);
         ret = 1;
         break;
@@ -407,7 +416,39 @@ CKLBNetAPI::commandScript(CLuaState& lua)
       m_timeout = lua.getInt(5);
       m_timestart = 0;
 
-      lua.retInt(m_nonce);
+      lua.retInt(++m_nonce);
+    }
+   break;
+  case NETAPI_STARTUP:
+    {
+      //3: 用户名
+      //4: 密码
+      //5: 邀请码（不支持，无视）
+      //6: 超时
+      //7~8: xorpad
+
+      if (argc != 8) {
+        lua.retBoolean(false);
+      }
+      if (m_http) {
+        // Connection is still busy,you can not send
+        lua.retBoolean(false);
+      }
+
+      const char* username = lua.getString(3);
+      const char *password = lua.getString(4);
+      const char *x1 = lua.getBinary(7);
+      const char *x2 = lua.getBinary(8);
+      bool isStartup = (cmd == NETAPI_STARTUP);
+      if (!m_authorize->login(username, password, x1, x2, isStartup)) {
+        lua.retBoolean(false);
+        ret = 1;
+        break;
+      }
+      m_timeout = lua.getInt(6);
+      m_timestart = 0;
+
+      lua.retInt(++m_nonce);
     }
     break;
 	case NETAPI_CANCEL:
@@ -430,8 +471,11 @@ CKLBNetAPI::commandScript(CLuaState& lua)
 			// 4. module或URL或NULL（如果为NULL则请求api）
 			// 5. timeout
 			// 6. 是否跳过更新检查（TODO）
+      // 7. 是否为完整URL，目前代码为自动检测，不需要读取
+      // 8. 恒为nil
+      // 9. XMC密钥
 
-			if(argc < 3 || argc > 6) {
+			if(argc < 3 || argc > 9) {
 				lua.retBoolean(false);
 			}
 			else if (m_http) {
@@ -461,9 +505,16 @@ CKLBNetAPI::commandScript(CLuaState& lua)
 					// GET method if null json.
 				}
 
+        if (!lua.isNil(9)) {
+          size_t xmclen;
+          const char* xmc = lua.getBinary(9, &xmclen);
+          m_authorize->overrideXMC(xmc, xmclen);
+        }
+
         if (!httpSend(url, send_json)) {
           KLBDELETEA(url);
           KLBDELETEA(send_json);
+          m_authorize->restoreXMC();
 
           lua.retBoolean(false);
           ret = 1;
@@ -472,11 +523,12 @@ CKLBNetAPI::commandScript(CLuaState& lua)
 
 				KLBDELETEA(url);
         KLBDELETEA(send_json);
+        m_authorize->restoreXMC();
 
 				m_timeout	= lua.getInt(5);
 				m_timestart = 0;
 
-				lua.retInt(m_nonce);
+				lua.retInt(++m_nonce);
 			}
 		}
 		break;

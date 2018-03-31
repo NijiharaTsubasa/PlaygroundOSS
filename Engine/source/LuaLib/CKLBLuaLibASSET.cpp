@@ -391,19 +391,20 @@ s32 CKLBLuaLibASSET::luaSetNMAsset(lua_State * L)
 {
   CLuaState lua(L);
   int argc = lua.numArgs();
-  if (argc != 1) {
+  if (argc != 2) {
     lua.retBool(false);
     return 1;
   }
-  const char *s1 = lua.getString(1);
-  const char *s2 = lua.getString(2);
-  size_t len = strlen(s1);
+  size_t len1, len2;
+  const char *s1 = lua.getBinary(1, &len1);
+  const char *s2 = lua.getBinary(2, &len2);
+  size_t len = min(len1, len2);
   char *tmp = KLBNEWA(char, len + 1);
   for (size_t i = 0; i < len; ++i) {
     tmp[i] = s1[i] ^ s2[i];
   }
   tmp[len] = 0;
-  lua.retString(tmp);
+  lua.retBinary(tmp, len);
   KLBDELETEA(tmp);
   return 1;
 }
@@ -417,9 +418,8 @@ s32 CKLBLuaLibASSET::luaGetNMAssetSize(lua_State * L)
     return 1;
   }
   int len = lua.getInt(1);
-  u8 *temp = crypto::randomBytes(len + 1);
-  temp[len] = 0;
-  lua.retString((char *)temp);
+  u8 *temp = crypto::randomBytes(len);
+  lua.retBinary((char *)temp, len);
   KLBDELETEA(temp);
   return 1;
 }
@@ -428,7 +428,7 @@ s32 CKLBLuaLibASSET::luaSetNMAssetSize(lua_State * L)
 {
   CLuaState lua(L);
   int argc = lua.numArgs();
-  if (argc != 1) {
+  if (argc != 2) {
     lua.retBool(false);
     return 1;
   }

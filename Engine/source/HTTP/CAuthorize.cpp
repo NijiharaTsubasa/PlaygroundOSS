@@ -18,6 +18,7 @@ CAuthorize::CAuthorize(CKLBNetAPI &netApi) : m_netApi(netApi) {
   m_xmcKey = NULL;
   m_aesKey = NULL;
   m_dummyToken = NULL;
+  m_xmcKeyOverride = NULL;
   resetStatus();
 }
 
@@ -31,6 +32,7 @@ void CAuthorize::freeAuthInfo() {
   KLBDELETEA(m_aesKey);
   KLBDELETEA(m_username);
   KLBDELETEA(m_password);
+  KLBDELETEA(m_xmcKeyOverride);
 }
 
 void CAuthorize::resetStatus() {
@@ -54,7 +56,7 @@ bool CAuthorize::authkey(const char *username, const char *password, const char*
   u8 dummyToken[1024];
   int len = crypto::rsaPublicEncrypt(m_dummyToken, 32, RSAKEY, dummyToken);
   if (len == -1) {
-    resetStatus();
+    emitLoginRes(false);
     return false;
   }
 
@@ -67,7 +69,7 @@ bool CAuthorize::authkey(const char *username, const char *password, const char*
   u8 encAuthData[1024];
   int len2 = crypto::aes128cbcEncryptRandomIv((const u8*)authData.str().c_str(), authData.str().size(), m_aesKey, encAuthData);
   if (len2 == -1) {
-    resetStatus();
+    emitLoginRes(false);
     return false;
   }
 
@@ -78,10 +80,13 @@ bool CAuthorize::authkey(const char *username, const char *password, const char*
   sendJson << "{\"dummy_token\":\"" << base64DummyToken << "\","
     << "\"auth_data\":\"" << base64AuthData << "\"}";
 
-  if (!m_netApi.httpSend("login/authkey", sendJson.str().c_str())) {
-    resetStatus();
+  const char *url = m_netApi.genUrl("/login/authkey");
+  if (!m_netApi.httpSend(url, sendJson.str().c_str())) {
+    KLBDELETEA(url);
+    emitLoginRes(false);
     return false;
   }
+  KLBDELETEA(url);
   return true;
 }
 
@@ -90,14 +95,14 @@ void CAuthorize::loginCallbackAuthkey() {
 
   auto res = m_netApi.m_pRoot->searchChild("response_data");
   if (res == NULL) {
-    emitLoginRes(AUTHORIZE_ERR_LOGIN_FAILED);
+    emitLoginRes(false);
     return;
   }
 
   auto dummy_token = res->searchChild("dummy_token");
   auto authorize_token = res->searchChild("authorize_token");
   if (dummy_token == NULL || authorize_token == NULL) {
-    emitLoginRes(AUTHORIZE_ERR_LOGIN_FAILED);
+    emitLoginRes(false);
     return;
   }
   kc.setToken(authorize_token->getString());
@@ -112,7 +117,7 @@ void CAuthorize::loginCallbackAuthkey() {
   int lenUsername = crypto::aes128cbcEncryptRandomIv((const u8*)m_username, strlen(m_username), m_aesKey, encUsername);
   int lenPassword = crypto::aes128cbcEncryptRandomIv((const u8*)m_password, strlen(m_password), m_aesKey, encPassword);
   if (lenUsername == -1 || lenPassword == -1) {
-    emitLoginRes(AUTHORIZE_ERR_LOGIN_FAILED);
+    emitLoginRes(false);
     return;
   }
 
@@ -123,10 +128,13 @@ void CAuthorize::loginCallbackAuthkey() {
   sendJson << "{\"login_key\":\"" << base64Username << "\","
     << "\"login_passwd\":\"" << base64Password << "\"}";
 
-  if (!m_netApi.httpSend("login/login", sendJson.str().c_str())) {
-    emitLoginRes(AUTHORIZE_ERR_LOGIN_FAILED);
+  const char* api = m_netApi.genUrl(m_status == STARTUP ? "/login/startup" : "/login/login");
+  if (!m_netApi.httpSend(api, sendJson.str().c_str())) {
+    KLBDELETEA(api);
+    emitLoginRes(false);
     return;
   }
+  KLBDELETEA(api);
   m_step = STEP_LOGIN_LOGIN;
 }
 
@@ -135,23 +143,38 @@ void CAuthorize::loginCallbackLogin() {
 
   auto res = m_netApi.m_pRoot->searchChild("response_data");
   if (res == NULL) {
-    emitLoginRes(AUTHORIZE_ERR_LOGIN_FAILED);
+    emitLoginRes(false);
     return;
   }
-  auto authorize_token_1 = res->searchChild("authorize_token");
+
   auto user_id = res->searchChild("user_id");
-  if (user_id == NULL || authorize_token_1 == NULL) {
-    emitLoginRes(AUTHORIZE_ERR_LOGIN_FAILED);
+  if (user_id == NULL) {
+    emitLoginRes(false);
     return;
   }
 
-  kc.setToken(authorize_token_1->getString());
-  kc.setUserID(user_id->getString());
+  if (m_status == LOGGING_IN) {
+    auto authorize_token = res->searchChild("authorize_token");
+    if (authorize_token == NULL) {
+      emitLoginRes(false);
+      return;
+    }
 
-  emitLoginRes(AUTHORIZE_LOGIN_SUCCESS, true);
+    kc.setToken(authorize_token->getString());
+  }
+
+  std::stringstream tmp;
+  tmp << user_id->getInt64();
+  kc.setUserID(tmp.str().c_str());
+  emitLoginRes(true);
 }
 
-void CAuthorize::emitLoginRes(int err, bool success) {
+void CAuthorize::emitLoginRes(bool success) {
+  klb_assert(m_status != NORMAL, "emitLoginRes called when m_status == NORMAL");
+  int err = success ? AUTHORIZE_LOGIN_SUCCESS : AUTHORIZE_ERR_LOGIN_FAILED;
+  if (m_status == STARTUP) {
+    err = success ? AUTHORIZE_STARTUP_SUCCESS : AUTHORIZE_ERR_STARTUP_FAILED;
+  }
   m_netApi.lua_callback(err, success ? 200 : 600, m_netApi.m_pRoot, m_netApi.m_nonce);
   resetStatus();
   if (!success) {
@@ -159,8 +182,8 @@ void CAuthorize::emitLoginRes(int err, bool success) {
   }
 }
 
-bool CAuthorize::login(const char *username, const char *password, const char* xorpad1, const char* xorpad2) {
-  m_status = LOGGING_IN;
+bool CAuthorize::login(const char *username, const char *password, const char* xorpad1, const char* xorpad2, bool isStartup) {
+  m_status = isStartup ? STARTUP : LOGGING_IN;
   return authkey(username, password, xorpad1, xorpad2);
 }
 
@@ -197,14 +220,14 @@ void CAuthorize::setPlatformHeader(const char** headers, int &i) {
   os = os.substr(0, os.find_first_of(';'));
   platform = platform.substr(0, platform.find_first_of(';'));
 
-  if (os == "Win32") {
+  if (platform == "Win32") {
     platform = WIN32_PLATFORM;
     os = WIN32_OS;
   }
 
   char *header;
-  PRINT_HEADER("OS-Version: %s", os);
-  PRINT_HEADER("OS: %s", platform);
+  PRINT_HEADER("OS-Version: %s", os.c_str());
+  PRINT_HEADER("OS: %s", platform.c_str());
   PRINT_HEADER("Platform-Type: %d", os == "iOS" ? 1 : 2);
 }
 
@@ -218,9 +241,9 @@ void CAuthorize::setKcHeader(const char** headers, int &i, const char* payload) 
 
   const char* token = kc.getToken();
   if (token == NULL) {
-    PRINT_HEADER("Authorize: consumerKey=%s&timeStamp=%d&version=1.1&nonce=%d", kc.getConsumerKey(), (int)time(NULL), ++m_netApi.m_nonce);
+    PRINT_HEADER("Authorize: consumerKey=%s&timeStamp=%d&version=1.1&nonce=%d", kc.getConsumerKey(), (int)time(NULL), ++m_nonce);
   } else {
-    PRINT_HEADER("Authorize: consumerKey=%s&timeStamp=%d&version=1.1&token=%s&nonce=%d", kc.getConsumerKey(), (int)time(NULL), token, ++m_netApi.m_nonce);
+    PRINT_HEADER("Authorize: consumerKey=%s&timeStamp=%d&version=1.1&token=%s&nonce=%d", kc.getConsumerKey(), (int)time(NULL), token, ++m_nonce);
   }
 
   const char* uid = kc.getUserID();
@@ -229,13 +252,22 @@ void CAuthorize::setKcHeader(const char** headers, int &i, const char* payload) 
   }
 
   if (payload != NULL) {
-    klb_assert(m_xmcKey, "m_xmcKey is NULL");
-    const u8 *digest = crypto::hmac_sha1((const u8*)payload, strlen(payload), m_xmcKey, 32);
-    std::stringstream xmc;
-    for (int i = 0; i < 32; ++i) {
-      xmc << std::hex << digest[i];
-    }
-    PRINT_HEADER("X-Message-Code: %s", xmc.str().c_str());
-    KLBDELETEA(digest);
+    PRINT_HEADER("X-Message-Code: %s", getXMC(payload).c_str());
   }
+}
+
+std::string CAuthorize::getXMC(const char* payload) {
+  klb_assert(m_xmcKey, "m_xmcKey is NULL");
+
+  const u8 *key = m_xmcKeyOverride;
+  size_t len = m_xmcKeyOverrideLen;
+  if (key == NULL) {
+    key = m_xmcKey;
+    len = 32;
+  }
+
+  const u8 *xmc = crypto::hmac_sha1((const u8*)payload, strlen(payload), key, len);
+  std::string xmc_str = crypto::toHexString(xmc, 20);
+  KLBDELETEA(xmc);
+  return xmc_str;
 }
