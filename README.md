@@ -1,3 +1,13 @@
+## 这啥？
+
+兼容最新版LLSIF的PlaygroundOSS引擎
+
+## 支持什么平台？
+
+主要目标是确保Windows平台正常运行
+
+如果开发者有精力和条件，会去适配Andorid/iOS平台
+
 # Playground OSS
 
 This is the 'Playground' game engine and is released in open source under Apache License v2.0.
