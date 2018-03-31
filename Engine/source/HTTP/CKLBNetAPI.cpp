@@ -168,18 +168,15 @@ CKLBNetAPI::execute(u32 deltaT)
       m_authorize->cancel();
     }
 
+    NetworkManager::releaseConnection(m_http);
+    m_http = NULL;
+
     if (m_authorize->isLoggingIn() || m_authorize->isRegistering()) {
-      NetworkManager::releaseConnection(m_http);
-      m_http = NULL;
       m_authorize->loginCallback();
-      return;
     }
     else {
       lua_callback(msg, state, m_pRoot, m_nonce);
     }
-
-		NetworkManager::releaseConnection(m_http);
-		m_http = NULL;
 		return;
 	}
 
