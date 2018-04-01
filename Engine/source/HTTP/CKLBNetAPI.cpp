@@ -30,7 +30,8 @@ enum {
 	NETAPI_CANCEL,				// selected session cancel.
 	NETAPI_BUSY,				// busy
   NETAPI_LOGIN,
-  NETAPI_STARTUP
+  NETAPI_STARTUP,
+  NETAPI_CANCEL_ALL
 };
 
 static IFactory::DEFCMD cmd[] = {
@@ -39,6 +40,7 @@ static IFactory::DEFCMD cmd[] = {
 	{"NETAPI_BUSY",					NETAPI_BUSY			},
   { "NETAPI_LOGIN",					NETAPI_LOGIN },
   { "NETAPI_STARTUP",					NETAPI_STARTUP },
+{ "NETAPI_CANCEL_ALL",					NETAPI_CANCEL_ALL },
 
 	//
 	// Callback constants
@@ -449,6 +451,7 @@ CKLBNetAPI::commandScript(CLuaState& lua)
     }
     break;
 	case NETAPI_CANCEL:
+  case NETAPI_CANCEL_ALL:
 		{
 			if (m_http != NULL) {
 				m_canceled = true;

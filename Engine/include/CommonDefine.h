@@ -4,6 +4,10 @@
 #define WIN32_PLATFORM "iOS"
 #define WIN32_OS "iPad4_4 iPad 7.0"
 
+//Windows平台是否启用webview（IE7），没事别开
+//目前无法做到点击链接带上header
+#define WIN32_ENABLE_WEBVIEW 0
+
 #define HKEY "eit4Ahph4aiX4ohmephuobei6SooX9xo"
 
 #define RSAKEY "-----BEGIN PUBLIC KEY-----\nMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDBpUMUVjHWNI5q3ZRjF1vPnh+m\naEGdbZkeosVvzLytBy9eYJ9qLYyFXxOY1LiggWyOLS+xEVMpV3A6frI3VewkVuCw\nna52ssCZcQSBA03Ykeb/cfHk5ChsDUP1vmAbloMb9f++Dow6Z4yubFWmBVMCHA6l\nfiUDPHjI8JqG56XJKQIDAQAB\n-----END PUBLIC KEY-----\n"

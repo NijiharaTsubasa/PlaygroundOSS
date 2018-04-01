@@ -19,6 +19,7 @@ CAuthorize::CAuthorize(CKLBNetAPI &netApi) : m_netApi(netApi) {
   m_aesKey = NULL;
   m_dummyToken = NULL;
   m_xmcKeyOverride = NULL;
+  m_nonce = 0;
   resetStatus();
 }
 

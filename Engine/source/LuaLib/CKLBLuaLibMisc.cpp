@@ -13,6 +13,8 @@ CKLBLuaLibMisc::addLibrary()
   addFunction("eventNoticing", CKLBLuaLibMisc::eventNoticing);
   addFunction("addExtMsg", CKLBLuaLibMisc::addExtMsg);
   addFunction("getGhostPlayerActivity", CKLBLuaLibMisc::getGhostPlayerActivity);
+  addFunction("requestExtensionEvent", CKLBLuaLibMisc::requestExtensionEvent);
+  addFunction("NotificationManager", CKLBLuaLibMisc::requestExtensionEvent);
 }
 
 int CKLBLuaLibMisc::PfGame_Service(lua_State * L)
@@ -35,7 +37,7 @@ int CKLBLuaLibMisc::eventNoticing(lua_State * L)
 int CKLBLuaLibMisc::addExtMsg(lua_State * L)
 {
   CLuaState lua(L);
-  printf("addExtMsg %s", lua.getString(1));
+  printf("addExtMsg %s\n", lua.getString(1));
   return 0;
 }
 
@@ -45,4 +47,11 @@ int CKLBLuaLibMisc::getGhostPlayerActivity(lua_State * L)
 
   lua.retBool(false);
   return 1;
+}
+
+int CKLBLuaLibMisc::requestExtensionEvent(lua_State * L)
+{
+  CLuaState lua(L);
+
+  return 0;
 }

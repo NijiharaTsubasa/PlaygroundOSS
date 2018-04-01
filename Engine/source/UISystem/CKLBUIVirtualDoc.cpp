@@ -32,6 +32,7 @@ enum {
 	VD_DRAW_TEXT,
 	VD_FILL_RECT,
 	VD_DRAW_IMAG,
+  VD_DRAW_TEXT_SPACING,
 
 	VD_ALIGN_LEFT = 0,
 	VD_ALIGN_CENTER,
@@ -49,6 +50,7 @@ static IFactory::DEFCMD cmd[] = {
 	{ "VD_DRAW_TEXT",		VD_DRAW_TEXT    },
 	{ "VD_FILL_RECT",		VD_FILL_RECT    },
 	{ "VD_DRAW_IMAG",		VD_DRAW_IMAG    },
+	{ "VD_DRAW_TEXT_SPACING",		VD_DRAW_TEXT_SPACING },
 
 	{ "VD_ALIGN_LEFT",		VD_ALIGN_LEFT   },
 	{ "VD_ALIGN_CENTER",	VD_ALIGN_CENTER },
@@ -427,7 +429,7 @@ CKLBUIVirtualDoc::commandUI(CLuaState& lua, int argc, int cmd)
 				switch(dcmd)
 				{
 				default:	// 不明な描画コマンド値
-					klb_assertAlways("[UI_VirtualDoc] unknown draw command 0x%04x.\n", cmd);
+					klb_assertAlways("[UI_VirtualDoc] unknown draw command 0x%04x.\n", dcmd);
 					break;
 				case VD_DRAW_LINE:
 					{
@@ -443,6 +445,7 @@ CKLBUIVirtualDoc::commandUI(CLuaState& lua, int argc, int cmd)
 					}
 					break;
 				case VD_DRAW_TEXT:
+        case VD_DRAW_TEXT_SPACING:
 					{
 						int x0, y0, fontidx;
 						u32 col, alpha;

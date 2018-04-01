@@ -417,7 +417,7 @@ CWin32WebWidget::create(IWidget::CONTROL type, int id, const char * caption,
 	case WEBNOJUMP:
 		{
 			hWnd = 0;
-			
+#if WIN32_ENABLE_WEBVIEW
 			hWnd = CreateWindow("AtlAxWin", "Shell.Explorer.2",
 								WS_CHILD|WS_VISIBLE, x, y, width, height, 
 								getPlatform().get_hWnd(),
@@ -478,7 +478,7 @@ CWin32WebWidget::create(IWidget::CONTROL type, int id, const char * caption,
 				VariantClear(&header);
 				VariantClear(&nil);
 			}
-			
+#endif
 		}
 		break;
 	}

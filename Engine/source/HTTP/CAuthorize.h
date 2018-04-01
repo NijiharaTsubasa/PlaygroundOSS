@@ -68,5 +68,8 @@ public:
     m_xmcKeyOverrideLen = len;
     m_xmcKeyOverride = reinterpret_cast<const u8*>(CKLBUtility::copyMem(xmckey, len));
   }
-  inline void restoreXMC() { KLBDELETEA(m_xmcKeyOverride); }
+  inline void restoreXMC() {
+    KLBDELETEA(m_xmcKeyOverride);
+    m_xmcKeyOverride = NULL;
+  }
 };
