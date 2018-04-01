@@ -44,6 +44,8 @@ static IFactory::DEFCMD cmd[] = {
     { "STORE_RESTORE_COMPLETED",    IClientRequest::E_STORE_RESTORE_COMPLETED },
     { "STORE_RESTORE_FAILED",       IClientRequest::E_STORE_RESTORE_FAILED },
     { "STORE_GET_PRODUCTS" ,        IClientRequest::E_STORE_GET_PRODUCTS },
+    { "STORE_GET_PRODUCTS_FAILED" , IClientRequest::E_STORE_GET_PRODUCTS_FAILED },
+    { "STORE_CANCELED" ,            IClientRequest::E_STORE_CANCELED },
 	{0, 0}
 };
 
@@ -187,7 +189,9 @@ CKLBStoreService::execute(u32 /*deltaT*/)
         case IClientRequest::E_STORE_RESTORE_COMPLETED: cbStoreRestoreCompleted(item); 	break;
         case IClientRequest::E_STORE_RESTORE_FAILED:    cbStoreRestoreFailed(item);    	break;
         case IClientRequest::E_STORE_GET_PRODUCTS: 		cbStoreGetProducts(item); 		break;
+        case IClientRequest::E_STORE_GET_PRODUCTS_FAILED: cbStoreGetProductsFailed(item); 			break;
         case IClientRequest::E_STORE_BAD_ITEMID: 		cbStoreFailed(item); 			break;
+        case IClientRequest::E_STORE_CANCELED: 	  	cbStoreCancelled(item); 			break;
         default:
             break;
         }
@@ -266,4 +270,22 @@ CKLBStoreService::cbStoreGetProducts(const OSCTRL * item)
     }
     
     return 0;
+}
+
+int
+CKLBStoreService::cbStoreGetProductsFailed(const OSCTRL * item)
+{
+  const char * itemId = (const char *)item->data1;
+  execCallback(IClientRequest::E_STORE_GET_PRODUCTS_FAILED, itemId);
+
+  return 0;
+}
+
+int
+CKLBStoreService::cbStoreCancelled(const OSCTRL * item)
+{
+  const char * itemId = (const char *)item->data1;
+  execCallback(IClientRequest::E_STORE_CANCELED, itemId);
+
+  return 0;
 }

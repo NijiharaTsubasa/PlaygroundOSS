@@ -974,6 +974,7 @@ CWin32Platform::buyStoreItems(const char * /*item_id*/)
 void
 CWin32Platform::getStoreProducts(const char* /*json*/, bool /*currency_mode*/)
 {
+  CPFInterface::getInstance().client().controlEvent(IClientRequest::E_STORE_GET_PRODUCTS_FAILED, NULL, 0, NULL, 0, NULL);
 }
 
 void

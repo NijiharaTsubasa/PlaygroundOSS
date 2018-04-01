@@ -108,6 +108,8 @@ public:
 		E_STORE_RESTORE_COMPLETED,  // 全リストア終了
 
 		E_STORE_GET_PRODUCTS, // ProductListの取得.
+    E_STORE_GET_PRODUCTS_FAILED,
+    E_STORE_CANCELED,
 
 		// サウンドステータス
 		E_SOUND_STATE_PLAY,             // サウンド再生中
