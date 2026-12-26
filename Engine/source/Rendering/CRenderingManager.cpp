@@ -737,6 +737,23 @@ bool CKLBOGLWrapper::support3DTexture() {
 	return (_glTexImage3DOES != NULL);
 }
 
+// Called only with the target texture already bound. Older GL profiles may
+// provide generation through the framebuffer extension or not at all.
+static bool generateMipmaps2D() {
+#if defined(OPENGL2)
+	dglGenerateMipmap(GL_TEXTURE_2D);
+#elif defined(GL_VERSION_3_0)
+	if (!glGenerateMipmap) return false;
+	glGenerateMipmap(GL_TEXTURE_2D);
+#elif defined(GL_EXT_framebuffer_object)
+	if (!glGenerateMipmapEXT) return false;
+	glGenerateMipmapEXT(GL_TEXTURE_2D);
+#else
+	return false;
+#endif
+	return dglGetError() == GL_NO_ERROR;
+}
+
 CTexture*	CKLBOGLWrapper::createTexture	(	s32 width, 
 												s32 height, 
 												GLenum pixelFormat, 
@@ -863,12 +880,9 @@ CTexture*	CKLBOGLWrapper::createTexture	(	s32 width,
 					klb_assert(dglGetError()==GL_NO_ERROR,"Error creating OpenGL Texture.\n");
 				}
 
-				if (pTexture->isMipmapped) {
-#ifdef OPENGL2
-					dglGenerateMipmap (GL_TEXTURE_2D);
-#else
-					klb_assertAlways("Implement mipmap for OpenGL 1.x");
-#endif
+				if (pTexture->isMipmapped && !generateMipmaps2D()) {
+					pTexture->isMipmapped = false;
+					pTexture->usageList.setSampling(CTextureUsage::LINEAR, CTextureUsage::LINEAR);
 				}
 
 				if (dglGetError() != GL_NO_ERROR) {
@@ -1461,12 +1475,22 @@ void CKLBOGLWrapper::assignSampler(CTextureUsage* pTextureInstance, s32 sampler)
 	// dglActiveTexture(GL_TEXTURE0 + sampler);
 
 	
-	if (samplerUnit[sampler].texture != textureID) {
+	if (pTextureInstance->mipmapRequested || samplerUnit[sampler].texture != textureID) {
 		samplerUnit[sampler].texture = textureID;
 		dglBindTexture(GL_TEXTURE_2D, textureID);
 	}
 
 	if (pTextureInstance->samplingSetupDone == false) {
+		if (pTextureInstance->mipmapRequested) {
+			pTextureInstance->mipmapRequested = false;
+			CTexture* texture = pTextureInstance->pTexture->pMaster;
+			if (!texture->isMipmapped && !texture->isCompressed && !texture->isDoubleBuffered && !texture->is3D) {
+				texture->isMipmapped = generateMipmaps2D();
+			}
+			if (texture->isMipmapped) {
+				pTextureInstance->setSampling(CTextureUsage::LINEAR, CTextureUsage::LINEAR);
+			}
+		}
 		pTextureInstance->samplingSetupDone = true;
 		dglTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, pTextureInstance->minSampling);
 		dglTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, pTextureInstance->maxSampling);

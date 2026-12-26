@@ -297,12 +297,22 @@ CKLBUtility::deleteSplitString(const char ** split_arr)
 	KLBDELETEA(split_arr);
 }
 
+// Consume the hint at the script boundary, not during an unrelated atlas upload.
+static bool s_mipmapOnce = false;
+
+void CKLBUtility::mipmapOnce() {
+	s_mipmapOnce = true;
+}
+
 CKLBAsset *
 CKLBUtility::loadAssetScript(const char * asset, u32 * handle, IKLBAssetPlugin* plugIn, bool bSimple)
 {
+	const bool mipmap = s_mipmapOnce;
+	s_mipmapOnce = false;
 	CKLBAsset * pAsset = loadAsset(asset, handle, plugIn, bSimple);
-	if(!pAsset) {
-		//CKLBScriptEnv::getInstance().error("could not load asset: %s", asset);
+	if (mipmap && pAsset && pAsset->getAssetType() == ASSET_IMAGE) {
+		CKLBTextureAsset* texture = static_cast<CKLBImageAsset*>(pAsset)->getTexture();
+		if (texture && texture->m_pTextureUsage) texture->m_pTextureUsage->requestMipmaps();
 	}
 	return pAsset;
 }

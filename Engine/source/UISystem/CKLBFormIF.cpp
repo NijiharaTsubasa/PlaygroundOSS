@@ -225,6 +225,14 @@ CKLBFormIF::updateStandardNode(CLuaState& lua, int argc, int base, int subcmd, C
 		}
 		break;
 
+	case FORM_NODE_GET_TRANS:
+		if (argc != base) {
+			return false;
+		}
+		lua.retFloat(pNode->getTranslateX());
+		lua.retFloat(pNode->getTranslateY());
+		ret = 2;
+		break;
 	case FORM_NODE_TRANS:
 		{
 			if(argc != (base + 2)) {
@@ -455,6 +463,16 @@ CKLBFormIF::updateUIElement(CLuaState& lua, int argc, int base, int subcmd, CKLB
 			}
 			bool enable = pElement->isEnabled();
 			lua.retBoolean(enable);
+			ret = 1;
+		}
+		break;
+	case FORM_UIE_GET_ASSET_NAME:
+		{
+			if (argc != base + 1) return false;
+			const int mode = lua.getInt(base + 1);
+			CKLBAsset* asset = pElement->getAsset((CKLBUIElement::ASSET_TYPE)mode);
+			if (asset && asset->getName()) lua.retString(asset->getName());
+			else lua.retNil();
 			ret = 1;
 		}
 		break;

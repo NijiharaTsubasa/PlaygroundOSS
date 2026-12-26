@@ -31,14 +31,9 @@ CTextureUsage::~CTextureUsage() {
 
 void	CTextureUsage::init(CTextureBase* pTexture) {
 	this->samplingSetupDone = false;
-	this->minSampling = GL_LINEAR;
-
-	CTexture* topTexture = pTexture->pMaster;
-	if (topTexture->isMipmapped) {
-		this->maxSampling = GL_LINEAR_MIPMAP_NEAREST;
-	} else {
-		this->maxSampling = GL_LINEAR;
-	}
+	mipmapRequested = false;
+	minSampling = pTexture->pMaster->isMipmapped ? GL_LINEAR_MIPMAP_NEAREST : GL_LINEAR;
+	maxSampling = GL_LINEAR;
 
 	this->pTexture	= pTexture;
 	this->pNext		= null;
@@ -70,49 +65,23 @@ void 	CTextureUsage::activate(s32 sampler) {
 	pTexture->pMgr->assignSampler(this, sampler);
 }
 
+void CTextureUsage::requestMipmaps() {
+	if (!pTexture->pMaster->isMipmapped) {
+		mipmapRequested = true;
+		samplingSetupDone = false;
+	}
+}
+
 void	CTextureUsage::setSampling(SAMPLING minmode, SAMPLING magmode) {
 	samplingSetupDone = false;
-
-	switch (minmode) {
-	case LINEAR:
-		this->minSampling = GL_LINEAR;
-		break;
-	case NEAREST:
-	default:
-		this->minSampling = GL_NEAREST;
-		break;
-	}
-
-	if (pTexture->pMaster->isMipmapped) {
-		GLuint samplingType;
-		switch (magmode & 1) {
-		case LINEAR:
-			if (magmode & BLEND_IFMIPMAP_BIT) {
-				samplingType = GL_LINEAR_MIPMAP_LINEAR;
-			} else {
-				samplingType = GL_LINEAR_MIPMAP_NEAREST;
-			}
-			break;
-		default:
-		case NEAREST:
-			if (magmode & BLEND_IFMIPMAP_BIT) {
-				samplingType = GL_NEAREST_MIPMAP_LINEAR;
-			} else {
-				samplingType = GL_NEAREST_MIPMAP_NEAREST;
-			}
-			break;
-		}
-		this->maxSampling = samplingType;
+	maxSampling = (magmode & LINEAR) ? GL_LINEAR : GL_NEAREST;
+	const bool linear = (minmode & LINEAR) != 0;
+	if (!pTexture->pMaster->isMipmapped) {
+		minSampling = linear ? GL_LINEAR : GL_NEAREST;
+	} else if (minmode & BLEND_IFMIPMAP_BIT) {
+		minSampling = linear ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_LINEAR;
 	} else {
-		switch (magmode) {
-		case LINEAR:
-			this->maxSampling = GL_LINEAR;
-			break;
-		case NEAREST:
-		default:
-			this->maxSampling = GL_NEAREST;
-			break;
-		}
+		minSampling = linear ? GL_LINEAR_MIPMAP_NEAREST : GL_NEAREST_MIPMAP_NEAREST;
 	}
 }
 

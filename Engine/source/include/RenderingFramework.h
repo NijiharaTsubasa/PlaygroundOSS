@@ -369,6 +369,7 @@ public:
 	
 	// 
 	void			setSampling			(SAMPLING minmode, SAMPLING magmode);
+	void			requestMipmaps();
 	void 			setWrapping			(WRAPPING U_mode, WRAPPING V_mode);
 
 	// Lots of people need to find a texture based on usage ptr, put as public for now.
@@ -379,6 +380,7 @@ private:
 	GLenum	uMode;
 	GLenum	vMode;
 	bool	samplingSetupDone;
+	bool	mipmapRequested;
 
 	CKLBOGLWrapper*	pMgr;
 	CTextureUsage*		pNext;

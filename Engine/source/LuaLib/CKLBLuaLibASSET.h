@@ -33,6 +33,7 @@ public:
 	static void cmdGetAssetInfo	(const char* asset_name, s32* pReturnImgWidth, s32* pReturnImgHeight, float* pReturnBoundWidth, float* pReturnBoundHeight);
 private:
 	static s32	luaGetImageSize		(lua_State * L);
+	static s32	luaMipmapOnce		(lua_State * L);
 	static s32	luaGetBoundSize		(lua_State * L);
 	static s32	luaGetAssetInfo		(lua_State * L);
 	static s32	luaDelExternal		(lua_State * L);

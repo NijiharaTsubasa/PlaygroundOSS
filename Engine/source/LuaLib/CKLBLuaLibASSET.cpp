@@ -54,9 +54,15 @@ CKLBLuaLibASSET::addLibrary()
 	//ASSET_LoadImage
 	//ASSET_GridLock
 	//ASSET_GridError
-	//ASSET_MipmapOnce
+	addFunction("ASSET_MipmapOnce", CKLBLuaLibASSET::luaMipmapOnce);
 	//ASSET_GridSetDieCallback
 	//ASSET_pauseDownload
+}
+
+s32 CKLBLuaLibASSET::luaMipmapOnce(lua_State *)
+{
+	CKLBUtility::mipmapOnce();
+	return 0;
 }
 
 s32

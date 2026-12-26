@@ -70,6 +70,8 @@ public:
 		//4.0追加
 		FORM_LBL_SET_COLOR,
 		FORM_LBL_SET_FIT = 30,
+		FORM_NODE_GET_TRANS,
+		FORM_UIE_GET_ASSET_NAME,
 	};
 
 	CKLBFormIF(CKLBTask * pOwner = 0);

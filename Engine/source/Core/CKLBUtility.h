@@ -90,6 +90,7 @@ public:
 
 	// loadAsset に失敗したらScriptのレベルでエラーを出す
 	static CKLBAsset * loadAssetScript(const char * asset, u32 * handle, IKLBAssetPlugin* plugIn = NULL, bool bSimple = false);
+	static void mipmapOnce();
 
 	// asset をロードし、ノードを生成する(同時にハンドル登録も行う)
 	static CKLBNode * createNode(const char * asset, u32 order, u32 * handle, IKLBAssetPlugin* plugIn = NULL);

@@ -130,6 +130,11 @@ public:
 	virtual bool isContainer	()		{ return false; }
 
 	virtual void setAsset		(CKLBAsset*	pAsset, ASSET_TYPE mode);
+	virtual CKLBAsset* getAsset(ASSET_TYPE mode) const {
+		if (mode == NORMAL_ASSET) return m_pNormal;
+		if (mode == DISABLED_ASSET) return m_pDisabled;
+		return NULL;
+	}
 
 	CKLBUIContainer* getParentUI();
 
@@ -232,6 +237,10 @@ public:
 	void	setEnabled			(bool isEnabled);
 	virtual
 	void	setAsset			(CKLBAsset*	pAsset, ASSET_TYPE mode);
+	virtual CKLBAsset* getAsset(ASSET_TYPE mode) const {
+		if (mode == PUSHED_ASSET || mode == FOCUSED_ASSET) return m_pPushed;
+		return CKLBUIElement::getAsset(mode);
+	}
 
 	void	setAudio			(CKLBAudioAsset* pAudioAsset, u32 mode, float volume, bool bOwner = false);
 	void	setMultiplyVolume	(u32 mode, float factorVolume);
