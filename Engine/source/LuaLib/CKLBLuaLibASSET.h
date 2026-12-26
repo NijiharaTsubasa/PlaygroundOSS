@@ -34,6 +34,7 @@ public:
 private:
 	static s32	luaGetImageSize		(lua_State * L);
 	static s32	luaMipmapOnce		(lua_State * L);
+	static s32	luaEnableTextureBorderPatch(lua_State * L);
 	static s32	luaGetBoundSize		(lua_State * L);
 	static s32	luaGetAssetInfo		(lua_State * L);
 	static s32	luaDelExternal		(lua_State * L);

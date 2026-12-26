@@ -207,6 +207,8 @@ public:
 	~KLBTextureAssetPlugin();
 
 	void	setLoadingMode(E_TEXTURELOADINGMODE mode);
+	static void enableBorderPatch(bool enable);
+	static void patchBorder(u8* pixels, int width, int height, int bytesPerPixel, const float* uv);
 	u8*		createSoftTexture	(	s32 width, 
 									s32 height, 
 									u32 pixelFormat, 

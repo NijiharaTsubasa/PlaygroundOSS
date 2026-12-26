@@ -200,10 +200,13 @@ public:
 		m_bNoDefaultFont = true;
 	}
 
-	inline void forbidSleep(bool is_forbidden) {}
+	void forbidSleep(bool is_forbidden) override;
+	void setIdleTimerActivity(bool active) override;
 
 private:
 	bool m_bNoDefaultFont;
+	EXECUTION_STATE m_executionState;
+	void setPowerRequest(EXECUTION_STATE flag, bool required);
 
 	static bool g_useDecryption;
 

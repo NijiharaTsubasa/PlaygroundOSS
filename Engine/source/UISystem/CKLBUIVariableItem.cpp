@@ -192,7 +192,8 @@ CKLBUIVariableItem::setAsset(const char * asset, bool useOriginalSize)
 {
 	u32 handle = 0;
 	CKLBImageAsset * pTex = NULL;
-	if(asset) {
+	// getAsset() exposes an untextured item as "" when Lua round-trips properties.
+	if(asset && *asset) {
 		pTex = (CKLBImageAsset *)CKLBUtility::loadAssetScript(asset, &handle);
 	}
 	getSize(pTex);
@@ -433,7 +434,7 @@ CKLBUIVariableItem::commandUI(CLuaState& lua, int argc, int cmd)
 	case UI_VARITEM_RESET_UV:
 		{
 			bool bResult = false;
-			if(argc == 2) {
+			if(argc == 2 && m_pTex) {
 				getUV(this->m_pTex);
 				m_pNode->markUpMatrix();
 				m_pDynSprite->mark(CKLBDynSprite::MARK_CHANGE_UV | CKLBDynSprite::MARK_CHANGE_XY | FLAG_BUFFERSHIFT);

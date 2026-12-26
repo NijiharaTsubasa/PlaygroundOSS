@@ -14,6 +14,7 @@
    limitations under the License.
 */
 #include "CKLBLuaLibASSET.h"
+#include "TextureManagement.h"
 #include "CKLBUtility.h"
 #include "CKLBMicroDownload.h"
 #include <dirent.h>
@@ -55,8 +56,17 @@ CKLBLuaLibASSET::addLibrary()
 	//ASSET_GridLock
 	//ASSET_GridError
 	addFunction("ASSET_MipmapOnce", CKLBLuaLibASSET::luaMipmapOnce);
+	addFunction("ASSET_enableTextureBorderPatch", CKLBLuaLibASSET::luaEnableTextureBorderPatch);
 	//ASSET_GridSetDieCallback
 	//ASSET_pauseDownload
+}
+
+s32 CKLBLuaLibASSET::luaEnableTextureBorderPatch(lua_State * L)
+{
+	CLuaState lua(L);
+	if (lua.numArgs() == 1) KLBTextureAssetPlugin::enableBorderPatch(lua.getBool(1));
+	lua.retBool(lua.numArgs() == 1);
+	return 1;
 }
 
 s32 CKLBLuaLibASSET::luaMipmapOnce(lua_State *)

@@ -82,6 +82,7 @@ CiOSFont::~CiOSFont() {}
 
 CiOSPlatform::CiOSPlatform(UIViewController<UIAlertViewDelegate,SKProductsRequestDelegate,SKPaymentTransactionObserver> * pViewController, EAGLView * pView, float scale)
 : m_pViewController(pViewController), m_pView(pView), m_scale(scale)
+, m_sleepForbidden(false), m_idleTimerActive(true)
 {
     //-----機種取得
     size_t size;
@@ -1281,7 +1282,22 @@ void	CiOSPlatform::eventWakeup(void* lock)
 
 void	CiOSPlatform::forbidSleep(bool is_forbidden)
 {
-    [UIApplication sharedApplication].idleTimerDisabled = is_forbidden;
+    m_sleepForbidden = is_forbidden;
+    updateIdleTimer();
+}
+
+void CiOSPlatform::setIdleTimerActivity(bool active)
+{
+    m_idleTimerActive = active;
+    updateIdleTimer();
+}
+
+void CiOSPlatform::updateIdleTimer()
+{
+    // UIKit has one switch. Releasing either request must preserve the other.
+    UIApplication* app = [UIApplication sharedApplication];
+    const BOOL disabled = m_sleepForbidden || !m_idleTimerActive;
+    if (app.idleTimerDisabled != disabled) app.idleTimerDisabled = disabled;
 }
 
 void*		CiOSPlatform::ifopen	(const char* name, const char* mode) {

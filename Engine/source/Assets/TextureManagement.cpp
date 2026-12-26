@@ -14,6 +14,7 @@
    limitations under the License.
 */
 #include "TextureManagement.h"
+#include <atomic>
 #include "RenderingFramework.h"
 #include "mem.h"
 #include "zlib.h"
@@ -1170,9 +1171,48 @@ processImage5551(u32 pixelCount, u32 lineWidth, u32 height, u8* buffer)
 #undef  SHIFTNEXT
 }
 
+static std::atomic<bool> s_borderPatch(true);
+
+void KLBTextureAssetPlugin::enableBorderPatch(bool enable)
+{
+	s_borderPatch.store(enable);
+}
+
+// Extend the image by one texel into unused padding before filtering or mip generation.
+void KLBTextureAssetPlugin::patchBorder(u8* pixels, int width, int height, int bpp, const float* uv)
+{
+	if (!s_borderPatch.load() || width <= 256 || height <= 256 || width > 1024 || height > 1024) return;
+	int left = width, top = height, right = 0, bottom = 0;
+	bool fractional = false;
+	for (int i = 0; i < 8; i += 2) {
+		float x = uv[i] * width, y = uv[i+1] * height;
+		if (!(x >= 0 && x <= width && y >= 0 && y <= height)) return;
+		if ((int)(x + 0.99f) != (int)x || (int)(y + 0.99f) != (int)y) fractional = true;
+		if (x < left) left = (int)x;
+		if (x > right) right = (int)x;
+		if (y < top) top = (int)y;
+		if (y > bottom) bottom = (int)y;
+	}
+	if (fractional && right < width) ++right;
+	if (fractional && bottom < height) ++bottom;
+	if (left >= right || top >= bottom) return;
+	const int stride = width * bpp;
+	for (int y = top; y < bottom; ++y) {
+		u8* row = pixels + y * stride;
+		if (left) memcpy(row + (left-1)*bpp, row + left*bpp, bpp);
+		if (right < width) memcpy(row + right*bpp, row + (right-1)*bpp, bpp);
+	}
+	if (left) --left;
+	if (right < width) ++right;
+	u8* start = pixels + left*bpp;
+	const int count = (right-left)*bpp;
+	if (top) memcpy(start + (top-1)*stride, start + top*stride, count);
+	if (bottom < height) memcpy(start + bottom*stride, start + (bottom-1)*stride, count);
+}
+
 /*virtual*/
-CKLBAbstractAsset* 
-KLBTextureAssetPlugin::loadAsset(u8* stream, u32 streamSize) 
+CKLBAbstractAsset*
+KLBTextureAssetPlugin::loadAsset(u8* stream, u32 streamSize)
 {
 	CKLBTextureAsset* pNewAsset = m_pReloadAsset ? ((CKLBTextureAsset*)m_pReloadAsset) : KLBNEW(CKLBTextureAsset);
 
@@ -1620,6 +1660,14 @@ KLBTextureAssetPlugin::loadAsset(u8* stream, u32 streamSize)
 					textureSize >>= 2;
 				}
 				MEASURE_THREAD_CPU_END(TASKTYPE_TEX_LOAD_LOWCONV);
+
+				// An atlas can have another sprite immediately across an image boundary.
+				if (!compressType && pNewAsset->m_imageCount == 1) {
+					CKLBImageAsset* image = pNewAsset->m_pImages[0];
+					if (image && image->getVertexCount() == 4 && image->hasStandardAttribute(CKLBImageAsset::IS_STANDARD_RECT)) {
+						patchBorder((u8*)pNewAsset->m_bitmap, pNewAsset->m_width, pNewAsset->m_height, bytePerPix, image->getUVBuffer());
+					}
+				}
 
 				if (this->m_loadHardware) {
 					MEASURE_THREAD_CPU_BEGIN(TASKTYPE_TEX_LOAD_OGL);

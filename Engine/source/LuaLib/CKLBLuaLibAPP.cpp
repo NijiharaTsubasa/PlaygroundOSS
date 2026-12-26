@@ -39,6 +39,19 @@ CKLBLuaLibAPP::addLibrary()
 	addFunction("APP_GetPhysicalMem",		CKLBLuaLibAPP::luaGetPhysicalMem);
 	addFunction("APP_GetBundleID",			CKLBLuaLibAPP::luaGetBundleID);
 	addFunction("APP_DateTimeNow",			CKLBLuaLibAPP::luaDateTimeNow);
+	addFunction("APP_SetIdleTimerActivity", CKLBLuaLibAPP::luaSetIdleTimerActivity);
+}
+
+int CKLBLuaLibAPP::luaSetIdleTimerActivity(lua_State * L)
+{
+	CLuaState lua(L);
+	if (lua.numArgs() != 1) {
+		lua.retBool(false);
+	} else {
+		CPFInterface::getInstance().platform().setIdleTimerActivity(lua.getBool(1));
+		lua.retBool(true);
+	}
+	return 1;
 }
 
 int

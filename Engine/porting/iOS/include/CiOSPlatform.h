@@ -198,8 +198,11 @@ public:
 	void	startAlertDialog( const char* title , const char* message ){};
 
 	void	forbidSleep		(bool is_forbidden);
+	void	setIdleTimerActivity(bool active);
 
 private:
+	void updateIdleTimer();
+
 	struct PF_THREAD {
 		jmp_buf   jmp;
 		pthread_t id;
@@ -218,6 +221,8 @@ private:
 	UIViewController<SKProductsRequestDelegate,SKPaymentTransactionObserver>    *   m_pViewController;
 	EAGLView            *   m_pView;
 	float                   m_scale;
+	bool                    m_sleepForbidden;
+	bool                    m_idleTimerActive;
 
 	enum {
 		STORE_NONE,

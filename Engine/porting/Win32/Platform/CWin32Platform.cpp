@@ -53,6 +53,7 @@ CWin32Platform::CWin32Platform(HWND hWnd)
 , m_hWnd            (hWnd)
 , m_version_string  (NULL)
 , m_bNoDefaultFont  (false)
+, m_executionState  (ES_CONTINUOUS)
 {
 	// WinSock 初期化
 	WSADATA wsaData;
@@ -65,11 +66,29 @@ CWin32Platform::CWin32Platform(HWND hWnd)
 
 CWin32Platform::~CWin32Platform()
 {
+	if (m_executionState != ES_CONTINUOUS) SetThreadExecutionState(ES_CONTINUOUS);
 	delete [] m_version_string;
 
 	ReleaseDC(m_hWnd, m_hDC);
 	// WinSock 後始末
 	WSACleanup();
+}
+
+void CWin32Platform::setPowerRequest(EXECUTION_STATE flag, bool required)
+{
+	// SetThreadExecutionState replaces, rather than adds to, the thread's requests.
+	EXECUTION_STATE state = required ? (m_executionState | flag) : (m_executionState & ~flag);
+	if (state != m_executionState && SetThreadExecutionState(state)) m_executionState = state;
+}
+
+void CWin32Platform::setIdleTimerActivity(bool active)
+{
+	setPowerRequest(ES_DISPLAY_REQUIRED, !active);
+}
+
+void CWin32Platform::forbidSleep(bool is_forbidden)
+{
+	setPowerRequest(ES_SYSTEM_REQUIRED, is_forbidden);
 }
 
 const char *

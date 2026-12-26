@@ -657,6 +657,9 @@ public:
 		}
 		return getFont(size, name, ascent);
 	}
+
+	// Android 9.11 leaves this slot empty; only forbidSleep controls KEEP_SCREEN_ON.
+	virtual void setIdleTimerActivity(bool /*active*/) {}
 };
 
 #ifdef DEBUG
