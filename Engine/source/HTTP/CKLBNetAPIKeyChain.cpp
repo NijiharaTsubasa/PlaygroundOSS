@@ -23,6 +23,7 @@
 
 CKLBNetAPIKeyChain::CKLBNetAPIKeyChain()
 : m_token   (NULL)
+, m_language(NULL)
 , m_region  (NULL)
 , m_client  (NULL)
 , m_cKey    (NULL)
@@ -47,6 +48,7 @@ void
 CKLBNetAPIKeyChain::release() {
     KLBDELETEA(m_token);
 	m_token		= NULL;
+    setLanguage(NULL);
     KLBDELETEA(m_region);
 	m_region	= NULL;
     KLBDELETEA(m_client);

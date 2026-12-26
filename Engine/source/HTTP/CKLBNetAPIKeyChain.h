@@ -48,6 +48,11 @@ public:
         return m_token;
     }
     
+    inline void setLanguage(const char * language) {
+        KLBDELETEA(m_language);
+        m_language = language ? CKLBUtility::copyString(language) : NULL;
+    }
+
     inline const char * setRegion(const char * region) {
         KLBDELETEA(m_region);
 		if (region) {
@@ -99,6 +104,7 @@ public:
 	}
     
     inline const char * getToken		() const { return m_token;	}
+    inline const char * getLanguage() const { return m_language; }
     inline const char * getRegion		() const { return m_region; }
     inline const char * getClient		() const { return m_client; }
     inline const char * getConsumerKey	() const { return m_cKey;	}
@@ -115,6 +121,7 @@ public:
 
 private:
     const char      *   m_token;    // Authorized Token
+    const char      *   m_language;
     const char      *   m_region;   // region
     const char      *   m_client;   // client version
     const char      *   m_cKey;     // consumerKey

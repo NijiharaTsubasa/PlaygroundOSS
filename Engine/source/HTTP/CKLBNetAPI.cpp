@@ -238,6 +238,7 @@ CKLBNetAPI::create( CKLBTask* pParentTask,
     if(!pTask) { return NULL; }
 	
 	CKLBNetAPIKeyChain& kc = CKLBNetAPIKeyChain::getInstance();
+	kc.setLanguage(NULL);
 	kc.setRegion(region);
 	kc.setClient(sVer);
 	kc.setConsumernKey(cKey);
@@ -271,18 +272,17 @@ CKLBNetAPI::initScript(CLuaState& lua)
 {
 	int argc = lua.numArgs();
 
-    if (argc < 7) { return false; }
+	// HTTP_API in 9.11 ends with language, region, [update callback].
+	if (argc != 8 && argc != 9) { return false; }
 
 	CKLBNetAPIKeyChain& kc = CKLBNetAPIKeyChain::getInstance();
-	kc.setRegion(lua.getString(7));
+	kc.setLanguage(lua.getString(7));
+	kc.setRegion(lua.getString(8));
 	kc.setClient(lua.getString(3));
 	kc.setConsumernKey(lua.getString(2));
 	kc.setAppID(lua.getString(4));
 	m_url = CKLBUtility::copyString(lua.getString(1));
-	if (argc == 8) {
-		return init(NULL, lua.getString(5), lua.getString(8));
-	}
-	return init(NULL, lua.getString(5));
+	return init(NULL, lua.getString(5), argc == 9 ? lua.getString(9) : NULL);
 }
 
 CKLBJsonItem *

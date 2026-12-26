@@ -22,6 +22,7 @@ static ILuaFuncLib::DEFCONST luaConst[] = {
 	{ "APP_MAIL",		IPlatformRequest::APP_MAIL },		// 各環境のメールアプリ
 	{ "APP_BROWSER",	IPlatformRequest::APP_BROWSER },	// 各環境のブラウザアプリ
 	{ "APP_UPDATE",		IPlatformRequest::APP_UPDATE },		// 各環境のアップデートアプリ
+	{ "APP_ATT",		IPlatformRequest::APP_ATT },
 	{ 0, 0 }
 };
 
@@ -118,6 +119,21 @@ CKLBLuaLibAPP::luaCallApplication(lua_State * L)
 		{
 			const char * search_key = (argc >= 2 && !lua.isNil(2)) ? lua.getString(2) : "";
 			result = pForm.callApplication(type, search_key);
+		}
+		break;
+	case IPlatformRequest::APP_ATT:
+		{
+			const char* callback = luaL_checkstring(L, 2);
+			luaL_checktype(L, 3, LUA_TBOOLEAN);
+			result = pForm.callApplication(type, callback, lua_toboolean(L, 3));
+			if (!result) {
+				// Login waits for a status even on platforms without tracking authorization.
+				const int restricted = 1;
+				lua_getglobal(L, callback);
+				lua_pushinteger(L, restricted);
+				lua_call(L, 1, 0);
+				result = true;
+			}
 		}
 		break;
 	default:

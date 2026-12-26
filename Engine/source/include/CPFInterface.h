@@ -588,6 +588,7 @@ public:
 		APP_MAIL,
 		APP_BROWSER,
 		APP_UPDATE,		// アプリケーションのアップデートが可能なアプリ(iOSならAppStore)
+		APP_ATT,		// (const char* callback, int request): true if the platform will deliver the status.
 	};
 
 	//! OSアプリケーションの起動

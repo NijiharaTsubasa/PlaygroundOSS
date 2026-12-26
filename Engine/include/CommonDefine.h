@@ -1,6 +1,7 @@
 #pragma once
 
 #define __LOVELIVE
+#define __NPPS
 
 #define APP_BUNDLE_ID "klb.android.lovelive"
 
@@ -14,8 +15,12 @@
 
 #define HKEY "eit4Ahph4aiX4ohmephuobei6SooX9xo"
 
-#ifdef __LOVELIVE
+#ifdef __OFFICIAL
 #define RSAKEY "-----BEGIN PUBLIC KEY-----\nMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDBpUMUVjHWNI5q3ZRjF1vPnh+m\naEGdbZkeosVvzLytBy9eYJ9qLYyFXxOY1LiggWyOLS+xEVMpV3A6frI3VewkVuCw\nna52ssCZcQSBA03Ykeb/cfHk5ChsDUP1vmAbloMb9f++Dow6Z4yubFWmBVMCHA6l\nfiUDPHjI8JqG56XJKQIDAQAB\n-----END PUBLIC KEY-----\n"
+#endif
+
+#ifdef __NPPS
+#define RSAKEY "-----BEGIN PUBLIC KEY-----\nMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDE0RNd6047aeBirzVb61DolatY\nYWpaEUIPugOIkobHDc9qVR5iliMLyC0ErXO1siLBwN+U3zaDVOa5uhXbiS7uYq5c\ncpxComxTnZtcn/b+mKDpYWLaC0Gv7UoiT8rpNqN3Vko645usz9OFc4VciijsHGRP\nXmmmoP6qykfI/vba8wIDAQAB\n-----END PUBLIC KEY-----\n"
 #endif
 
 #define ENC_FILENAME_PREFIX "Hello"

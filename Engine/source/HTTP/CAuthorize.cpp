@@ -238,6 +238,9 @@ void CAuthorize::setKcHeader(const char** headers, int &i, const char* payload) 
   char *header;
   PRINT_HEADER("Application-ID: %s", kc.getAppID());
   PRINT_HEADER("Time-Zone: JST");
+  if (kc.getLanguage()) {
+    PRINT_HEADER("LANG: %s", kc.getLanguage());
+  }
   PRINT_HEADER("Region: %s", kc.getRegion());
 
   const char* token = kc.getToken();

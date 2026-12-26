@@ -17,5 +17,7 @@ private:
   static int addExtMsg(lua_State * L);
   static int getGhostPlayerActivity(lua_State * L);
   static int requestExtensionEvent(lua_State * L);
+  static int setBoolUserDefault(lua_State * L);
+  static int getStringUserDefault(lua_State * L);
 };
 
