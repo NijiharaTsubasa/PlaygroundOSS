@@ -35,7 +35,7 @@ class CKLBListDrag : public CKLBDragCallbackIF
 public:
 	CKLBListDrag(CKLBUIList * parent, const char * funcname);
 	virtual ~CKLBListDrag();
-	void callback(PAD_ITEM::TYPE type, int tap_x, int tap_y, int mv_x, int mv_y);
+	bool callback(PAD_ITEM::TYPE type, int tap_x, int tap_y, int mv_x, int mv_y);
 
 private:
 	CKLBUIList		*	m_pParent;
@@ -233,8 +233,8 @@ public:
 	int cmdSetDragRect  (CLuaState& lua, int argc);
 	int  cmdGetPosition ();
 
-	void cmdSetItemID   (int index, int id);
-	int  cmdSearchID    (int id);
+	void cmdSetItemID   (int index, long long id);
+	int  cmdSearchID    (long long id);
 
 	void cmdSetItemPos  (int mode, int idx, int offset);
 
@@ -269,6 +269,11 @@ private:
 	u32                     m_height;
 	s32                     m_marginTop;
 	s32                     m_marginBottom;
+	s32                     m_dynamicBefore;
+	s32                     m_dynamicAfter;
+	bool                    m_eventClip;
+	bool                    m_dragRectEventClip;
+	bool                    m_showScrollbar;
 	bool                    m_defScroll;
 
 	CKLBNodeAnimPack		m_animpack;		// アニメーションパッケージ
@@ -339,7 +344,7 @@ private:
 		int					step;	// 項目の占有する幅
 		int					pos;	// アイテムが現在存在する場所
 		int					index;	// アイテムのindex
-		int					id;		// アイテムに与えられたID
+		long long			id;		// アイテムに与えられたID
 
 		// このアイテムで起動されたタスクの一覧
 		CKLBRegistedTaskList	taskList;
@@ -366,6 +371,10 @@ private:
 
 	LISTITEM		*	m_killBegin;
 	LISTITEM		*	m_killEnd;
+	LISTITEM		*	m_dynamicItem;
+	const char		*	m_itemUpdateCallback;
+	CKLBCompositeAsset* m_template;
+	const char		*	m_templatePath;
 
 	int					m_itemCnt;			// 登録アイテム数
 	int					m_scrollPos;		// スクロール位置
@@ -423,17 +432,17 @@ private:
 
 	bool        resetClip   (u32 orderBegin, u32 orderEnd, s16 clipX, s16 clipY, s16 clipWidth, s16 clipHeight, bool forceClip);
 
-	LISTITEM *  create_item (const char * json, u32 jsonLen, int id = -1, CKLBCompositeAsset * pAsset = NULL, IDataSource * pSource = NULL);
+	LISTITEM *  create_item (const char * json, u32 jsonLen, long long id = -1, CKLBCompositeAsset * pAsset = NULL, IDataSource * pSource = NULL);
 	void        delete_item (LISTITEM * pItem, bool kill_child = true);
 
 	bool        load_itemform   (LISTITEM * pItem, const char * json, u32 jsonLen, CKLBCompositeAsset * pOrgAsset = NULL, IDataSource * pSource = NULL);
 	bool        unload_itemform (LISTITEM * pItem, bool kill_child = true);
 	
-	inline void set_item_id (LISTITEM * pItem, int id = -1) { pItem->id = id; }
+	inline void set_item_id (LISTITEM * pItem, long long id = -1) { pItem->id = id; }
 
-	int         get_item_index_by_id(int id);
+	int         get_item_index_by_id(long long id);
 
-	LISTITEM *  getItemByID (int id);
+	LISTITEM *  getItemByID (long long id);
 
 	LISTITEM *  getItemByIndex(int index);
 
@@ -441,11 +450,11 @@ private:
 	const char * toJSON(CLuaState& lua, int index, u32& size);
 
 	// 指定されたLuaスタック上のパラメータを元に、テーブルにぶら下げるアイテムツリーを生成する。
-	bool itemInsertUniversal(LISTITEM * posItem, int step, CLuaState& lua, int index, int id = -1);
+	bool itemInsertUniversal(LISTITEM * posItem, int step, CLuaState& lua, int index, long long id = -1);
 
 	// JSONをもとにアイテムツリーを作り、
 	// posItem とその直前のアイテムの間に挟む
-	bool itemInsert(LISTITEM * posItem, int step, const char * json, u32 jsonLen, int id = -1,
+	bool itemInsert(LISTITEM * posItem, int step, const char * json, u32 jsonLen, long long id = -1,
 					CKLBCompositeAsset * pAsset = 0, IDataSource * pSource = 0);
 
 	// 指定されたアイテムを削除し、間を詰める
@@ -465,6 +474,8 @@ private:
 
 	// タッチパッドイベント処理
 	void touchpadEvent();
+	bool outsideDragRect(int x, int y);
+	bool setTemplate(const char* path);
 
 	
 	s32 fromScreenDistanceToSplineDistance(s32 posPixelSpace);

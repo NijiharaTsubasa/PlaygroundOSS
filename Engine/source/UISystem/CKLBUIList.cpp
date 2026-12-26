@@ -53,6 +53,7 @@ enum {
 	UI_LIST_SET_POSITION,	// スクロール位置合わせ
 	UI_LIST_SET_INITIAL,	// 初期スクロール位置の設定
 	UI_LIST_SET_DRAGRECT,	// Set scroll draggable area
+	UI_LIST_SET_DRAGRECT_EVENTCLIP,
 	UI_LIST_SET_ITEM_POS,	// スクロール位置をアイテム位置に合わせる
 	UI_LIST_GET_POSITION,	// スクロール位置
 
@@ -82,7 +83,16 @@ enum {
 	UI_LIST_GET_ITEMCOUNT,	// Get Count List Item.
 	UI_LIST_GET_ITEMFORM,	// Return a form object if exist for a given item.
 	UI_LIST_SET_DRAGMINDISTANCE, //
-	UI_LIST_SET_DYNAMICMARGIN, //不知道干啥的总之加上
+	UI_LIST_EVENT_CLIPRECT,
+	UI_LIST_SET_TEMPLATE,
+	UI_LIST_GET_DYNAMICIDSTRING,
+	UI_LIST_SET_DYNAMICMARGIN,
+	UI_LIST_HIDE_SCROLLBAR,
+	UI_LIST_SHOW_SCROLLBAR,
+	UI_LIST_SET_DRAG_CALLBACK,
+	UI_LIST_IS_ACTIVE_ITEM,
+	UI_LIST_SET_ITEM_UPDATE_CALLBACK,
+	UI_LIST_BAR_ENABLE_SHOW_UPDATE,
 };
 // コントロール用値
 enum {
@@ -178,7 +188,17 @@ static IFactory::DEFCMD cmd[] = {
 	{ "LIST_ITEM_NORMAL",				CKLBUIList::LIST_ITEM_NORMAL },
 	{ "LIST_ITEM_DYNAMIC",				CKLBUIList::LIST_ITEM_DYNAMIC },
 
-	{ "UI_LIST_SET_DYNAMICMARGIN",		UI_LIST_SET_DYNAMICMARGIN },
+	{ "UI_LIST_SET_DRAGRECT_EVENTCLIP", UI_LIST_SET_DRAGRECT_EVENTCLIP },
+	{ "UI_LIST_EVENT_CLIPRECT",         UI_LIST_EVENT_CLIPRECT },
+	{ "UI_LIST_SET_TEMPLATE",           UI_LIST_SET_TEMPLATE },
+	{ "UI_LIST_GET_DYNAMICIDSTRING",    UI_LIST_GET_DYNAMICIDSTRING },
+	{ "UI_LIST_SET_DYNAMICMARGIN",      UI_LIST_SET_DYNAMICMARGIN },
+	{ "UI_LIST_HIDE_SCROLLBAR",         UI_LIST_HIDE_SCROLLBAR },
+	{ "UI_LIST_SHOW_SCROLLBAR",         UI_LIST_SHOW_SCROLLBAR },
+	{ "UI_LIST_SET_DRAG_CALLBACK",      UI_LIST_SET_DRAG_CALLBACK },
+	{ "UI_LIST_IS_ACTIVE_ITEM",         UI_LIST_IS_ACTIVE_ITEM },
+	{ "UI_LIST_SET_ITEM_UPDATE_CALLBACK", UI_LIST_SET_ITEM_UPDATE_CALLBACK },
+	{ "UI_LIST_BAR_ENABLE_SHOW_UPDATE", UI_LIST_BAR_ENABLE_SHOW_UPDATE },
 
 	{0, 0}
 };
@@ -232,17 +252,28 @@ CKLBListDrag::~CKLBListDrag()
 {
 }
 
-void
+bool
 CKLBListDrag::callback(PAD_ITEM::TYPE type, int tap_x, int tap_y, int mv_x, int mv_y)
 {
-	m_pParent->m_scrBar.setCtrlStatus((type != PAD_ITEM::RELEASE) || (type != PAD_ITEM::CANCEL));
-	execCallback((void *)m_pParent, type, tap_x, tap_y, mv_x, mv_y); 
+	bool clipped = m_pParent->m_dragRectEventClip && m_pParent->outsideDragRect(tap_x + mv_x, tap_y + mv_y);
+	m_pParent->m_scrBar.setCtrlStatus(!clipped && type != PAD_ITEM::RELEASE && type != PAD_ITEM::CANCEL);
+	execCallback((void *)m_pParent, type, tap_x, tap_y, mv_x, mv_y);
+	return clipped;
 }
 
 
 
 CKLBUIList::CKLBUIList()
 : CKLBUITask            (CKLBTask::P_UIAFTER)
+, m_dynamicBefore       (0)
+, m_dynamicAfter        (0)
+, m_eventClip           (false)
+, m_dragRectEventClip   (false)
+, m_showScrollbar       (true)
+, m_dynamicItem         (NULL)
+, m_itemUpdateCallback  (NULL)
+, m_template            (NULL)
+, m_templatePath        (NULL)
 , m_clipHandle          (NULL)
 , m_listLength          (0)
 , m_modalStack          (false)
@@ -502,6 +533,13 @@ CKLBUIList::setItemMode(int mode, const char * dynamicCallback)
 	return bResult;
 }
 
+static long long listItemID(CLuaState& lua, int index)
+{
+	// Preserve decimal string IDs beyond Lua's exact integer range.
+	if (lua.getType(index) == LUA_TSTRING) return strtoll(lua.getString(index), NULL, 10);
+	return (long long)lua.getDouble(index);
+}
+
 int
 CKLBUIList::cmdItemAdd(CLuaState& lua, int argc)
 {
@@ -509,7 +547,7 @@ CKLBUIList::cmdItemAdd(CLuaState& lua, int argc)
 	if(argc >= 3 && argc <= 5) {
 		int step = (m_vertical) ? m_stepY : m_stepX;
 		if(argc >= 4) step = lua.getInt(4);
-		int id = (argc >= 5) ? lua.getInt(5) : -1;
+		long long id = (argc >= 5) ? listItemID(lua, 5) : -1;
 		bResult = itemInsertUniversal(0, step, lua, 3, id);	// 最後に追加するのでNULLを指定
 	}
 	lua.retBoolean(bResult);
@@ -549,7 +587,7 @@ CKLBUIList::cmdItemInsert(CLuaState& lua, int argc)
 	bool bResult = false;
 	if(argc >= 4 && argc <= 5) {
 		int idx = lua.getInt(4);
-		int id = (argc >= 5) ? lua.getInt(5) : -1;
+		long long id = (argc >= 5) ? listItemID(lua, 5) : -1;
 		int step = (m_vertical) ? m_stepY : m_stepX;
 		LISTITEM * posItem = getItemByIndex(idx);
 		// Safe against NULL posItem
@@ -827,7 +865,7 @@ CKLBUIList::cmdGetPosition()
 }
 
 void
-CKLBUIList::cmdSetItemID(int index, int id)
+CKLBUIList::cmdSetItemID(int index, long long id)
 {
 	LISTITEM * posItem = getItemByIndex(index);
 	if (posItem) {
@@ -836,7 +874,7 @@ CKLBUIList::cmdSetItemID(int index, int id)
 }
 
 int
-CKLBUIList::cmdSearchID(int id)
+CKLBUIList::cmdSearchID(long long id)
 {
 	return get_item_index_by_id(id);
 }
@@ -915,14 +953,8 @@ CKLBUIList::cmdGetLimit()
 bool
 CKLBUIList::cmdExistNode(int index, const char* name)
 {
-	if(m_itemMode == LIST_ITEM_DYNAMIC) { CKLBScriptEnv::getInstance().error("[UI_List] could not update node on DYNAMIC item mode."); }
-	LISTITEM * posItem = getItemByIndex(index);
-	if (posItem) {
-		CKLBNode * pParent = posItem->form;
-		return m_formIF.isExistNode(pParent, name);
-	} else {
-		return false;
-	}
+	LISTITEM* item = getItemByIndex(index);
+	return item && item->form && m_formIF.isExistNode(item->form, name);
 }
 
 int
@@ -936,10 +968,7 @@ CKLBUIList::cmdUpdateNode(CLuaState& lua, int argc)
 	// const char * name = lua.getString(4);
 	int subcmd = lua.getInt(5);
 	LISTITEM * posItem = getItemByIndex(index);
-	if (posItem) {
-		if(m_itemMode == LIST_ITEM_DYNAMIC && !posItem->form) {
-			CKLBScriptEnv::getInstance().error("[UI_List] could not update node on DYNAMIC item mode.");
-		}
+	if (posItem && posItem->form) {
 		CKLBNode * pParent = posItem->form;
 		return m_formIF.updateNode(lua, argc, 5, pParent, 4, subcmd, posItem, index);
 	} else {
@@ -1069,7 +1098,7 @@ CKLBUIList::cmdGetItemForm(CLuaState& lua, int argc)
 
 					if (pNode) {
 						CKLBUITask* pTask = pNode->getUITask();
-						if (pTask->getClassID() == CLS_KLBUIFORM) {
+						if (pTask && pTask->getClassID() == CLS_KLBUIFORM) {
 							ptr = pTask;
 						}
 					}
@@ -1142,7 +1171,7 @@ CKLBUIList::useScrollBar(u32 order, bool side, int lineWeight,
 	}
 	pos = -m_scrollPos;
 	int limit       = (int)(m_listLength - m_clipSize);
-	int slider_size = m_clipSize * m_clipSize / limit;
+	int slider_size = limit > 0 ? m_clipSize * m_clipSize / m_listLength : m_clipSize;
 	//CLuaState& lua = CKLBLuaEnv::getInstance().getState();
 	bool bResult    = m_scrBar.init(getNode(),
                                     order, (float)x, (float)y, (float)width, (float)height,
@@ -1153,7 +1182,7 @@ CKLBUIList::useScrollBar(u32 order, bool side, int lineWeight,
                                     callback,
                                     colorNormal, colorSelect, m_vertical, active, hide_mode);
 	m_scrBar.setShortHide(short_hide);
-	m_scrBar.setVisible(bResult);
+	m_scrBar.setVisible(bResult && m_showScrollbar && getVisible());
 	return bResult;
 }
 
@@ -1239,7 +1268,7 @@ CKLBUIList::commandUI(CLuaState& lua, int argc, int cmd)
 	case UI_LIST_SET_ITEM_ID:
 		if(argc == 4) {
 			int index	= lua.getInt(3);
-			int id		= lua.getInt(4);
+			long long id = listItemID(lua, 4);
 			cmdSetItemID(index,id);
 			result = true;
 		}
@@ -1247,7 +1276,7 @@ CKLBUIList::commandUI(CLuaState& lua, int argc, int cmd)
 		break;
 	case UI_LIST_SEARCH_ID:
 		if(argc == 3) {
-			int id = lua.getInt(3);
+			long long id = listItemID(lua, 3);
 			int idx = cmdSearchID(id);
 			if(idx < 0) {
 				lua.retNil();
@@ -1272,7 +1301,67 @@ CKLBUIList::commandUI(CLuaState& lua, int argc, int cmd)
 	case UI_LIST_FWITEM_INSERTTOP:
 		ret = 0;
 		break;
-	case UI_LIST_SET_DYNAMICMARGIN: //总之先加上
+	case UI_LIST_IS_ACTIVE_ITEM:
+		{
+			LISTITEM* item = argc == 3 ? getItemByIndex(lua.getInt(3)) : NULL;
+			lua.retBool(item && item->form && item->form->isVisible());
+		}
+		break;
+	case UI_LIST_SET_DYNAMICMARGIN:
+		if (argc == 4) {
+			m_dynamicBefore = lua.getInt(3);
+			m_dynamicAfter = lua.getInt(4);
+			m_posUpdate = m_itemUpdate = true;
+		}
+		lua.retBool(argc == 4);
+		break;
+	case UI_LIST_HIDE_SCROLLBAR:
+	case UI_LIST_SHOW_SCROLLBAR:
+		m_showScrollbar = cmd == UI_LIST_SHOW_SCROLLBAR;
+		m_scrBar.setVisible(m_showScrollbar && getVisible());
+		lua.retBool(true);
+		break;
+	case UI_LIST_BAR_ENABLE_SHOW_UPDATE:
+		if (argc == 3) m_scrBar.setEnableShowUpdate(lua.getBool(3));
+		lua.retBool(argc == 3);
+		break;
+	case UI_LIST_EVENT_CLIPRECT:
+		if (argc >= 3) m_eventClip = lua.getBool(3);
+		lua.retBool(argc >= 3);
+		break;
+	case UI_LIST_SET_DRAGRECT_EVENTCLIP:
+		if (argc == 3) m_dragRectEventClip = lua.getBool(3);
+		lua.retBool(argc == 3);
+		break;
+	case UI_LIST_SET_DRAG_CALLBACK:
+		if (argc == 3 && lua.isString(3)) {
+			CKLBListDrag* drag = KLBNEWC(CKLBListDrag, (this, lua.getString(3)));
+			if (drag) {
+				for (LISTITEM* item = m_lstBegin; item; item = item->next) {
+					item->ctrl.pCallbackIF = drag;
+					item->ctrl.nativeCallback = NULL;
+				}
+				KLBDELETE(m_dragCallback);
+				m_dragCallback = drag;
+				result = true;
+			}
+		}
+		lua.retBool(result);
+		break;
+	case UI_LIST_SET_ITEM_UPDATE_CALLBACK:
+		if (argc == 3) setStrC(m_itemUpdateCallback, lua.isNil(3) ? NULL : lua.getString(3));
+		lua.retBool(argc == 3);
+		break;
+	case UI_LIST_SET_TEMPLATE:
+		lua.retBool(argc == 3 && lua.isString(3) && setTemplate(lua.getString(3)));
+		break;
+	case UI_LIST_GET_DYNAMICIDSTRING:
+		{
+			char id[32] = { 0 };
+			if (m_dynamicItem) sprintf(id, "%lld", m_dynamicItem->id);
+			lua.retString(id);
+		}
+		break;
 	case UI_LIST_SET_MARGIN:
 		if(argc == 4) {
 			int top		= lua.getInt(3);
@@ -1560,7 +1649,7 @@ void CKLBUIList::setVisible(bool visible) {
 		} else {
 			m_modalStack.remove();
 		}
-		m_scrBar.setVisible(visible);
+		m_scrBar.setVisible(visible && m_showScrollbar);
 		CKLBUITask::setVisible(visible);
 	//}
 }
@@ -1575,7 +1664,7 @@ CKLBUIList::execute(u32 deltaT)
 		} else {
 			m_modalStack.remove();
 		}
-		m_scrBar.setVisible(visible);
+		m_scrBar.setVisible(visible && m_showScrollbar);
 
 		if(CHANGE_B) {
 			m_clipX = getX();
@@ -1660,6 +1749,9 @@ CKLBUIList::dieUI()
 
 	KLBDELETE(m_dragCallback);
 	KLBDELETEA(m_dynamicCallback);
+	KLBDELETEA(m_itemUpdateCallback);
+	KLBDELETEA(m_templatePath);
+	if (m_template) m_template->decrementRefCount();
 
 	KLBDELETEA(m_limitCallback);	// 2012.11.27  解放漏れがあったので修正
 	KLBDELETEA(m_pGroupName);		// 2012.11.27  解放漏れがあったので修正
@@ -1674,7 +1766,9 @@ bool
 CKLBUIList::load_itemform(CKLBUIList::LISTITEM * pItem, const char * json, u32 jsonLength, CKLBCompositeAsset * pOrgAsset, IDataSource * pSource)
 {
 	// 既に form がロードされている場合は何もしない
-	if(pItem->form && pItem->handle) return true;
+	if(pItem->form) return true;
+	if (!json && !pOrgAsset) pOrgAsset = m_template;
+	if (!json && !pOrgAsset) return false;
 
 	u32 handle = 0;
 
@@ -1698,10 +1792,8 @@ CKLBUIList::load_itemform(CKLBUIList::LISTITEM * pItem, const char * json, u32 j
 		CKLBAssetManager& pAssetManager = CKLBAssetManager::getInstance();
 		pAsset = (CKLBCompositeAsset *)CKLBUtility::readAsset((u8 *)json, jsonLength, &handle, pAssetManager.getPlugin('P'));
 	}
-	if(!pAsset) {
-		KLBDELETE(pItem);
-		return false;
-	}
+	if(!pAsset) return false;
+	if (pOrgAsset == m_template && m_template) handle = CKLBDataHandler::allocateHandle(pAsset);
 
 	// アイテムによって生成されたコントロールノードの記録を取る。
 	CKLBUISystem::setFormList(&pItem->ctrl);
@@ -1714,13 +1806,17 @@ CKLBUIList::load_itemform(CKLBUIList::LISTITEM * pItem, const char * json, u32 j
 
 	if(pSource) pAsset->setRecord(pSource, pSource->getRecord());
 	CKLBNode * pNode = pAsset->createSubTree(this,m_basePriority);
-	pNode->setVisible(false);	// 生成直後は invisible にしておく
 
 	// タスク記録終了
 	mgr.setRegistedTaskList(NULL);
 
 	// コントロールノード記録終了
 	CKLBUISystem::setFormList(NULL);
+	if (!pNode) {
+		if (handle) CKLBDataHandler::releaseHandle(handle);
+		return false;
+	}
+	pNode->setVisible(false);
 
 	// グループ名が指定されていたら、自動的にグループに所属させる。
 	if(m_pGroupName) {
@@ -1728,10 +1824,6 @@ CKLBUIList::load_itemform(CKLBUIList::LISTITEM * pItem, const char * json, u32 j
 		fGrp.addForm(&(pItem->ctrl), m_pGroupName);
 	}
 
-	if(!pNode && !pOrgAsset) {
-		CKLBDataHandler::releaseHandle(handle);
-		return false;
-	}
 	m_pCtrlNode->addNode(pNode);
 
 	// この段階で、composit の node tree と handle が出来上がっている
@@ -1744,7 +1836,10 @@ CKLBUIList::load_itemform(CKLBUIList::LISTITEM * pItem, const char * json, u32 j
 
 	// アイテムの再生が終わったので、コールバックが指定されていたら呼び出す。
 	
-	CKLBScriptEnv::getInstance().call_eventUIListDynamic(m_dynamicCallback,this, pItem->index, pItem->id);
+	LISTITEM* previous = m_dynamicItem;
+	m_dynamicItem = pItem;
+	CKLBScriptEnv::getInstance().call_eventUIListDynamic(m_dynamicCallback, this, pItem->index, (u32)pItem->id);
+	m_dynamicItem = previous;
 
 	return true;
 }
@@ -1793,7 +1888,7 @@ CKLBUIList::unload_itemform(CKLBUIList::LISTITEM * pItem, bool kill_child)
 }
 
 CKLBUIList::LISTITEM *
-CKLBUIList::create_item(const char * json, u32 size, int id, CKLBCompositeAsset * pOrgAsset, IDataSource * pSource)
+CKLBUIList::create_item(const char * json, u32 size, long long id, CKLBCompositeAsset * pOrgAsset, IDataSource * pSource)
 {
 	//u32 handle = 0;
 
@@ -1813,12 +1908,19 @@ CKLBUIList::create_item(const char * json, u32 size, int id, CKLBCompositeAsset 
 			pItem->jsonlen  = 0;
 			pItem->handle   = 0;
 			pItem->form     = NULL;
-			load_itemform(pItem, json, size, pOrgAsset, pSource);
+			if (!load_itemform(pItem, json, size, pOrgAsset, pSource)) {
+				KLBDELETE(pItem);
+				return NULL;
+			}
 		}
 		break;
 	case LIST_ITEM_DYNAMIC:
 		{
-			pItem->jsonp    = CKLBUtility::copyMem(json, size);
+			pItem->jsonp    = json ? CKLBUtility::copyMem(json, size) : NULL;
+			if (!pItem->jsonp && (json || !m_template)) {
+				KLBDELETE(pItem);
+				return NULL;
+			}
 			pItem->jsonlen  = size;
 			pItem->handle   = 0;
 			pItem->form     = NULL;
@@ -1845,7 +1947,7 @@ CKLBUIList::delete_item(LISTITEM * pItem, bool kill_child)
 }
 
 int
-CKLBUIList::get_item_index_by_id(int id)
+CKLBUIList::get_item_index_by_id(long long id)
 {
 	LISTITEM * pItem;
 	int idx = 0;
@@ -1857,7 +1959,7 @@ CKLBUIList::get_item_index_by_id(int id)
 }
 
 CKLBUIList::LISTITEM *
-CKLBUIList::getItemByID(int id)
+CKLBUIList::getItemByID(long long id)
 {
 	LISTITEM * pItem;
 	for(pItem = m_lstBegin; pItem; pItem = pItem->next) {
@@ -1877,11 +1979,27 @@ CKLBUIList::getItemByIndex(int index)
 	}
 	return NULL;
 }
-bool
-CKLBUIList::itemInsertUniversal(LISTITEM * posItem, int step, CLuaState& lua, int index, int id)
+bool CKLBUIList::setTemplate(const char* path)
 {
-	u32 size;
+	CKLBAssetManager& manager = CKLBAssetManager::getInstance();
+	CKLBAbstractAsset* asset = manager.loadAssetByFileName(path, manager.getPlugin('P'));
+	if (!asset || asset->getAssetType() != ASSET_COMPOSITE) return false;
+	asset->incrementRefCount();
+	if (m_template) m_template->decrementRefCount();
+	m_template = static_cast<CKLBCompositeAsset*>(asset);
+	setStrC(m_templatePath, path);
+	return true;
+}
+
+bool
+CKLBUIList::itemInsertUniversal(LISTITEM * posItem, int step, CLuaState& lua, int index, long long id)
+{
+	if (m_templatePath && lua.isString(index) && !strcmp(m_templatePath, lua.getString(index))) {
+		return itemInsert(posItem, step, NULL, 0, id, m_template);
+	}
+	u32 size = 0;
 	const char * json = toJSON(lua, index, size);	// 対応している型ならすべてJSON文字列になる。
+	if (!json) return false;
 	bool bResult = itemInsert(posItem, step, json, size, id);
 	KLBDELETEA(json);
 
@@ -1958,7 +2076,7 @@ CKLBUIList::toJSON(const char* param, u32& size)
 
 // JSONから生成したcompositをリストの項目として追加する
 bool
-CKLBUIList::itemInsert(LISTITEM * posItem, int step, const char * json, u32 size, int id, 
+CKLBUIList::itemInsert(LISTITEM * posItem, int step, const char * json, u32 size, long long id,
 						CKLBCompositeAsset * pAsset, IDataSource * pSource)
 {
 	// ノードを作る
@@ -2262,6 +2380,9 @@ CKLBUIList::itemRealloc()
 		} else {
 			m_scrBar.setSliderSize(m_clipSize);
 		}
+		if (m_itemUpdateCallback) {
+			CKLBLuaEnv::getInstance().callNoArgs(m_itemUpdateCallback);
+		}
 	}
 }
 
@@ -2301,9 +2422,9 @@ CKLBUIList::setStraightPosition()
 				// このアイテムが画面内に入っていれば、アイテムツリーを生成
 				// 入っていなければアイテムツリーを破棄
 				int pos = pItem->pos + m_scrollPos;
-				if((pos + pItem->step) > 0 && pos < m_clipSize) {
+				if ((long long)pos + pItem->step > -(long long)m_dynamicBefore && pos < (long long)m_clipSize + m_dynamicAfter) {
 					// アイテムがクリップ領域内にある
-					load_itemform(pItem, pItem->jsonp, pItem->jsonlen);
+					if (!load_itemform(pItem, pItem->jsonp, pItem->jsonlen)) continue;
 					x = (m_vertical)  ? 0 : pItem->pos;
 					y = (!m_vertical) ? 0 : pItem->pos;
 					pItem->form->setTranslate((float)x, (float)y);
@@ -2506,24 +2627,20 @@ CKLBUIList::resetClip(u32 orderBegin, u32 orderEnd, s16 clipX, s16 clipY, s16 cl
 	return true;
 }
 
+bool CKLBUIList::outsideDragRect(int x, int y)
+{
+	float fx, fy;
+	CKLBUtility::getNodePosition(getNode(), &fx, &fy);
+	x -= (int)fx;
+	y -= (int)fy;
+	return x < (int)(m_leftDrag * getScaleX()) || x >= (int)(m_rightDrag * getScaleX()) ||
+	       y < (int)(m_topDrag * getScaleY()) || y >= (int)(m_bottomDrag * getScaleY());
+}
+
 void
 CKLBUIList::touchpadEvent()
 {
 	CKLBTouchPadQueue& tpq = CKLBTouchPadQueue::getInstance();
-	float fx, fy;
-	CKLBUtility::getNodePosition(getNode(), &fx, &fy);
-	int x, y, rx, ry;
-	x = (int)fx;
-	y = (int)fy;
-	
-	float scaleX = getScaleX();
-	float scaleY = getScaleY();
-
-	int left   = (int)(m_leftDrag   * scaleX);
-	int right  = (int)(m_rightDrag  * scaleX);
-	int top    = (int)(m_topDrag    * scaleY);
-	int bottom = (int)(m_bottomDrag * scaleY);
-
 	const PAD_ITEM * item;
 	tpq.startItem();
 	while(NULL != (item = tpq.getItem())) {
@@ -2532,9 +2649,7 @@ CKLBUIList::touchpadEvent()
 		case PAD_ITEM::TAP:
 			{
 				// タップ位置がリストの範囲内に入っていれば自身に対する操作とみなす。
-				rx = item->x - x;
-				ry = item->y - y;
-				if((rx < left) || (rx >= right) || ry < top || ry >= bottom) {
+				if(outsideDragRect(item->x, item->y)) {
 					// クリップ外なのであずかり知らぬイベント。
 					break;
 				}
@@ -2556,12 +2671,13 @@ CKLBUIList::touchpadEvent()
 				int mv_x = item->x - m_dragX;
 				int mv_y = item->y - m_dragY;
 				tpq.useItem(item, this);
+				if (m_eventClip && outsideDragRect(item->x, item->y)) m_dragID = -1;
 				if(m_dragCallback) {
-					// DEBUG_PRINT("  EVENT: %p (drag)", this);
 					m_dragCallback->callback(item->type, m_dragX, m_dragY, mv_x, mv_y);
 				} else {
 					defaultScroll(this, item->type, m_dragX, m_dragY, mv_x, mv_y);
 				}
+				if (m_dragID == -1) m_scrBar.setCtrlStatus(false);
 			}
 			break;
 

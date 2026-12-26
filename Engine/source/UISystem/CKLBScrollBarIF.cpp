@@ -107,6 +107,7 @@ CKLBScrollBarIF::CKLBScrollBarIF(CKLBLuaTask * pOwner)
 , m_hide        (false)
 , m_timeHide    (0)
 , m_bShortHide  (true)
+, m_enableShowUpdate(false)
 , m_callback    (NULL)
 {
 }
@@ -494,10 +495,10 @@ CKLBScrollBarIF::execute(u32 deltaT)
 		}
 	}
 	// 無効にされていたら何もしない。
-    if(!m_enable) { return; }
+    if(!m_enable && !m_enableShowUpdate) { return; }
 		
 	// 表示されていて操作が許可されている場合は操作を受け付ける
-    if(m_bReady && m_visible && m_active) { procUserCtrl(); }
+    if(m_enable && m_bReady && m_visible && m_active) { procUserCtrl(); }
 
 	// 操作結果をスクロールマネージャに通し、最終的なバーの表示位置を取得する
 	if(m_pScrMgr) {

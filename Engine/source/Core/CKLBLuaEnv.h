@@ -67,6 +67,7 @@ public:
 
     inline const char * nowFile	() const { return m_nowFile; }
 
+	inline bool callNoArgs(const char* func) { return m_state->callback(func, ""); }
 	inline CLuaState&	getState() const { return *m_state; }
 
 	static void cmdLogging		(const char* msg);

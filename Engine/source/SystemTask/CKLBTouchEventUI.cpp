@@ -213,10 +213,11 @@ CKLBTouchEventUIMgr::processUI()
 							} else {
 								// DRAGのコールバックが指定されていたら基点と移動量を与えて呼び出す
 								if(pList->pCallbackIF) {
-									pList->pCallbackIF->callback(item->type, 
-																	m_tapPos[item->id].x,
-																	m_tapPos[item->id].y,
-																	mv_x, mv_y);
+									if (pList->pCallbackIF->callback(item->type, m_tapPos[item->id].x,
+											m_tapPos[item->id].y, mv_x, mv_y)) {
+										fGrp.setWorking(pList, false);
+										m_pTarget[item->id] = NULL;
+									}
 								} else if(pList->nativeCallback) {
 									pList->nativeCallback(pList->pID,
 															item->type,

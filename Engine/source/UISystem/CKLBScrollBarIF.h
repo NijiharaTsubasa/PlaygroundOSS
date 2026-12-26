@@ -139,6 +139,7 @@ public:
 	}
 
 	inline void setEnable       (bool enable)       { m_enable = enable; }
+	inline void setEnableShowUpdate(bool enable)    { m_enableShowUpdate = enable; }
 
 	inline void setVertical     (bool vertical) {
 		if (vertical != m_vertical) {
@@ -214,6 +215,7 @@ private:
 	bool				m_enable;
 	bool				m_overScroll;
 	bool				m_bShortHide;
+	bool				m_enableShowUpdate;
 
 	typedef enum {
 		S_WAIT,				//!< 待機中
