@@ -695,28 +695,12 @@ int GameEngineMain(int argc, _TCHAR* argv[])
 			area.right, area.bottom,
 			SWP_FRAMECHANGED);
 	} else {
-		// Window border hard coded
-		//area.right = scrW + 8;
-		//area.bottom = scrH + 27;
-		////area.right = GetSystemMetrics(SM_CXSCREEN);
-		////area.bottom = GetSystemMetrics(SM_CYSCREEN);
-		int addW = GetSystemMetrics(SM_CXSIZEFRAME) * 2;
-		int addH = GetSystemMetrics(SM_CYSIZEFRAME) * 2 + GetSystemMetrics(SM_CYCAPTION);
-		area.right = scrW + addW;
-		area.bottom = scrH + addH;
-
-
-		/*
-		AdjustWindowRect(
-			&area,
-			WS_SYSMENU|WS_THICKFRAME|WS_DISABLED,
-			false
-		);*/
-
-		SetWindowPos(hwnd, HWND_TOP,
-			area.left, area.top,
-			area.right, area.bottom,
-			SWP_NOMOVE);
+		// scrW/scrH describe the drawable client, not the captioned window.
+		RECT client;
+		if (!GetWindowRect(hwnd, &area) || !GetClientRect(hwnd, &client)) return -1;
+		const int frameW = (area.right - area.left) - client.right;
+		const int frameH = (area.bottom - area.top) - client.bottom;
+		if (!SetWindowPos(hwnd, HWND_TOP, 0, 0, scrW + frameW, scrH + frameH, SWP_NOMOVE)) return -1;
 	}
 
 	/* set as foreground window to give this app focus in case it doesn't have it */
@@ -759,7 +743,10 @@ int GameEngineMain(int argc, _TCHAR* argv[])
 	//CWin32AudioMgr::getInstance().init(hwnd);
 	CWin32BassAudio::init(hwnd);
 
-	// set screen size
+	// Use the actual drawable dimensions even if Windows constrained the size.
+	if (!GetClientRect(hwnd, &area) || area.right <= 0 || area.bottom <= 0) return -1;
+	scrW = area.right;
+	scrH = area.bottom;
 	pfif.client().setScreenInfo(false, scrW, scrH);
 	// boot path
 	if (strlen(g_fileName)) {
