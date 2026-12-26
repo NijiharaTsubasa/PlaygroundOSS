@@ -525,7 +525,13 @@ bool CiOSPlatform::registerFont(const char* logicalName, const char* physFile, b
 	void *
 CiOSPlatform::getFont(int size, const char * fontName, float* pAscent)
 {
-    FontObject* pFont = FontObject::createFont(fontName, size);
+	return getFont(size, fontName, pAscent, NULL);
+}
+
+	void *
+CiOSPlatform::getFont(int size, const char * fontName, float* pAscent, const SFontOptions* options)
+{
+    FontObject* pFont = FontObject::createFont(fontName, size, options ? options->scale : 1.0f);
     if (pFont) {
         if (pAscent) {
             *pAscent = pFont->getAscent();

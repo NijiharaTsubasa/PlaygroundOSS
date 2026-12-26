@@ -40,13 +40,23 @@ namespace FontSystem {
 	void reboot();
 };
 
-struct FontObject {
+// Port-side rasterizer behind the opaque getFont handle. Widget fonts are unrelated.
+struct FontRasterizer {
+	virtual void release() = 0;
+	virtual void getTextInfo(const char* text, STextInfo* info) = 0;
+	virtual void renderText(s32 x, s32 y, const char* text, u8* buffer, u32 color, u32 w, u32 h, s32 stride, bool packed) = 0;
+protected:
+	virtual ~FontRasterizer() {}
+};
+
+struct FontObject : public FontRasterizer {
 	friend class FntDebug;
 	friend struct CharDictionnary;
 	friend struct CharCache;
 public:
 	static bool	registerFont(const char* logicalName, const char* physicalFont, bool asDefault);
-	static FontObject* createFont(const char* fontName, u32 size);
+	static FontObject* createFont(const char* fontName, u32 size, float scale = 1.0f);
+	void release() { destroyFont(this); }
 	static void destroyFont(FontObject* pFont, bool force = false);
 	static void releaseFontSystem();
 	
@@ -69,6 +79,7 @@ private:
 	FontObject* m_next;
 	
 	FT_Face		m_face;
+	float		m_scale;	// Zero for ordinary, dictionary-backed faces.
 	u32			m_lenName;
 	u32 		m_size;
 	u32			m_refCount;
@@ -86,6 +97,7 @@ private:
 	static u32			g_fontInstalled;
 
 	static const char* getFileFromFontName(const char* fontName, char* tmpBuffer);
+	static FontObject* openFont(const char* fontName, u32 size, float scale);
 };
 
 #define CHAR_CACHE_SIZE	(512)

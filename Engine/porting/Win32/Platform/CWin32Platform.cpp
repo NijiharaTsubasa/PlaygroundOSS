@@ -38,6 +38,7 @@
 #pragma comment(lib, "ssleay32.lib")
 
 #include "FontRendering.h"
+#include "CWin32TextureFont.h"
 
 #include "CommonDefine.h"
 
@@ -471,20 +472,28 @@ bool CWin32Platform::registerFont(const char* logicalName, const char* physFile,
 void *
 CWin32Platform::getFont(int size, const char * fontName, float* pAscent)
 {
-	FontObject* pFont = FontObject::createFont(fontName, size);
-	if (pFont) {
-		// pFont->
-		if (pAscent) {
-			*pAscent = pFont->getAscent();
-		}
+	return getFont(size, fontName, pAscent, NULL);
+}
+
+void *
+CWin32Platform::getFont(int size, const char * fontName, float* pAscent, const SFontOptions* options)
+{
+	const float scale = options ? options->scale : 1.0f;
+	if (options && options->useNative) {
+		int em = int(size * scale + 0.5f);
+		CWin32TextureFont* native = KLBNEWC(CWin32TextureFont, (em > 0 ? em : 1, options->nativeOption));
+		if (native && pAscent) *pAscent = native->getAscent();
+		return static_cast<FontRasterizer*>(native);
 	}
-	return pFont;
+	FontObject* font = FontObject::createFont(fontName, size, scale);
+	if (font && pAscent) *pAscent = font->getAscent();
+	return static_cast<FontRasterizer*>(font);
 }
 
 void
 CWin32Platform::deleteFont(void * pFont)
 {
-	FontObject::destroyFont((FontObject*)pFont);
+	if (pFont) static_cast<FontRasterizer*>(pFont)->release();
 }
 
 void *
@@ -510,7 +519,7 @@ CWin32Platform::renderText(const char* utf8String, void * pFont, u32 color,
 						   u16 width, u16 height, u8 * pBuffer8888,
 						   s16 stride, s16 base_x, s16 base_y, bool use4444)
 {
-	FontObject* pObjFont = (FontObject*)pFont;
+	FontRasterizer* pObjFont = static_cast<FontRasterizer*>(pFont);
 	if (pObjFont) {
 		pObjFont->renderText(base_x, base_y, utf8String, pBuffer8888, color, width, height, stride, use4444);
 	}
@@ -521,7 +530,7 @@ CWin32Platform::renderText(const char* utf8String, void * pFont, u32 color,
 bool
 CWin32Platform::getTextInfo(const char* utf8String, void * pFont, STextInfo* pReturnInfo)
 {
-	FontObject* pF = (FontObject*)pFont;
+	FontRasterizer* pF = static_cast<FontRasterizer*>(pFont);
 	if (pF) {
 		pF->getTextInfo(utf8String, pReturnInfo);
 	} else {

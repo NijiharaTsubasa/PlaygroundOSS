@@ -13,6 +13,8 @@
    See the License for the specific language governing permissions and
    limitations under the License.
 */
+#include <string>
+#include <vector>
 #include "CKLBNodeVirtualDocument.h"
 
 #include "CKLBTexturePacker.h"
@@ -360,34 +362,6 @@ u32 getTestColor() {
 }
 #endif
 
-void RenderContext::drawText(s32 x , s32 y , char* string  , u32 color, void* font, bool docMode) {
-	IPlatformRequest& platform = CPFInterface::getInstance().platform();
-
-	x -= offsetX;
-	y -= offsetY;
-
-	//
-	// 1. Reset Tmp Buffer
-	//
-	if (!docMode) {
-		memset(pBuffer, 0, this->stride * format * this->targetHeight);
-	}
-
-	//
-	// 2. Render text
-	//
-	platform.renderText(	string,
-							font,
-							color,
-							this->targetWidth,
-							this->targetHeight,
-							(u8*)pBuffer,
-							this->stride * format,	// Byte stride
-							x,
-							y,
-							(format != 4));
-}
-
 void RenderContext::drawImage(s32 x , s32 y , SDrawCommand* pCommand  , u8 alpha) {
 	CKLBImageAsset* pImg = (CKLBImageAsset*)pCommand->ptr;
 
@@ -576,6 +550,248 @@ void dumpVirtualDocState(void* pDoc) {
 
 #endif
 
+// Document-local font ownership, text runs and raster operations.
+// Commands outlive their font slots. Keep the original request for fitted lines,
+// but leave all handle creation, measurement and rendering to the platform.
+struct VDocFont {
+	int refs;
+	u16 size;
+	std::string name;
+	bool hasName;
+	SFontOptions options;
+	void* handle;
+
+	VDocFont(u16 pixels, const char* face, bool native, int option, float scale = 1.0f)
+	: refs(1), size(pixels), name(face ? face : ""), hasName(face != NULL) {
+		options.scale = scale;
+		options.useNative = native;
+		options.nativeOption = option;
+		handle = CPFInterface::getInstance().platform().getFont(size, face, NULL, &options);
+	}
+	~VDocFont() {
+		if (handle) CPFInterface::getInstance().platform().deleteFont(handle);
+	}
+	void release() {
+		if (--refs == 0) { VDocFont* self = this; KLBDELETE(self); }
+	}
+};
+
+// Text mask filtering and shadow composition.
+// Separable box filter on an A8 mask. Radius is in 26.6 pixels; the
+// two fractional end samples share one rounding step. Outside is clear.
+static void blurTextMask(const u8* src, u8* dst, int count, int lines, int step, int pitch, int radius64)
+{
+	const int radius = radius64 >> 6;
+	const int fraction = radius64 & 63;
+	const int scale = 0x800000 / (64 + 2 * radius64);
+	for (int line = 0; line < lines; ++line) {
+		int sum = 0;
+		for (int i = 0; i <= radius && i < count; ++i) sum += src[i * step];
+		for (int i = 0; i < count; ++i) {
+			const int left = i - radius - 1;
+			const int right = i + radius + 1;
+			const int a = left >= 0 ? src[left * step] : 0;
+			const int b = right < count ? src[right * step] : 0;
+			dst[i * step] = (u8)(((sum + (((a + b) * fraction) >> 6)) * scale) >> 17);
+			if (i >= radius) sum -= src[(i - radius) * step];
+			sum += b;
+		}
+		if (line + 1 < lines) {
+			src += pitch;
+			dst += pitch;
+		}
+	}
+}
+
+static void applyTextFX(RenderContext& ctx, int x, int y, const char* text, void* font,
+						u32 color, u32 effectColor, int dx, int dy, int blur64, int passes)
+{
+	if (!font || !text || !*text || !ctx.pBuffer || (ctx.format != 4 && ctx.format != 2)) return;
+	STextInfo info = {};
+	IPlatformRequest& platform = CPFInterface::getInstance().platform();
+	if (!platform.getTextInfo(text, font, &info)) return;
+	const int textW = (int)info.width;
+	const int ascent = (int)info.ascent;
+	const int textH = ascent - (int)info.descent;
+	if (textW <= 0 || textH <= 0) return;
+
+	passes = passes > 1 ? 2 : 1;
+	int radius64 = blur64 / passes;
+	if ((u32)radius64 > 256) radius64 = 256;
+	const int pad = (radius64 + 63) >> 6;
+	// The input origin includes the space reserved for the shadow.
+	x += dx < pad ? pad - dx : 0;
+	y += (dy < pad ? pad - dy : 0) - ascent;
+	const int left = x < ctx.clipX0 ? ctx.clipX0 : x;
+	const int top = y < ctx.clipY0 ? ctx.clipY0 : y;
+	const int right = x + textW > ctx.clipX1 ? ctx.clipX1 : x + textW;
+	const int bottom = y + textH > ctx.clipY1 ? ctx.clipY1 : y + textH;
+	const int sx = x + dx - pad, sy = y + dy - pad;
+	const int sl = sx < ctx.clipX0 ? ctx.clipX0 : sx;
+	const int st = sy < ctx.clipY0 ? ctx.clipY0 : sy;
+	const int sr = sx + textW + pad > ctx.clipX1 ? ctx.clipX1 : sx + textW + pad;
+	const int sb = sy + textH + pad > ctx.clipY1 ? ctx.clipY1 : sy + textH + pad;
+	if ((left >= right || top >= bottom) && (sl >= sr || st >= sb)) return;
+
+	// Keep source samples outside the visible tile for shadows crossing a seam.
+	const int halo = pad * passes;
+	const int x0 = (left < sl - dx ? left : sl - dx) - halo;
+	const int y0 = (top < st - dy ? top : st - dy) - halo;
+	const int w = (right > sr - dx ? right : sr - dx) + halo - x0;
+	const int h = (bottom > sb - dy ? bottom : sb - dy) + halo - y0;
+	// renderText has a signed 16-bit byte stride and signed baseline coordinates.
+	if (w <= 0 || w > 8191 || h <= 0 || h > 65535 || x - x0 < -32768 || y + ascent - y0 > 32767) return;
+	const int pixels = w * h;
+	u32* buffer = KLBNEWA(u32, pixels);
+	if (!buffer) return;
+	u8* mask = (u8*)buffer;
+	memset(mask, 0, pixels * sizeof(u32));
+	if (!platform.renderText(text, font, 0xffffffff, w, h, mask, w * 4, x - x0, y + ascent - y0, false)) {
+		KLBDELETEA(buffer);
+		return;
+	}
+	// Compact RGBA in place, leaving room for two scratch planes.
+	for (int i = 0; i < pixels; ++i) mask[i] = mask[i * 4 + 3];
+	u8* shadow = mask;
+	if (radius64) {
+		u8* tmp = mask + pixels;
+		for (int pass = 0; pass < passes; ++pass) {
+			blurTextMask(shadow, tmp, w, h, 1, w, radius64);
+			shadow = tmp + pixels;
+			blurTextMask(tmp, shadow, h, w, w, 1, radius64);
+		}
+	}
+
+	const int xEnd = right > sr ? right : sr;
+	const int yEnd = bottom > sb ? bottom : sb;
+	for (int j = top < st ? top : st; j < yEnd; ++j) {
+		for (int i = left < sl ? left : sl; i < xEnd; ++i) {
+			const int t = i >= left && i < right && j >= top && j < bottom ? mask[(j - y0) * w + i - x0] : 0;
+			const int s = i >= sl && i < sr && j >= st && j < sb ? shadow[(j - dy - y0) * w + i - dx - x0] : 0;
+			if (!(t | s)) continue;
+			// Coverage supplies alpha. The dominant mask gets the remaining RGB
+			// weight, keeping antialiased edges in straight (not premultiplied) RGBA.
+			const int behind = ((256 - t) * s) >> 8;
+			const int alpha = t + behind;
+			const int wt = t > s ? 255 - behind : t;
+			const int ws = 255 - wt;
+			const int r = (((color >> 16) & 255) * wt + ((effectColor >> 16) & 255) * ws) >> 8;
+			const int g = (((color >> 8) & 255) * wt + ((effectColor >> 8) & 255) * ws) >> 8;
+			const int b = ((color & 255) * wt + (effectColor & 255) * ws) >> 8;
+			const int pos = j * ctx.stride + i;
+			if (ctx.format == 4) {
+				u8* dst = (u8*)&ctx.pBuffer[pos];
+				dst[0] = (u8)r;
+				dst[1] = (u8)g;
+				dst[2] = (u8)b;
+				dst[3] = (u8)alpha;
+			} else {
+				((u16*)ctx.pBuffer)[pos] = (u16)(((r >> 4) << 12) | ((g >> 4) << 8) | (b & 0xf0) | (alpha >> 4));
+			}
+		}
+	}
+	KLBDELETEA(buffer);
+}
+
+namespace {
+struct WeightRun { size_t start; int code; };
+struct ParsedLine {
+	std::string text;
+	std::vector<WeightRun> runs;
+	void change(int code) {
+		WeightRun run = {text.size(), code};
+		if (!runs.empty() && runs.back().start == run.start) runs.back() = run;
+		else runs.push_back(run);
+	}
+};
+
+// Offsets are UTF-8 byte positions. Unknown and incomplete escapes stay literal.
+struct ParsedText {
+	std::vector<ParsedLine> lines;
+	int extra;
+	explicit ParsedText(const char* p) : lines(1), extra(0) {
+		int code = 0;
+		while (p && *p) {
+			if (*p == '{' && p[1] == 'b' && p[2] && p[3] == '}') {
+				const char c = p[2];
+				int value = -1;
+				if (c >= '0' && c <= '9') value = (c - '0') * 255 / 9;
+				if (c >= 'X' && c <= 'Z') value = 0x8000 | (c - 'X' + 1);
+				if (c >= 'x' && c <= 'z') { value = 0x8000 | ((c - 'x' + 1) * 17); extra = 1; }
+				if (value >= 0) {
+					lines.back().change(code = value);
+					p += 4;
+					continue;
+				}
+			}
+			if (*p == '\r' || *p == '\n' || (*p == '\\' && p[1] == 'n')) {
+				p += (*p == '\\' || (*p == '\r' && p[1] == '\n')) ? 2 : 1;
+				lines.push_back(ParsedLine());
+				code &= 255;
+				if (code) lines.back().change(code);
+			} else {
+				if (*p == '\\' && p[1] == '\\') ++p;
+				lines.back().text += *p++;
+			}
+		}
+	}
+};
+
+// Filter only alpha, taking a fresh snapshot for each axis. Transparent RGB
+// belongs to the backing layer (not necessarily the foreground glyph color).
+void applyTextWeight(RenderContext& ctx, int x, int y, int right, int bottom, int code) {
+	x -= ctx.offsetX; y -= ctx.offsetY; right -= ctx.offsetX; bottom -= ctx.offsetY;
+	if (x < ctx.clipX0) x = ctx.clipX0;
+	if (y < ctx.clipY0) y = ctx.clipY0;
+	if (right > ctx.clipX1) right = ctx.clipX1;
+	if (bottom > ctx.clipY1) bottom = ctx.clipY1;
+	if (x >= right || y >= bottom) return;
+	const bool expand = (code & 0x8000) != 0;
+	const int radius = (code & 0x30) ? 2 : 1;
+	std::vector<u8> row;
+	for (int axis = 2; axis; --axis) {
+		if (expand ? !(code & axis) : axis != 1) continue;
+		const int length = axis == 2 ? bottom - y : right - x;
+		const int count = axis == 2 ? right - x : bottom - y;
+		const int step = axis == 2 ? ctx.stride : 1;
+		row.resize(length);
+		for (int j = 0; j < count; ++j) {
+			int start = y * ctx.stride + x + j * (axis == 2 ? 1 : ctx.stride);
+			for (int i = 0, k = start; i < length; ++i, k += step)
+				row[i] = ctx.format == 4 ? ((u8*)ctx.pBuffer)[4*k+3] : (((u16*)ctx.pBuffer)[k] & 15)*17;
+			for (int i = 0, k = start; i < length; ++i, k += step) {
+				int a = row[i];
+				if (expand) {
+					for (int n = i-radius; n <= i+radius; ++n)
+						if (n >= 0 && n < length && row[n] > a) a = row[n];
+				} else {
+					int sides = (i ? row[i-1] : 0) + (i+1 < length ? row[i+1] : 0);
+					a += (sides * code) >> 9;
+					if (a > 255) a = 255;
+				}
+				if (ctx.format == 4) ((u8*)ctx.pBuffer)[4*k+3] = (u8)a;
+				else { u16& v = ((u16*)ctx.pBuffer)[k]; v = (v & 0xfff0) | (a >> 4); }
+			}
+		}
+	}
+}
+
+struct VDocLine {
+	VDocFont* font;
+	std::string text;
+	int ascent, dx, dy, blur64, passes;
+	u32 shadow;
+	VDocLine(VDocFont* f, const std::string& str) : font(f), text(str) { ++font->refs; }
+	~VDocLine() { font->release(); }
+	void render(RenderContext& ctx, int x, int y, u32 color) {
+		x -= ctx.offsetX; y += ascent - ctx.offsetY;
+		if (dx || blur64) applyTextFX(ctx, x, y, text.c_str(), font->handle, color, shadow, dx, dy, blur64, passes);
+		else CPFInterface::getInstance().platform().renderText(text.c_str(), font->handle, color, ctx.targetWidth, ctx.targetHeight, (u8*)ctx.pBuffer,
+			ctx.stride * ctx.format, x, y, ctx.format != 4);
+	}
+};
+}
+
 CKLBNodeVirtualDocument::CKLBNodeVirtualDocument()
 :m_commandArray		(NULL)
 ,m_commandMaxCount	(0)
@@ -602,6 +818,11 @@ CKLBNodeVirtualDocument::CKLBNodeVirtualDocument()
 //,m_surfB			(NULL_IDX)
 ,m_bHasChanged		(false)
 {
+	m_fit = 0;
+	m_marqueeOffset = 0;
+	m_contentWidth = 0;
+	m_nativeFont = false;
+	m_fontOption = 3;
 	m_deleteRender = false; // Force own management of sprite on destruction.
 	for(int i = 0; i < 2; i++) {
 		m_drawarea[i].tile = NULL;
@@ -1074,28 +1295,17 @@ bool CKLBNodeVirtualDocument::createDocument	(u16 maxCommandCount, u8 format) {
 	}
 }
 
-void CKLBNodeVirtualDocument::freeDocument		() {
-	if (m_commandArray) {
-		for (u32 n = 0; n < m_CurrentCommand; n++) {
-			if (m_commandArray[n].command == DRAWTEXT) {
-				if (m_commandArray[n].ptr) {
-					KLBDELETEA((char *)(m_commandArray[n].ptr));
-				}
-			}
-		}
-		KLBDELETEA(m_commandArray);
-		m_commandArray = NULL;
-	}
-	m_CurrentCommand	= 0;
-	m_bDisplay			= true;
+void CKLBNodeVirtualDocument::freeDocument() {
+	emptyDocument();
+	KLBDELETEA(m_commandArray);
+	m_commandArray = NULL;
+	m_commandMaxCount = 0;
+	m_bDisplay = true;
 }
 
 void CKLBNodeVirtualDocument::freeFont() {
-	IPlatformRequest& platform = CPFInterface::getInstance().platform();
 	for (int n=0; n<5; n++) {
-		if (font[n]) {
-			platform.deleteFont(font[n]);
-		}
+		if (font[n]) font[n]->release();
 		font[n] = NULL;
 	}
 }
@@ -1109,20 +1319,14 @@ void CKLBNodeVirtualDocument::lockDocument() {
 }
 
 void CKLBNodeVirtualDocument::emptyDocument() {
-/*
-	2012.11.29  
-	m_CurrentCommand	= 0;
-*/
-	if (m_commandArray) {
-		for (u32 n = 0; n < m_CurrentCommand; n++) {
-			if (m_commandArray[n].command == DRAWTEXT) {
-				if (m_commandArray[n].ptr) {
-					KLBDELETEA((char *)(m_commandArray[n].ptr));
-				}
-			}
+	for (u32 i = 0; i < m_CurrentCommand; ++i) {
+		if (m_commandArray[i].command == DRAWTEXT) {
+			VDocLine* line = static_cast<VDocLine*>(m_commandArray[i].ptr);
+			KLBDELETE(line);
 		}
 	}
 	m_CurrentCommand = 0;
+	m_contentWidth = 0;
 }
 
 void CKLBNodeVirtualDocument::unlockDocument() {
@@ -1255,130 +1459,105 @@ void CKLBNodeVirtualDocument::drawTileImage(s16 x0, s16 y0, u16 width, u16 heigh
 	}
 }
 
-void CKLBNodeVirtualDocument::drawText		(s16 x0, s16 y0, const char* string, u32 color, u8 fontIndex,
-								u8 align_mode, s16 align_width	// addhook parameters.
-								) {
-	klb_assert(fontIndex < 5, "Maximum 5 fonts per document");
-	if (font[fontIndex]) {
-		char* start;
-		const char* origString = string;
-		if (string != NULL) {
-			u32 length = strlen(string) + 1;
-			char* newString = KLBNEWA(char, length);
-			if (newString) {
-				memcpy(newString, string, length);
-				string = newString;
-				start  = newString;
-
-				#define	CR	(0x0D)
-				#define LF	(0x0A)
-
-				bool first = true;
-
-				STextInfo textInfo;
-				CPFInterface::getInstance().platform().getTextInfo(string, font[fontIndex], &textInfo);
-
-				// 1 line size.
-				int heightF = textInfo.ascent - textInfo.descent;
-
-				int lineY	= 0;
-				bool hadCR	= false;
-
-				while (*start) {
-					//
-					//
-					//
-					if(*start == CR) {
-						*start++ = 0;
-						lineY += heightF;
-						hadCR = true;
-						continue;
-					} else if(*start == LF) {
-						*start++ = 0;
-						if(!hadCR) lineY += heightF;
-						hadCR = false;
-						continue;
-					} else if ((*start == '\\') && (start[1] == 'n')) {
-						*start++ = 0;
-						*start++ = 0;
-						lineY += heightF;
-						hadCR = false;
-						continue;
-					} else if(*start) {
-
-						char * term;
-						char code = 0;
-						for(term = start; *term; term++) {
-							if ((*term == CR) || (*term == LF) || ((*term=='\\') && (term[1]=='n'))) {
-								code	= *term;
-								*term	= 0;
-								break;
-							}
-
-							if ((term[0]=='\\') && (term[1]=='\\')) {
-								int strLen = strlen(term);		// Number of char
-								memcpy(term, term+1, strLen);	// convert \ + \ into a single \ for display
-								term++;							// skip \ char
-							}
-						}
-
-
-						if (m_CurrentCommand < m_commandMaxCount) {
-							SDrawCommand* drw = &m_commandArray[m_CurrentCommand++];
-							CPFInterface::getInstance().platform().getTextInfo(start, font[fontIndex], &textInfo);
-
-                            //行末コードを書き戻
-							// Because the processing of the CR/LF is needed once we process this block.
-							*term = code;
-
-							switch(align_mode) {
-							default:	drw->x0 = x0;	break;
-							case 1:		drw->x0 = x0 + (align_width - (int)textInfo.width) / 2;	break;
-							case 2:		drw->x0 = x0 + (align_width - (int)textInfo.width);		break;
-							}
-							drw->y0			= y0 - (int)textInfo.ascent  + lineY;
-							drw->x1			= x0 + (int)textInfo.width;
-							drw->y1			= y0 - (int)textInfo.descent + lineY;
-							drw->ptr		= first ? (void*)string : NULL;
-							drw->txt		= start;
-
-							drw->color		= color;
-							drw->command	= DRAWTEXT;
-							drw->fntIdx		= fontIndex;
-							hadCR = false;
-							first = false;
-						} else {
-							DEBUG_PRINT("With text : '%s', Reached max command in virtual document (done by multiline text, if using Label, please use only one line.", origString);
-							break;
-						}
-
-						// Jump at the end of display char.
-						start = term;
-					}
-				}
-
-				// No draw instruction was generated.
-				if (first) {
-					KLBDELETEA(string);
-				}
-			}
-		}
-	} else {
-		DEBUG_PRINT("Font undefined");
+// Text measurement and draw command generation.
+u16 CKLBNodeVirtualDocument::measureLabel(const char* text, void* face, STextInfo& info, int& extraHeight) {
+	ParsedText parsed(text);
+	extraHeight = parsed.extra;
+	IPlatformRequest& platform = CPFInterface::getInstance().platform();
+	platform.getTextInfo(" ", face, &info);
+	info.width = 0;
+	size_t commands = 1;
+	for (size_t i = 0; i < parsed.lines.size(); ++i) {
+		STextInfo metrics = {};
+		platform.getTextInfo(parsed.lines[i].text.c_str(), face, &metrics);
+		if (metrics.width > info.width) info.width = metrics.width;
+		commands += 1 + parsed.lines[i].runs.size();
 	}
+	info.height += (parsed.lines.size()-1) * (info.ascent - info.descent);
+	return (u16)(commands > 65535 ? 65535 : commands);
 }
 
-void CKLBNodeVirtualDocument::setFont(u8 index, const char* fontName, u16 fontSize) {
-	klb_assert(index < 5, "Maximum 5 fonts per document");
-	IPlatformRequest& platform = CPFInterface::getInstance().platform();
-	if(font[index]) {
-		platform.deleteFont(font[index]);
-		font[index] = NULL;
-	}
-	font[index] = platform.getFont(fontSize, fontName,&fontInfo[index].ascent);
+void CKLBNodeVirtualDocument::useNativeFont(bool enabled, int option) {
+	if (m_nativeFont != enabled || m_fontOption != option) freeFont();
+	m_nativeFont = enabled;
+	m_fontOption = option;
+}
+
+void CKLBNodeVirtualDocument::setFont(u8 index, const char* name, u16 pixels) {
+	if (index >= 5) return;
+	if (font[index]) font[index]->release();
+	font[index] = KLBNEWC(VDocFont, (pixels, name, m_nativeFont, m_fontOption));
 	m_bHasChanged = true;
 }
 
+void CKLBNodeVirtualDocument::drawText(s16 x, s16 y, const char* text, u32 color, u8 index,
+	u8 align, s16 width, int spacing, u32 shadow, s8 dx, s8 dy, float blur) {
+	if (!text || !*text || index >= 5 || !font[index] || !font[index]->handle) return;
+	ParsedText parsed(text);
+	IPlatformRequest& platform = CPFInterface::getInstance().platform();
+	VDocFont* face = font[index];
+	STextInfo info = {};
+	platform.getTextInfo(" ", face->handle, &info);
+	const int original = int(info.ascent - info.descent);
+	if (m_fit && width > 0) {
+		float longest = 0;
+		for (size_t i = 0; i < parsed.lines.size(); ++i) {
+			platform.getTextInfo(parsed.lines[i].text.c_str(), face->handle, &info);
+			if (info.width > longest) longest = info.width;
+		}
+		if (longest > width) {
+			VDocFont* fitted = KLBNEWC(VDocFont, (face->size, face->hasName ? face->name.c_str() : NULL,
+				face->options.useNative, face->options.nativeOption, width / longest));
+			if (fitted && fitted->handle) face = fitted;
+			else KLBDELETE(fitted);
+		}
+	}
+	platform.getTextInfo(" ", face->handle, &info);
+	const int scaled = int(info.ascent - info.descent);
+	const int blur64 = blur > 8 ? 512 : (blur > 0 ? int(blur * 64) : 0);
+	const int pad = (blur64 + 63) >> 6;
+	const int extraY = (dy + pad > 0 ? dy + pad : 0) + (dy < pad ? pad - dy : 0);
+	const int extraX = (dx + pad > 0 ? dx + pad : 0) + (dx < pad ? pad - dx : 0);
+	const int advance = (m_fit > 1 ? scaled : original) + spacing + extraY;
+	int top = y - ((original - scaled) >> 1) - (int)info.ascent;
+	for (size_t i = 0; i < parsed.lines.size() && m_CurrentCommand < m_commandMaxCount; ++i, top += advance) {
+		ParsedLine& src = parsed.lines[i];
+		if (src.text.empty()) continue;
+		platform.getTextInfo(src.text.c_str(), face->handle, &info);
+		m_contentWidth = info.width;
+		const int margin = width - int(info.width);
+		int left = x + (align == 1 ? margin/2 : align == 2 ? margin : 0);
+		VDocLine* line = KLBNEWC(VDocLine, (face, src.text));
+		if (!line) break;
+		line->ascent = (int)info.ascent;
+		line->dx = dx; line->dy = dy; line->shadow = shadow;
+		line->blur64 = blur64; line->passes = blur > 2.5f ? 2 : 1;
+		SDrawCommand& cmd = m_commandArray[m_CurrentCommand++];
+		cmd.command = DRAWTEXT; cmd.ptr = line; cmd.color = color;
+		cmd.x0 = left; cmd.x1 = left + int(info.width) + extraX;
+		cmd.y0 = top; cmd.y1 = top + scaled + extraY;
+		int cursor = left;
+		size_t last = 0;
+		for (size_t j = 0; j < src.runs.size() && m_CurrentCommand < m_commandMaxCount; ++j) {
+			const WeightRun& run = src.runs[j];
+			const size_t end = j+1 < src.runs.size() ? src.runs[j+1].start : src.text.size();
+			if (last < run.start) {
+				platform.getTextInfo(src.text.substr(last, run.start-last).c_str(), face->handle, &info);
+				cursor += int(info.width);
+			}
+			platform.getTextInfo(src.text.substr(run.start, end-run.start).c_str(), face->handle, &info);
+			const int start = cursor;
+			cursor += int(info.width); last = end;
+			if (!run.code || cursor <= start) continue;
+			SDrawCommand& weight = m_commandArray[m_CurrentCommand++];
+			weight.command = TEXTWEIGHT; weight.color = run.code;
+			weight.x0 = start; weight.x1 = cursor;
+			weight.y0 = parsed.lines.size() == 1 ? 0 : top - 1;
+			weight.y1 = parsed.lines.size() == 1 ? m_documentHeight : cmd.y1 + 1;
+		}
+	}
+	if (face != font[index]) face->release();
+}
 void CKLBNodeVirtualDocument::setTargetSurface(u8 index, s32 offsetX, s32 offsetY) {
 	m_currBuff		= index;
 	m_tileXStart	= offsetX;
@@ -1473,10 +1652,14 @@ void CKLBNodeVirtualDocument::renderDocument() {
 	// Render at absolute coordinate.
 	for (u32 n = 0; n < m_CurrentCommand; n++) {
 		SDrawCommand* pDCom = &m_commandArray[n];
-		s16 x0, x1, y0, y1;
+		s32 x0, x1, y0, y1;
 		if(pDCom->x0 <= pDCom->x1) { x0 = pDCom->x0; x1 = pDCom->x1; } else { x0 = pDCom->x1; x1 = pDCom->x0; }
 		if(pDCom->y0 <= pDCom->y1) { y0 = pDCom->y0; y1 = pDCom->y1; } else { y0 = pDCom->y1; y1 = pDCom->y0; }
 	
+		if (pDCom->command == DRAWTEXT || pDCom->command == TEXTWEIGHT) {
+			x0 -= m_marqueeOffset;
+			x1 -= m_marqueeOffset;
+		}
 		// x0 <= x1, y0 < y1
 		if (
 			 (x1 <=  m_tileXStart) || (x0 >= m_tileXEnd  )
@@ -1497,10 +1680,11 @@ void CKLBNodeVirtualDocument::renderDocument() {
 		case FILLRECTFORCE
 					:	pCtx->fillRect	(pDCom->x0,pDCom->y0, pDCom->x1, pDCom->y1, pDCom->color, true); break;
 		case DRAWIMAGE: pCtx->drawImage	(pDCom->x0,pDCom->y0, pDCom, pDCom->color);	break;
-		case DRAWTEXT:	{
-				s32 ascent = (s32)this->fontInfo[pDCom->fntIdx].ascent;
-				pCtx->drawText	(pDCom->x0,pDCom->y0 + ascent, (char*)pDCom->txt   , pDCom->color, font[pDCom->fntIdx], m_bScroll);
-			}
+		case DRAWTEXT:
+			static_cast<VDocLine*>(pDCom->ptr)->render(*pCtx, x0, y0, pDCom->color);
+			break;
+		case TEXTWEIGHT:
+			applyTextWeight(*pCtx, x0, y0, x1, y1, pDCom->color);
 			break;
 		case DRAWIMAGETILED:
 			{

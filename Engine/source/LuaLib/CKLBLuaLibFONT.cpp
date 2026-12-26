@@ -17,6 +17,7 @@
 #include "CPFInterface.h"
 #include "CLuaState.h"
 #include "CKLBLabelNode.h"
+#include "CKLBNodeVirtualDocument.h"
 ;
 static ILuaFuncLib::DEFCONST luaConst[] = {
 //	{ "DBG_M_SWITCH",	DBG_MENU::M_SWITCH },
@@ -183,17 +184,24 @@ CKLBLuaLibFONT::luaGetTextInfo(lua_State * L)
 {
 	CLuaState lua(L);
 	int argc = lua.numArgs();
-	if(argc != 2) {
+	if(argc < 2) {
 		lua.retNil();
 		return 1;
 	}
-	IPlatformRequest& pForm = CPFInterface::getInstance().platform();
-
-	FONTOBJ * fontobj = (FONTOBJ *)lua.getPointer(1);
-	void * font = fontobj->font;
-	const char * string = lua.getString(2);
-	STextInfo info;
-	pForm.getTextInfo(string, font, &info);
+	FONTOBJ* fontobj = lua.isNil(1) ? NULL : (FONTOBJ*)lua.getPointer(1);
+	STextInfo info = {};
+	if (!fontobj) {
+		info.width = info.height = info.bottom = 1;
+	} else {
+		const char* text = lua.getString(2);
+		if (text && strstr(text, "{b")) {
+			int extraHeight;
+			CKLBNodeVirtualDocument::measureLabel(text, fontobj->font, info, extraHeight);
+			info.height += extraHeight;
+		} else {
+			CPFInterface::getInstance().platform().getTextInfo(text ? text : "", fontobj->font, &info);
+		}
+	}
 
 	lua.tableNew();
 

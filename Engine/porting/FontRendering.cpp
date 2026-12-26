@@ -586,7 +586,7 @@ CharDictionnary::CharDictionnary()
 */
 #define FIXED_DPI	(60)
 
-/*static*/ FontObject* FontObject::createFont(const char* fontName, u32 size) {
+/*static*/ FontObject* FontObject::createFont(const char* fontName, u32 size, float scale) {
 	// 0. Init library if not done yet.
 	s32 error;
 	if (!s_init) {
@@ -596,15 +596,19 @@ CharDictionnary::CharDictionnary()
 		}
 	}
 
+	// A transformed face has fractional advances and must not share the pixel cache.
+	if (scale != 1.0f) {
+		if (!(scale >= 1.0f / 16384.0f && scale < 32768.0f)) return NULL;
+		return openFont(fontName, size, scale);
+	}
 	// 1. Search matching font
 	FontObject* pFont = s_list;
 	
-	u32 lenN = 0;
 	if (fontName) {
-		lenN = strlen(fontName);
+		const u32 lenN = strlen(fontName);
 	
 		while (pFont) {
-			if (pFont->m_lenName == lenN) {
+			if (!pFont->m_scale && pFont->m_name && pFont->m_lenName == lenN) {
 				if (pFont->m_size == size) {
 					if (strcmp(pFont->m_name, fontName) == 0) {
 						pFont->m_refCount++;
@@ -616,12 +620,17 @@ CharDictionnary::CharDictionnary()
 		}
 	}
 	
+	return openFont(fontName, size, 0.0f);
+}
+
+/*static*/ FontObject* FontObject::openFont(const char* fontName, u32 size, float scale) {
 	FT_Face face;
+	FontObject* pFont;
 	
 	// Internal Font
 	char buff[512];
 
-	error = FT_New_Face( s_library, FontObject::getFileFromFontName(fontName, buff), 0, &face );/* create face object */
+	FT_Error error = FT_New_Face( s_library, FontObject::getFileFromFontName(fontName, buff), 0, &face );/* create face object */
 	if ( !error ) {
 		error = FT_Set_Char_Size( 	face, 		/* handle to face object			*/ 
 									0,			/* char_width same as char_height	*/
@@ -651,9 +660,17 @@ CharDictionnary::CharDictionnary()
 				pFont->m_refCount	= 1;
 				pFont->m_size		= size;
 				pFont->m_face		= face;
-				pFont->m_lenName	= lenN;
+				pFont->m_lenName	= fontName ? strlen(fontName) : 0;
 				pFont->m_name		= fontName ? CKLBUtility::copyString(fontName) : NULL;
 				pFont->m_hasKerning = FT_HAS_KERNING( face );
+				pFont->m_scale = scale;
+				if (scale) {
+					const FT_Fixed diagonal = (FT_Fixed)(scale * 16384.0f) << 2;
+					FT_Matrix matrix = { diagonal, 0, 0, diagonal };
+					FT_Set_Transform(face, &matrix, NULL);
+					pFont->m_dicoStart = 0xFFFF;
+					return pFont;
+				}
 				pFont->m_dicoStart	= CharDictionnary::createDicoEntry();
 				if (pFont->m_dicoStart != 0xFFFF) {
 					return pFont;
@@ -667,7 +684,7 @@ CharDictionnary::CharDictionnary()
 		if (fontName) {
 			// Try to create default font.
 			if (strcmp(fontName, "")!=0) {
-				return createFont("", size);
+				return openFont("", size, scale);
 			}
 		}
 	}
@@ -692,7 +709,7 @@ CharDictionnary::CharDictionnary()
 			// 2. Destroy face
 			FT_Done_Face ( pFont->m_face );
 
-			CharDictionnary::destroyTree(pFont->m_dicoStart, 0);
+			if (pFont->m_dicoStart != 0xFFFF) CharDictionnary::destroyTree(pFont->m_dicoStart, 0);
 
 			// 3. Destroy object
 			delete pFont;
@@ -718,6 +735,7 @@ FontObject::~FontObject()
 
 float FontObject::getAscent() {
 	FT_Size_Metrics* met = &this->m_face->size->metrics;
+	if (m_scale) return (float)(((s32)(met->ascender * m_scale) + 31) >> 6);
 	return (float)(met->ascender >> 6);
 }
 
@@ -726,7 +744,7 @@ FT_GlyphSlot FontObject::renderChar(u32 unicode) {
 	u32 glyph_index = FT_Get_Char_Index( m_face, unicode );
 	FT_Error error = FT_Load_Glyph(	m_face,				/* handle to face object */
 							glyph_index,		/* glyph index */
-							FT_LOAD_RENDER );	/* does render with FT_RENDER_MODE_NORMAL as we do not perform any transform */
+							FT_LOAD_RENDER );
 	if (!error) {
 		return glyphslt;
 	} else {
@@ -872,7 +890,38 @@ void FontObject::renderText	(s32 x, s32 y, const char* text, u8* Buffer8888, u32
 	u32 arrayUnicode[1500];
 	u32 charCount = 1500;
 
-	if (wind_utf8ucs4(text, arrayUnicode, &charCount) == 0)
+	if (wind_utf8ucs4(text, arrayUnicode, &charCount) != 0) return;
+	if (m_scale) {
+		// The shared cache stores advances as whole pixels. Keep the transformed
+		// pen in 26.6 until placement and consume each private slot directly.
+		FT_Pos pen = 0;
+		for (u32 n = 0; n < charCount; ++n) {
+			FT_GlyphSlot glyph = renderChar(arrayUnicode[n]);
+			if (!glyph) continue;
+			const FT_Bitmap& bitmap = glyph->bitmap;
+			const int left = x + (int)(pen >> 6) + glyph->bitmap_left;
+			const int top = y - glyph->bitmap_top;
+			pen += glyph->advance.x;
+			if (!bitmap.buffer || bitmap.pixel_mode != FT_PIXEL_MODE_GRAY) continue;
+			const int first = left < 0 ? -left : 0;
+			const int last = left + (int)bitmap.width > (int)buffWidth ? (int)buffWidth - left : (int)bitmap.width;
+			if (first >= last) continue;
+			for (int j = top < 0 ? -top : 0; j < (int)bitmap.rows && top + j < (int)buffHeight; ++j) {
+				const u8* src = bitmap.buffer + j * bitmap.pitch;
+				u8* row = Buffer8888 + (top + j) * strideByte;
+				for (int i = first; i < last; ++i) {
+					if (!src[i]) continue;
+					if (use4444) {
+						((u16*)row)[left + i] = (u16)(rgb16 | (src[i] >> 4));
+					} else {
+						pCol[3] = src[i];
+						((u32*)row)[left + i] = rgb32;
+					}
+				}
+			}
+		}
+		return;
+	}
 	for (u32 n=0; n < charCount; n++) {
 		u32 charcode = arrayUnicode[n];
 		// DEBUG_PRINT("RENDERING; letter: %x(%c)", charcode, (char)charcode);
@@ -1122,6 +1171,23 @@ void FontObject::getTextInfo(const char* text, STextInfo* result) {
 	u32 arrayUnicode[1500];
 	u32 charCount = 1500;
 	if (wind_utf8ucs4(text, arrayUnicode, &charCount) == 0) {
+		if (m_scale) {
+			FT_Pos pen = 0;
+			for (u32 n = 0; n < charCount; ++n) {
+				FT_GlyphSlot glyph = renderChar(arrayUnicode[n]);
+				if (glyph) pen += glyph->advance.x;
+			}
+			const FT_Size_Metrics& met = m_face->size->metrics;
+			const s32 asc26 = (s32)(met.ascender * m_scale);
+			const s32 desc26 = (s32)(met.descender * m_scale);
+			result->width = (float)(pen >> 6);
+			result->ascent = (float)((asc26 + 31) >> 6);
+			result->descent = (float)((desc26 + 31) >> 6);
+			result->height = (float)((asc26 - desc26 + 63) >> 6);
+			result->top = result->ascent + (result->height - (result->ascent - result->descent)) / 3.0f;
+			result->bottom = result->top - result->height;
+			return;
+		}
 		for (u32 n=0; n < charCount; n++) {
 			u32 charcode = arrayUnicode[n];
 

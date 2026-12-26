@@ -97,6 +97,7 @@ public:
     //! フォントオブジェクト取得
 	bool registerFont(const char* logicalName, const char* physFile, bool default_);
 	void * getFont(int size, const char * fontName = 0, float* pAscent = NULL);
+	void * getFont(int size, const char * fontName, float* pAscent, const SFontOptions* options);
 	void * getFontSystem(int size, const char * fontName = 0);
 
     //! フォントオブジェクト破棄

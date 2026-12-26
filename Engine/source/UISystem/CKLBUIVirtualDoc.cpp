@@ -27,12 +27,22 @@ enum {
 	UI_VDOC_DRAW,
 
 	UI_VDOC_ALIGN,
+	UI_VDOC_MARQUEESETUP = 6,
+	UI_VDOC_MARQUEEACTIVATE = 7,
+	UI_VDOC_FIT,
+	UI_VDOC_USENATIVE_FONT,
+
+	MARQUEE_ONCE = 1,
+	MARQUEE_LOOP,
+	MARQUEE_PINGPONG_ONCE,
+	MARQUEE_PINGPONG,
 
 	VD_DRAW_LINE = 0x10,
 	VD_DRAW_TEXT,
 	VD_FILL_RECT,
 	VD_DRAW_IMAG,
-  VD_DRAW_TEXT_SPACING,
+	VD_DRAW_TEXTFX,
+	VD_DRAW_TEXT_SPACING,
 
 	VD_ALIGN_LEFT = 0,
 	VD_ALIGN_CENTER,
@@ -45,7 +55,18 @@ static IFactory::DEFCMD cmd[] = {
 	{ "UI_VDOC_DRAW",		UI_VDOC_DRAW    },
 	{ "UI_VDOC_VIEWPOS",	UI_VDOC_VIEWPOS },
 	{ "UI_VDOC_ALIGN",		UI_VDOC_ALIGN   },
+	{ "UI_VDOC_MARQUEESETUP",    UI_VDOC_MARQUEESETUP },
+	{ "UI_VDOC_MARQUEEACTIVATE", UI_VDOC_MARQUEEACTIVATE },
+	{ "MARQUEE_ONCE",          MARQUEE_ONCE },
+	{ "MARQUEE_LOOP",          MARQUEE_LOOP },
+	{ "MARQUEE_PINGPONG_ONCE", MARQUEE_PINGPONG_ONCE },
+	{ "MARQUEE_PINGPONG",      MARQUEE_PINGPONG },
 
+	{ "UI_VDOC_FIT", UI_VDOC_FIT },
+	{ "UI_VDOC_USENATIVE_FONT", UI_VDOC_USENATIVE_FONT },
+	{ "VD_FIT_NONE", 0 },
+	{ "VD_FIT_FULLHEIGHT", 1 },
+	{ "VD_DRAW_TEXTFX", VD_DRAW_TEXTFX },
 	{ "VD_DRAW_LINE",		VD_DRAW_LINE    },
 	{ "VD_DRAW_TEXT",		VD_DRAW_TEXT    },
 	{ "VD_FILL_RECT",		VD_FILL_RECT    },
@@ -101,6 +122,7 @@ enum {
 
 CKLBUIVirtualDoc::CKLBUIVirtualDoc()
 : CKLBUITask    ()
+, m_marquee     ()
 , m_imgBegin    (NULL)
 , m_imgEnd      (NULL)
 , m_align       (VD_ALIGN_LEFT)
@@ -164,8 +186,8 @@ CKLBUIVirtualDoc::init(CKLBUITask * pParent, CKLBNode * pNode,
 
 	// 初期化処理終了後の登録。失敗時の処理も適切に行う。
 	bResult = registUI(pParent, bResult);
-	if(pNode) {
-		pParent->getNode()->removeNode(getNode());
+	if(bResult && pNode) {
+		getNode()->getParent()->removeNode(getNode());
 		pNode->addNode(getNode());
 	}
 
@@ -253,6 +275,7 @@ CKLBUIVirtualDoc::checkDocumentSize()
 {
 	if (CHANGE_A) {
 		m_pDocNode->createDocument(m_commandMax,m_format);
+		destroyImages();
 		RESET_A;
 	}
 }
@@ -261,7 +284,6 @@ void
 CKLBUIVirtualDoc::execute(u32 deltaT)
 {
 	bool change = false;
-	deltaT = deltaT; // avoid warning.
 
 	if(CHANGE_A) {
 		change = true;
@@ -284,6 +306,8 @@ CKLBUIVirtualDoc::execute(u32 deltaT)
 		RESET_C;
 		forceRefresh();
 	}
+
+	if (getStatusFlag(MARQUEE_ACTIVE)) updateMarquee(deltaT);
 
 	if(CHANGE_D) {
 		change = true;
@@ -319,6 +343,73 @@ CKLBUIVirtualDoc::execute(u32 deltaT)
 	}
 }
 
+void CKLBUIVirtualDoc::updateMarquee(u32 deltaT)
+{
+	Marquee& m = m_marquee;
+	// Keep fractional pixels across frames. The original advances one phase
+	// per tick, including the frame on which a wait expires.
+	switch (m.phase) {
+	case WAIT_START:
+		m.offset = 0;
+		m.elapsed += deltaT;
+		if (m.startDelay <= 0 || m.elapsed >= (u32)m.startDelay)
+			m.phase = m.speed == 0 ? FINISHED : FORWARD;
+		break;
+	case FORWARD:
+		if (m.offset < m.width + m.gap) {
+			m.elapsed = 0;
+			m.offset += deltaT * m.speed;
+		} else {
+			m.elapsed += deltaT;
+			if (m.mode == MARQUEE_ONCE) {
+				m.offset = 0;
+				m.phase = FINISHED;
+			} else if (m.endDelay <= 0 || m.elapsed >= (u32)m.endDelay) {
+				m.elapsed = 0;
+				if (m.mode == MARQUEE_LOOP) {
+					// Without a pause at the origin the next line enters from the right.
+					m.offset = m.restart ? 0.0f : -(float)m.width;
+					if (m.restart && m.startDelay > 0) m.phase = WAIT_START;
+				} else {
+					m.phase = BACKWARD;
+				}
+			}
+		}
+		break;
+	case BACKWARD:
+		m.elapsed = 0;
+		if (m.offset > 0) {
+			m.offset -= deltaT * m.speed;
+		} else {
+			m.offset = 0;
+			m.phase = m.mode == MARQUEE_PINGPONG_ONCE ? FINISHED : (m.startDelay > 0 ? WAIT_START : FORWARD);
+		}
+		break;
+	case FINISHED:
+		resetStatusFlag(MARQUEE_ACTIVE);
+		break;
+	}
+	m_pDocNode->setMarqueeOffset((s32)m.offset);
+	setViewPortPos(0, 0);
+}
+
+void CKLBUIVirtualDoc::startDocument()
+{
+	checkDocumentSize();
+	m_pDocNode->emptyDocument();
+	destroyImages();
+	m_pDocNode->setDocumentSize(m_width, m_height, m_vertical);
+	m_pDocNode->lockDocument();
+}
+
+void CKLBUIVirtualDoc::endDocument()
+{
+	m_pDocNode->unlockDocument();
+	m_pDocNode->setViewPortPos(m_viewPosX, m_viewPosY);
+	forceRefresh();
+	REFRESH_D;
+}
+
 void 
 CKLBUIVirtualDoc::forceRefresh() 
 {
@@ -340,7 +431,50 @@ CKLBUIVirtualDoc::commandUI(CLuaState& lua, int argc, int cmd)
 	{
 	default:
 		klb_assertAlways("[UI_VirtualDoc] unknown command 0x%04x.\n", cmd);
+		lua.retBoolean(false);
+		return 1;
 
+	case UI_VDOC_MARQUEESETUP:
+		if (argc != 6) {
+			lua.retBoolean(false);
+			return 1;
+		}
+		m_marquee.startDelay = (s16)lua.getInt(3);
+		m_marquee.endDelay = (s16)lua.getInt(4);
+		m_marquee.speed = lua.getInt(5) / 1000.0f;
+		m_marquee.mode = (u8)lua.getInt(6);
+		m_marquee.elapsed = 0;
+		return 0;
+
+	case UI_VDOC_MARQUEEACTIVATE:
+		if (argc != 6) {
+			lua.retBoolean(false);
+			return 1;
+		} else {
+			const bool enable = lua.getBool(3);
+			m_marquee.gap = (s16)lua.getInt(4);
+			m_marquee.restart = lua.getBool(5);
+			int width = lua.isNil(6) ? -1 : lua.getInt(6);
+			m_marquee.width = (s16)(width == -1 ? m_pDocNode->getContentWidth() : width);
+			m_marquee.phase = WAIT_START;
+			m_marquee.offset = 0;
+			m_marquee.elapsed = 0;
+			if (enable) setStatusFlag(MARQUEE_ACTIVE);
+			else resetStatusFlag(MARQUEE_ACTIVE);
+			m_pDocNode->setMarqueeOffset(0);
+			setViewPortPos(0, 0);
+			lua.retBoolean(true);
+			return 1;
+		}
+
+	case UI_VDOC_FIT:
+		if (argc < 3) { lua.retBoolean(false); return 1; }
+		m_pDocNode->setFit((u8)lua.getInt(3));
+		return 0;
+	case UI_VDOC_USENATIVE_FONT:
+		if (argc < 3 || argc > 4) { lua.retBoolean(false); return 1; }
+		m_pDocNode->useNativeFont(lua.getBool(3), argc == 4 && !lua.isNil(4) ? lua.getInt(4) : m_pDocNode->getFontOption());
+		return 0;
 	case UI_VDOC_CLEAR:
 		{
 			if(argc != 4) {
@@ -408,10 +542,7 @@ CKLBUIVirtualDoc::commandUI(CLuaState& lua, int argc, int cmd)
 				break;
 			}
 
-			checkDocumentSize();
-			m_pDocNode->emptyDocument();
-			m_pDocNode->setDocumentSize(m_width, m_height,m_vertical);
-			m_pDocNode->lockDocument();
+			startDocument();
 			klb_assert(lua.isTable(3), "[UI_VirtualDoc::UI_VDOC_DRAW] BAD command table format.");
 			lua.retValue(3);
 			lua.retNil();
@@ -445,7 +576,8 @@ CKLBUIVirtualDoc::commandUI(CLuaState& lua, int argc, int cmd)
 					}
 					break;
 				case VD_DRAW_TEXT:
-        case VD_DRAW_TEXT_SPACING:
+				case VD_DRAW_TEXTFX:
+				case VD_DRAW_TEXT_SPACING:
 					{
 						int x0, y0, fontidx;
 						u32 col, alpha;
@@ -458,7 +590,19 @@ CKLBUIVirtualDoc::commandUI(CLuaState& lua, int argc, int cmd)
 						lua.tableNext(); fontidx = lua.getInt(-1); lua.pop(1);
 						str = CKLBLanguageDatabase::getInstance().getString(str);
 
-						drawText(x0, y0, str, col|(alpha << 24), fontidx);
+						int spacing = 0, dx = 0, dy = 0;
+						u32 shadow = 0;
+						float blur = 0;
+						if (dcmd == VD_DRAW_TEXT_SPACING) {
+							lua.tableNext(); spacing = lua.getInt(-1); lua.pop(1);
+						} else if (dcmd == VD_DRAW_TEXTFX) {
+							lua.tableNext(); shadow = lua.getInt(-1); lua.pop(1);
+							lua.tableNext(); dx = lua.getInt(-1); lua.pop(1);
+							lua.tableNext(); dy = lua.getInt(-1); lua.pop(1);
+							lua.tableNext(); blur = lua.getFloat(-1); lua.pop(1);
+						}
+						if ((u32)fontidx < 5) m_pDocNode->drawText(x0, y0, str, col|(alpha << 24),
+							fontidx, m_align, m_align_width, spacing, shadow, dx, dy, blur);
 					}
 					break;
 				case VD_FILL_RECT:
@@ -495,10 +639,7 @@ CKLBUIVirtualDoc::commandUI(CLuaState& lua, int argc, int cmd)
 				lua.pop(4);
 			}
 			lua.pop(1);
-			m_pDocNode->unlockDocument();
-			m_pDocNode->setViewPortPos(0, 0);
-			forceRefresh();
-			CHANGE_D;
+			endDocument();
 		}
 		break;
 	}
@@ -509,24 +650,27 @@ CKLBUIVirtualDoc::commandUI(CLuaState& lua, int argc, int cmd)
 CKLBImageAsset *
 CKLBUIVirtualDoc::loadImage(const char * image)
 {
-	u32 handle;
+	u32 handle = 0;
+	if (!image || !*image) return NULL;
 
 	CKLBAssetManager& pAssetManager = CKLBAssetManager::getInstance();
 	KLBTextureAssetPlugin* pPlug = (KLBTextureAssetPlugin*)pAssetManager.getPlugin('T'); // Texture
 
+	if (!pPlug) return NULL;
 	pPlug->setLoadingMode(TEX_LOAD_GPUCPU);
 
 	CKLBImageAsset * pImage = (CKLBImageAsset *)CKLBUtility::loadAssetScript(image, &handle);
+	pPlug->setLoadingMode(TEX_LOAD_GPU);
 	if(pImage) {
+		if (pImage->getClassID() != CLS_ASSETIMAGE || !pImage->m_pTextureAsset || !pImage->m_pTextureAsset->m_softTexture) {
+			CKLBDataHandler::releaseHandle(handle);
+			return NULL;
+		}
 		// assetがロードできたらリスト項目を作る。
 		VDIMG * pImg = KLBNEW(VDIMG);
 		if(!pImg) {
 			CKLBDataHandler::releaseHandle(handle);
 			return NULL;
-		}
-		u8* pix		= pImage->m_pTextureAsset->m_softTexture;
-		if (pix == NULL) {
-			klb_assertAlways("TEXTURE IS ALREADY USED. To use bitmap, virtual doc must be the first to lock the resource or create a small special texture.");
 		}
 		pImg->handle = handle;
 		pImg->pImage = pImage;
@@ -540,8 +684,6 @@ CKLBUIVirtualDoc::loadImage(const char * image)
 		m_imgEnd = pImg;
 	}
 
-	pPlug->setLoadingMode(TEX_LOAD_GPU);
-
 	return pImage;
 }
 
@@ -550,6 +692,7 @@ void
 CKLBUIVirtualDoc::destroyImages()
 {
 	VDIMG * pImg = m_imgBegin;
+	m_imgBegin = m_imgEnd = NULL;
 	while(pImg) {
 		VDIMG * pNxt = pImg->next;
 		CKLBDataHandler::releaseHandle(pImg->handle);

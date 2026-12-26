@@ -238,21 +238,23 @@ void CKLBLabelNode::updateLabel()
 		this->addNode(m_pLabel);
 	}
 
-	// 描画コマンド数は固定。文字列一つだけの表示なので。
-	m_pLabel->createDocument(1,m_format);
-
 	IPlatformRequest& pForm = CPFInterface::getInstance().platform();
 
 
 	// 指定されている文字列とフォント、フォントサイズでの表示に必要な幅と高さを取得する。
 	void * pFont = pForm.getFont(m_fontsize, m_fontname);
 	STextInfo txinfo;
-	pForm.getTextInfo(m_textBuf ? m_textBuf : " ",pFont, &txinfo);
+	int extraHeight;
+	u16 commands = CKLBNodeVirtualDocument::measureLabel(m_textBuf, pFont, txinfo, extraHeight);
+	if (!m_pLabel->createDocument(commands, m_format)) {
+		pForm.deleteFont(pFont);
+		return;
+	}
 
 	// CKLBLabelNode の場合は、実際に文字列描画が必要とする面積がどうあれ、
 	// 指定された幅と高さで VirtualDocumentを生成する
 	u32 width	= m_useTextSize ? txinfo.width  : m_width;
-	u32 height	= m_useTextSize ? txinfo.height : m_height;
+	u32 height	= m_useTextSize ? txinfo.height + extraHeight : m_height;
 	// Rasterize the whole line before fitting. Scale the document, not the
 	// task: the template and animations own the outer node transform.
 	float sx = 1.0f, sy = 1.0f;
@@ -300,7 +302,7 @@ void CKLBLabelNode::updateLabel()
 
 	// font index = 0 で、指定されている文字列を描画
 	m_pLabel->setFont(0, m_fontname, m_fontsize);	// 指定フォントをindex=0に指定
-	m_pLabel->clear(0);
+	m_pLabel->clear(m_color & 0xffffff);
 
 	m_pLabel->lockDocument();
 	if (m_textBuf) {

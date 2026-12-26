@@ -57,14 +57,18 @@ public:
 	{ m_pDocNode->setFont(idx, fontName, fontSize); }
 
 	inline void setViewPortPos(s32 x, s32 y) 
-	{ m_viewPosX = x; m_viewPosY = y; m_pDocNode->setViewPortPos(x, y); }
+	{
+		m_viewPosX = x < 0 ? 0 : x;
+		m_viewPosY = y < 0 ? 0 : y;
+		m_pDocNode->setViewPortPos(m_viewPosX, m_viewPosY);
+	}
 
 	inline void drawLine(s32 x0, s32 y0, s32 x1, s32 y1, u32 color)
 	{ m_pDocNode->drawLine(x0, y0, x1, y1, color); }
 
 	inline void drawImage(s32 x0, s32 y0, const char* image, u32 alpha) 
 	{	CKLBImageAsset * pImage = loadImage(image);
-		m_pDocNode->drawImage(x0, y0, pImage, alpha);	}
+		if (pImage) m_pDocNode->drawImage(x0, y0, pImage, alpha);	}
 
 	inline void fillRect(s32 x0, s32 y0, u32 width, u32 height, u32 color, bool fill)
 	{	m_pDocNode->fillRect(x0, y0, width, height, color,fill); }
@@ -72,8 +76,8 @@ public:
 	inline void drawText(s32 x0, s32 y0, const char* str, u32 color, u32 fontidx)
 	{	m_pDocNode->drawText(x0, y0, str, color, fontidx, (u8)m_align, (s16)m_align_width); REFRESH_B; }
 
-	inline void startDocument()			{ m_pDocNode->emptyDocument(); m_pDocNode->lockDocument();	}
-	inline void endDocument  ()			{ m_pDocNode->unlockDocument();	}
+	void startDocument();
+	void endDocument();
 
 	inline u32  getCommandMax()			{ return m_commandMax; }
 	inline void setCommandMax(u32 command) {
@@ -154,6 +158,17 @@ private:
 	CKLBImageAsset * loadImage(const char * image);
 	void destroyImages();
 	void touchPadEvent();
+	void updateMarquee(u32 deltaT);
+	enum { MARQUEE_ACTIVE = 0x20 };
+	enum MarqueePhase { WAIT_START, FORWARD, FINISHED, BACKWARD };
+	struct Marquee {
+		MarqueePhase phase;
+		float offset, speed;
+		u32 elapsed;
+		s16 startDelay, endDelay, gap, width;
+		u8 mode;
+		bool restart;
+	} m_marquee;
 
 	u32		    m_order;
 	u32		    m_commandMax;

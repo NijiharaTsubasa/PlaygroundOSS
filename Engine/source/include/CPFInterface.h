@@ -275,6 +275,13 @@ public:
 	virtual void  setShellOutput(FILE* file) = 0;
 };
 
+// Optional rasterization parameters. Widget/system handles use getFontSystem instead.
+struct SFontOptions {
+	float scale;
+	bool useNative;
+	int nativeOption;
+};
+
 //! プラットフォーム側インタフェースクラス
 /*!
   ゲームから呼び出すことで使用されるプラットフォーム側の機能を、
@@ -639,6 +646,16 @@ public:
 	virtual void	startAlertDialog( const char* title , const char* message ) = 0;
 
 	virtual void	forbidSleep		(bool is_forbidden) = 0;
+
+	// Keep the original three-argument slot for existing ports. Ports without
+	// fractional rasterization can still fit text at an integral pixel size.
+	virtual void* getFont(int size, const char* name, float* ascent, const SFontOptions* options) {
+		if (options && options->scale != 1.0f) {
+			size = int(size * options->scale + 0.5f);
+			if (size < 1) size = 1;
+		}
+		return getFont(size, name, ascent);
+	}
 };
 
 #ifdef DEBUG

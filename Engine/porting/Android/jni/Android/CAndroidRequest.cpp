@@ -529,7 +529,13 @@ bool CAndroidRequest::registerFont(const char* logicalName, const char* physFile
 void *
 CAndroidRequest::getFont(int size, const char * fontName, float* pAscent)
 {
-	FontObject* pFont = FontObject::createFont(fontName, size);
+	return getFont(size, fontName, pAscent, NULL);
+}
+
+void *
+CAndroidRequest::getFont(int size, const char * fontName, float* pAscent, const SFontOptions* options)
+{
+	FontObject* pFont = FontObject::createFont(fontName, size, options ? options->scale : 1.0f);
 	if (pFont) {
 		// pFont->
 		if (pAscent) {

@@ -19,6 +19,8 @@
 #include "CKLBNode.h"
 #include "string.h"
 
+struct VDocFont;
+
 enum ECOMMAND {
 	DRAWLINE,
 	DRAWRECT,
@@ -27,6 +29,7 @@ enum ECOMMAND {
 	DRAWIMAGE,
 	DRAWIMAGETILED,
 	DRAWTEXT,
+	TEXTWEIGHT,
 };
 
 struct SDrawCommand {
@@ -70,7 +73,6 @@ struct RenderContext {
 	void drawLine	(s32 x0, s32 y0, s32 x1, s32 y1, u32 color);
 	void drawRect	(s32 x0, s32 y0, s32 x1, s32 y1, u32 color);
 	void fillRect	(s32 x0, s32 y0, s32 x1, s32 y1, u32 color, bool forceFill);
-	void drawText	(s32 x , s32 y , char* string  , u32 color, void* font, bool docMode);
 	void drawImage	(s32 x , s32 y , SDrawCommand* img  , u8  alpha);
 private:
 	void setPixelClip		(s32 x1, s32 y1, u32 color);
@@ -119,8 +121,16 @@ public:
 	void	drawImage		(s16 x0, s16 y0, CKLBImageAsset* img, u8 alpha);
 	void	drawTileImage	(s16 x0, s16 y0, u16 width, u16 height, CKLBImageAsset* img, u8 alpha);
 	void	drawText		(s16 x0, s16 y0, const char* string, u32 color, u8 fontIndex,
-							 u8 align_mode = 0, s16 align_width = 0	// addhook parameters.
-							 );
+							 u8 align_mode = 0, s16 align_width = 0, int spacing = 0,
+                             u32 shadow = 0, s8 dx = 0, s8 dy = 0, float blur = 0);
+	static u16 measureLabel(const char* text, void* face, STextInfo& info, int& extraHeight);
+	void setFit(u8 mode) { m_fit = mode; }
+	float getContentWidth() const { return m_contentWidth; }
+	void setMarqueeOffset(s32 offset) {
+		if (offset != m_marqueeOffset) { m_marqueeOffset = offset; m_bHasChanged = true; }
+	}
+	void useNativeFont(bool enabled, int option);
+	int getFontOption() const { return m_fontOption; }
 
 	s32		getViewPortPosX	()	{ return m_posX; }
 	s32		getViewPortPosY	()	{ return m_posY; }
@@ -190,8 +200,12 @@ protected:
 	
 	u32				m_bgColor;
 
-	STextInfo		fontInfo	[5];
-	void*			font		[5];
+	VDocFont* font[5];
+	u8 m_fit;
+	float m_contentWidth;
+	s32 m_marqueeOffset;
+	bool m_nativeFont;
+	int m_fontOption;
 
 	// 2 tiles inside SAME texture : u v step are the same.
 
