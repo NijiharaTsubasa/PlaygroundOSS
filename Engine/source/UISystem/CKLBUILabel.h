@@ -35,7 +35,10 @@ private:
 	bool init(CKLBUITask* parent, CKLBNode* pNode, u32 order, float x, float y, u32 alpha, u32 color, const char* font, u32 size, const char* text,u32 align);
 	bool initCore(u32 order, float x, float y, u32 alpha, u32 color, const char* font, u32 size, const char* text,u32 align);
 public:
-	static CKLBUILabel* create(CKLBUITask* parent, CKLBNode* pNode, u32 order, float x, float y, u32 alpha, u32 color, const char* font, u32 size, const char* text,u32 align);
+	static CKLBUILabel* create(CKLBUITask* parent, CKLBNode* pNode, u32 order, float x, float y, u32 alpha, u32 color, const char* font, u32 size, const char* text,u32 align, u32 width = 0, u32 height = 0, u8 fit = 0);
+	void setFit(u8 fit) {
+		if (fit != m_fit) { m_fit = fit; REFRESH_A; }
+	}
 	virtual u32 getClassID();
 
 	bool initUI (CLuaState& lua);
@@ -149,6 +152,8 @@ private:
 	const char* m_font;
 	const char* m_text;
 	u8			m_alpha;
+	u8			m_fit;
+	u32			m_width, m_height;
 
 	bool setup_node();
 	

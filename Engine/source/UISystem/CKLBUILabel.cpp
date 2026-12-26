@@ -21,7 +21,8 @@ enum {
 	UI_LABEL_SET_COLOR,
 	UI_LABEL_SET_FONT,
 	UI_LABEL_SET_POSITION,
-	UI_LABEL_SET_ALIGNMENT
+	UI_LABEL_SET_ALIGNMENT,
+	UI_LABEL_SET_FIT = 9
 };
 
 static IFactory::DEFCMD cmd[] = {
@@ -30,6 +31,16 @@ static IFactory::DEFCMD cmd[] = {
 	{"UI_LABEL_SET_FONT",		UI_LABEL_SET_FONT },
 	{"UI_LABEL_SET_POSITION",	UI_LABEL_SET_POSITION },
 	{"UI_LABEL_SET_ALIGNMENT",	UI_LABEL_SET_ALIGNMENT },
+	{"UI_LABEL_SET_FIT",		UI_LABEL_SET_FIT },
+	{"LABEL_ALIGN_TOP_LEFT",       0},
+	{"LABEL_ALIGN_TOP_CENTER",     1},
+	{"LABEL_ALIGN_TOP_RIGHT",      2},
+	{"LABEL_ALIGN_MIDDLE_LEFT",    4},
+	{"LABEL_ALIGN_MIDDLE_CENTER",  5},
+	{"LABEL_ALIGN_MIDDLE_RIGHT",   6},
+	{"LABEL_ALIGN_BOTTOM_LEFT",    8},
+	{"LABEL_ALIGN_BOTTOM_CENTER",  9},
+	{"LABEL_ALIGN_BOTTOM_RIGHT",  10},
 	{0, 0}
 };
 static CKLBTaskFactory<CKLBUILabel> factory("UI_Label", CLS_KLBUILABEL, cmd);
@@ -71,6 +82,7 @@ CKLBUILabel::CKLBUILabel()
 , m_pLabel	(NULL)
 , m_font	(NULL)
 , m_text	(NULL)
+, m_fit(0), m_width(0), m_height(0)
 {
 	setNotAlwaysActive();
 	m_newScriptModel = true;
@@ -88,9 +100,12 @@ CKLBUILabel::getClassID()
 	return CLS_KLBUILABEL;
 }
 
-CKLBUILabel* CKLBUILabel::create(CKLBUITask* parent, CKLBNode* pNode, u32 order, float x, float y, u32 alpha, u32 color, const char* font, u32 size, const char* text, u32 align) {
+CKLBUILabel* CKLBUILabel::create(CKLBUITask* parent, CKLBNode* pNode, u32 order, float x, float y, u32 alpha, u32 color, const char* font, u32 size, const char* text, u32 align, u32 width, u32 height, u8 fit) {
 	CKLBUILabel* pTask = KLBNEW(CKLBUILabel);
     if(!pTask) { return NULL; }
+	pTask->m_width = width;
+	pTask->m_height = height;
+	pTask->m_fit = fit;
 	if(!pTask->init(parent, pNode, order, x, y, alpha, color, font, size, text, align)) {
 		KLBDELETE(pTask);
 		return NULL;
@@ -103,8 +118,8 @@ CKLBUILabel::init(CKLBUITask* pParent, CKLBNode* pNode, u32 order, float x, floa
 	if (!setupNode()) return false;
 	bool bResult = initCore(order, x, y,alpha, color, font, size, text,align);
 	bResult = registUI(pParent, bResult);
-	if (pNode) {
-		pParent->getNode()->removeNode(getNode());
+	if (bResult && pNode) {
+		getNode()->getParent()->removeNode(getNode());
 		pNode->addNode(getNode());
 	}
 	return bResult;
@@ -157,6 +172,10 @@ CKLBUILabel::commandUI(CLuaState& lua, int argc, int cmd)
 	int ret = 1;
 	switch(cmd)
 	{
+	case UI_LABEL_SET_FIT:
+		if (argc >= 3) setFit((u8)lua.getInt(3));
+		lua.retBoolean(argc >= 3);
+		return 1;
 	case UI_LABEL_SET_TEXT:
 		{
 			if(argc != 3) {
@@ -257,9 +276,8 @@ CKLBUILabel::setup_node()
 	if(!m_pLabel) {
 		m_pLabel = KLBNEWC(CKLBLabelNode,(0,m_font,0));	// No text, No font
 		if(m_pLabel) { 
-			m_pLabel->setUseTextSize(true);
+			m_pLabel->setUseTextSize(!m_width || !m_height);
 			getNode()->addNode(m_pLabel); 
-			m_pLabel->setPriority(m_order);
 		}
 	}
 
@@ -268,6 +286,10 @@ CKLBUILabel::setup_node()
 	}
 
 	m_pLabel->lock(true);
+	m_pLabel->setPriority(m_order);
+	m_pLabel->setWidth(m_width);
+	m_pLabel->setHeight(m_height);
+	m_pLabel->setFit(m_fit);
 
 	m_pLabel->setFont   (m_size,m_font);
 	m_pLabel->setAlign  (m_align);

@@ -61,9 +61,10 @@ public:
 	bool		setFont			(int fontsize, const char * fontname);   
 
 	void		setUseTextSize	(bool autoSize);
+	void		setFit(u8 fit);
 	void		setPriority		(u32 renderPriority);
 
-	void		forceRefresh	()  { m_pLabel->forceRefresh(); }
+	void		forceRefresh	()  { if (m_pLabel) m_pLabel->forceRefresh(); }
 
 	static bool setDefaultFont  (const char * fontname = 0);
 	static void release         ();
@@ -98,6 +99,7 @@ protected:
 	bool	m_lock;
 	bool	m_changed;
 	bool	m_useTextSize;
+	u8		m_fit;
 
 private:
 

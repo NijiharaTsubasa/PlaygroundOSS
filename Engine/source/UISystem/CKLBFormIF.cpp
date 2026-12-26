@@ -723,7 +723,8 @@ CKLBFormIF::updateLabelNode(CLuaState& lua, int argc, int base, int subcmd, CKLB
 	{
 	default:
 		{
-			result = updateUIElement(lua, argc, base, subcmd, pNode, ret, item, index);
+			result = pTask ? updateStandardNode(lua, argc, base, subcmd, pNode, ret, item, index)
+			               : updateUIElement(lua, argc, base, subcmd, pNode, ret, item, index);
 		}
 		break;
 	case FORM_TEXT_SET:	// Trick : label & text command backward compatible.
@@ -767,8 +768,16 @@ CKLBFormIF::updateLabelNode(CLuaState& lua, int argc, int base, int subcmd, CKLB
 			}
 			u32 color = lua.getInt(base + 1);
 
-			pLabel->setTextColor(color | 0xFF);
+			if (pTask) ((CKLBUILabel*)pTask)->setU24Color(color & 0xffffff);
+			else pLabel->setTextColor(color | 0xff000000);
 		}
+		break;
+	case FORM_LBL_SET_FIT:
+		if (argc < base + 1) return false;
+		if (pTask) ((CKLBUILabel*)pTask)->setFit((u8)lua.getInt(base + 1));
+		else pLabel->setFit((u8)lua.getInt(base + 1));
+		lua.retBoolean(true);
+		ret = 1;
 		break;
 	}
 	return result;

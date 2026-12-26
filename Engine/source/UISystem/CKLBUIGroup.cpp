@@ -23,6 +23,8 @@ enum {
 	UI_GROUP_GET_ANIM_NODE,
 	UI_GROUP_SKIP_ANIM,
 	UI_GROUP_IS_ANIM,
+	UI_GROUP_GET_ORDER,
+	UI_GROUP_GET_SIZE,
 };
 static IFactory::DEFCMD cmd[] = {
 	{ "UI_GROUP_ANIM_CALLBACK", UI_GROUP_ANIM_CALLBACK },
@@ -32,6 +34,8 @@ static IFactory::DEFCMD cmd[] = {
 	{ "UI_GROUP_IS_ANIM",		UI_GROUP_IS_ANIM },
 	{ "UI_GROUP_SKIP_ANIM",		UI_GROUP_SKIP_ANIM },
 
+	{ "UI_GROUP_GET_ORDER",		UI_GROUP_GET_ORDER },
+	{ "UI_GROUP_GET_SIZE",		UI_GROUP_GET_SIZE },
 	{0, 0}
 };
 
@@ -40,18 +44,19 @@ static CKLBTaskFactory<CKLBUIGroup> factory("UI_Group", CLS_KLBUIGROUP, cmd);
 // Allowed Property Keys
 CKLBLuaPropTask::PROP_V2 CKLBUIGroup::ms_propItems[] = {
 	UI_BASE_PROP
-//	"order"
 };
 
 enum {
 	ARG_PARENT = 1,
 
-	ARG_ORDER,	// TODO :Useless property
+	ARG_ORDER,
 	ARG_X,
 	ARG_Y,
+	ARG_WIDTH,
+	ARG_HEIGHT,
 
 	ARG_REQUIRE = ARG_Y,
-	ARG_NUMS    = ARG_Y
+	ARG_NUMS    = ARG_HEIGHT
 };
 
 CKLBUIGroup::CKLBUIGroup()
@@ -72,9 +77,14 @@ CKLBUIGroup::getClassID()
 
 CKLBUIGroup*
 CKLBUIGroup::create(CKLBUITask* pParent, CKLBNode* pNode, float x, float y) {
+	return create(pParent, pNode, 0, x, y, 100.0f, 100.0f);
+}
+
+CKLBUIGroup*
+CKLBUIGroup::create(CKLBUITask* pParent, CKLBNode* pNode, u32 order, float x, float y, float width, float height) {
 	CKLBUIGroup* pTask = KLBNEW(CKLBUIGroup);
     if(!pTask) { return NULL; }
-	if(!pTask->init(pParent, pNode, x, y)) {
+	if(!pTask->init(pParent, pNode, order, x, y, width, height)) {
 		KLBDELETE(pTask);
 		return NULL;
 	}
@@ -82,15 +92,15 @@ CKLBUIGroup::create(CKLBUITask* pParent, CKLBNode* pNode, float x, float y) {
 }
 
 bool
-CKLBUIGroup::init(CKLBUITask* pParent, CKLBNode* pNode, float x, float y) {
+CKLBUIGroup::init(CKLBUITask* pParent, CKLBNode* pNode, u32 order, float x, float y, float width, float height) {
 	if(!setupNode()) return false;
 
 	// ユーザ定義初期化を呼び、初期化に失敗したら終了。
-	bool bResult = initCore(x, y);
+	bool bResult = initCore(order, x, y, width, height);
 
 	// 初期化処理終了後の登録。失敗時の処理も適切に行う。
 	bResult = registUI(pParent, bResult);
-	if(pNode) {
+	if(bResult && pNode) {
 		pParent->getNode()->removeNode(getNode());
 		pNode->addNode(getNode());
 	}
@@ -98,12 +108,15 @@ CKLBUIGroup::init(CKLBUITask* pParent, CKLBNode* pNode, float x, float y) {
 }
 
 bool
-CKLBUIGroup::initCore(float x, float y)
+CKLBUIGroup::initCore(u32 order, float x, float y, float width, float height)
 {
 	if (!setupPropertyList((const char**)ms_propItems,SizeOfArray(ms_propItems))) {
 		return false;
 	}
 
+	m_order = order;
+	m_width = width;
+	m_height = height;
 	setInitPos(x, y);
 	return true;
 }
@@ -114,11 +127,12 @@ CKLBUIGroup::initUI(CLuaState& lua)
 	int argc = lua.numArgs();
 	if(argc < ARG_REQUIRE || argc > ARG_NUMS) return false;
 
+	u32 order = lua.getInt(ARG_ORDER);
 	float x = lua.getFloat(ARG_X);
 	float y = lua.getFloat(ARG_Y);
-
-	// getNode()->setTranslate(getNum(PR_X), getNum(PR_Y));
-	return initCore(x,y);
+	float width = argc > ARG_REQUIRE ? lua.getFloat(ARG_WIDTH) : 100.0f;
+	float height = argc > ARG_REQUIRE ? lua.getFloat(ARG_HEIGHT) : 100.0f;
+	return initCore(order, x, y, width, height);
 }
 
 void
@@ -142,6 +156,19 @@ CKLBUIGroup::commandUI(CLuaState& lua, int argc, int cmd)
 
 	switch(cmd)
 	{
+	case UI_GROUP_GET_ORDER:
+	case UI_GROUP_GET_SIZE:
+		if(argc != 2) {
+			lua.retBoolean(false);
+			return 1;
+		}
+		if(cmd == UI_GROUP_GET_ORDER) {
+			lua.retInt((s32)getOrder());
+			return 1;
+		}
+		lua.retFloat(m_width);
+		lua.retFloat(m_height);
+		return 2;
 	default:
 		{
 			lua.retBoolean(ret?true:false);

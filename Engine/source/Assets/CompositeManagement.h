@@ -127,6 +127,7 @@ public:
 		CALLBACK_FIELD,
 		ORIENTATION_FIELD,
 		ALIGN_FIELD,
+		FIT_FIELD,
 		ASSET_0_FIELD,
 		ASSET_1_FIELD,
 		PRIORITY_OFFSET_FIELD,
@@ -371,6 +372,7 @@ public:
 	u8	volAudioDown;
 
 	u8	flag[4];
+	u8	fit;
 	bool	visible;
 };
 

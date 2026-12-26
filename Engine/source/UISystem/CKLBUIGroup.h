@@ -34,12 +34,17 @@ private:
 	CKLBUIGroup();
 	virtual ~CKLBUIGroup();
 
-	bool init(CKLBUITask* parent, CKLBNode* pNode, float x, float y);
-	bool initCore(float x, float y);
+	u32 m_order;
+	float m_width, m_height;
+	bool init(CKLBUITask* parent, CKLBNode* pNode, u32 order, float x, float y, float width, float height);
+	bool initCore(u32 order, float x, float y, float width, float height);
 public:
 	u32 getClassID();
+	u32 getOrder() { return m_order; }
+	void setOrder(u32 order) { m_order = order; }
 
 	static CKLBUIGroup* create(CKLBUITask* parent, CKLBNode* pNode, float x, float y);
+	static CKLBUIGroup* create(CKLBUITask* parent, CKLBNode* pNode, u32 order, float x, float y, float width, float height);
 	bool initUI     (CLuaState& lua);
 	int  commandUI  (CLuaState& lua, int argc, int cmd);
 	void execute    (u32 deltaT);

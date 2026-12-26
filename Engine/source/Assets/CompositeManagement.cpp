@@ -20,7 +20,7 @@
 #include "CKLBUISystem.h"
 #include "CKLBNodeVirtualDocument.h"
 #include "CKLBTextInputNode.h"
-#include "CKLBLabelNode.h"
+#include "CKLBUILabel.h"
 #include "CKLBSplineNode.h"
 #include "AudioAsset.h"
 #include "CKLBUITextInput.h"
@@ -222,6 +222,7 @@ CKLBInnerDef::CKLBInnerDef()
 	flag[1] = 0;
 	flag[2] = 1;
 	flag[3] = 1;
+	fit = 0;
 	
 	dbField[0] = NULL;
 	dbField[1] = NULL;
@@ -554,6 +555,9 @@ int CKLBCompositeAsset::readInt(long long integerVal)
 		break;
 	case FONT_SIZE_FIELD:
 		m_pCurrInnerDef->fontSize = (u16)integerVal;
+		break;
+	case FIT_FIELD:
+		m_pCurrInnerDef->fit = (u8)integerVal;
 		break;
 	case COLOR_FIELD:
 		m_pCurrInnerDef->color = (u32)integerVal;
@@ -1050,6 +1054,7 @@ static const key_name_value keywords2[] = {
 
 static const key_name_value keywords3[] = {
 	// Size 3
+	{"fit",(sizeof("fit")-1),CKLBCompositeAsset::FIT_FIELD},
 	{"sub",(sizeof("sub")-1),CKLBCompositeAsset::SUB_FIELD},
 	{"tox",(sizeof("tox")-1),CKLBCompositeAsset::ANIM_TOX},
 	{"toy",(sizeof("toy")-1),CKLBCompositeAsset::ANIM_TOY},
@@ -1236,7 +1241,7 @@ static const int keyWordCount[9] = {
 static u32 bin_search(const key_name_value* searchArray, const unsigned char *key, u32 start, u32 finish)
 {
 	if (start >= finish) {
-		klb_assertAlways("Invalid Key");
+		klb_assertAlways("Invalid composite key: %s", (const char*)key);
 		return 0xFFFFFFFF;
 	} else {
 		u32 mid = (start+finish)/2;
@@ -1304,6 +1309,7 @@ int CKLBCompositeAsset::readMapKey(const unsigned char * stringVal, size_t strin
 
 	// Tmp C string
 	char buff[100];
+	if (stringLen >= sizeof(buff)) return 0;
 	memcpy(buff,stringVal,stringLen);
 	buff[stringLen] = 0;
 
@@ -2194,9 +2200,11 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 				CKLBUIGroup * tsk = CKLBUIGroup::create(
 					pParentTask, 
 					parent,
-					/*newPrio,*/ // Guillaume :  Order is not used anymore in Group
+					newPrio,
 					templateDef->x,
-					templateDef->y);
+					templateDef->y,
+					templateDef->width,
+					templateDef->height);
 
 				setupTask(templateDef,tsk);
 
@@ -2267,24 +2275,18 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 			{
 				const char * fontname  = (templateDef->fontName) ? templateDef->fontName->string	: 0; // "default";
 				const char * labelText = (templateDef->text)     ? templateDef->text->string		: "";
-				CKLBLabelNode * pNewNode = KLBNEWC(CKLBLabelNode,(templateDef->fontSize, fontname, filterDB(labelText)));
-
-				if (pNewNode) {
-					pNewNode->resetAsInternalNode();
-					parent->addNode(pNewNode);
-
-					pNewNode->setUseTextSize(false);
-					pNewNode->lock(true);
-					pNewNode->setPriority(newPrio);
-					pNewNode->setTextColor(filterDBInt(templateDef->dbField[DB_VAL_COLOR], templateDef->color));
-					pNewNode->setWidth(templateDef->width);
-					pNewNode->setHeight(templateDef->height);
-					pNewNode->setAlign(templateDef->flag[0]);
-
-					pNewNode->setTranslate(templateDef->x,templateDef->y);
-					pNewNode->setScaleRotation(templateDef->xscale, templateDef->yscale,templateDef->rotation);
-					pNewNode->lock(false);
-					pNode = pNewNode;
+				const u32 color = filterDBInt(templateDef->dbField[DB_VAL_COLOR], templateDef->color);
+				CKLBUILabel* label = CKLBUILabel::create(pParentTask, parent, newPrio,
+					templateDef->x, templateDef->y, color >> 24, color & 0xffffff,
+					fontname, templateDef->fontSize, filterDB(labelText), templateDef->flag[0],
+					templateDef->width > 0 ? templateDef->width : 0,
+					templateDef->height > 0 ? templateDef->height : 0, templateDef->fit);
+				res = label != NULL;
+				if (label) {
+					pNode = label->getNode();
+					pNode->setScaleRotation(templateDef->xscale, templateDef->yscale, templateDef->rotation);
+					setupTask(templateDef, label);
+					execNodeSetup = false;
 				}
 			}
 			break;

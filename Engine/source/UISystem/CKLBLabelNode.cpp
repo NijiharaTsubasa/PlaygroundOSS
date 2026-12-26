@@ -18,6 +18,7 @@
 #include "CPFInterface.h"
 
 #include "CKLBLanguageDatabase.h"
+#include <math.h>
 
 const char * CKLBLabelNode::ms_default_font = NULL;
 
@@ -48,6 +49,7 @@ CKLBLabelNode::CKLBLabelNode(int fontsize, const char * fontname, const char * t
 ,m_fontsize			(-1)
 ,m_width			(0)
 ,m_height			(0)
+,m_color			(0xffffffff)
 ,m_textLen			(0)
 ,m_textBuf			(NULL)
 ,m_align			(0)
@@ -58,6 +60,7 @@ CKLBLabelNode::CKLBLabelNode(int fontsize, const char * fontname, const char * t
 ,m_lock				(false)
 ,m_changed			(false)
 ,m_useTextSize		(true)	// Must be true by default.
+,m_fit              (0)
 {
 	// klb_assert(m_pLabel, "could not create label.");
 	lock(true);
@@ -209,6 +212,12 @@ void CKLBLabelNode::setUseTextSize(bool autoSize) {
 	m_useTextSize = autoSize;
 }
 
+void CKLBLabelNode::setFit(u8 fit) {
+	if (m_fit == fit) return;
+	m_fit = fit;
+	if (m_lock) m_changed = true; else updateLabel();
+}
+
 void CKLBLabelNode::updateLabel()
 {
 	if(!m_textBuf || ((!m_width || !m_height) && !m_useTextSize)) {
@@ -244,6 +253,16 @@ void CKLBLabelNode::updateLabel()
 	// 指定された幅と高さで VirtualDocumentを生成する
 	u32 width	= m_useTextSize ? txinfo.width  : m_width;
 	u32 height	= m_useTextSize ? txinfo.height : m_height;
+	// Rasterize the whole line before fitting. Scale the document, not the
+	// task: the template and animations own the outer node transform.
+	float sx = 1.0f, sy = 1.0f;
+	if (!m_useTextSize && m_fit && txinfo.width > m_width) {
+		sx = m_width / (float)txinfo.width;
+		if (m_fit == 2) sy = sx;
+		width = (u32)ceilf(txinfo.width);
+		if (height < txinfo.height) height = (u32)ceilf(txinfo.height);
+	}
+	m_pLabel->setScaleRotation(sx, sy, 0.0f);
 
 	m_pLabel->setDocumentSize(width, height);
 
@@ -266,6 +285,14 @@ void CKLBLabelNode::updateLabel()
 	case 2: y = -txinfo.height;				break;
 	}
 
+	// The viewport offsets here are in document space, before scaling.
+	if (!m_useTextSize && m_fit) {
+		x = roundf(x * sx) / sx;
+		const float lineHeight = txinfo.height < m_height ? txinfo.height : (float)m_height;
+		if ((m_align >> 2) == 1) y = -0.5f * lineHeight;
+		if ((m_align >> 2) == 2) y = -lineHeight;
+		y = roundf(y - (int)(-0.5f * (1.0f - sy) * txinfo.height)) / sy;
+	}
 	m_alignX = x;
 	m_alignY = y;
 
