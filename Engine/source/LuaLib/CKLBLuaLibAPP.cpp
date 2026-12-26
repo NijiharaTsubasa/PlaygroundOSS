@@ -14,6 +14,8 @@
    limitations under the License.
 */
 #include "CKLBLuaLibAPP.h"
+#include "CommonDefine.h"
+#include <time.h>
 
 ;
 static ILuaFuncLib::DEFCONST luaConst[] = {
@@ -34,6 +36,35 @@ CKLBLuaLibAPP::addLibrary()
 {
 	addFunction("APP_CallApplication",		CKLBLuaLibAPP::luaCallApplication);
 	addFunction("APP_GetPhysicalMem",		CKLBLuaLibAPP::luaGetPhysicalMem);
+	addFunction("APP_GetBundleID",			CKLBLuaLibAPP::luaGetBundleID);
+	addFunction("APP_DateTimeNow",			CKLBLuaLibAPP::luaDateTimeNow);
+}
+
+int
+CKLBLuaLibAPP::luaGetBundleID(lua_State * L)
+{
+	CLuaState lua(L);
+	lua.retString(APP_BUNDLE_ID);
+	return 1;
+}
+
+int
+CKLBLuaLibAPP::luaDateTimeNow(lua_State * L)
+{
+	CLuaState lua(L);
+	// Android PFInterface.getDateTimeNow uses Asia/Tokyo, not the host time zone.
+	const time_t now = time(NULL);
+	if (now == (time_t)-1) {
+		return luaL_error(L, "APP_DateTimeNow: system time unavailable");
+	}
+	const time_t jst = now + 9 * 60 * 60;
+	const struct tm* calendar = gmtime(&jst);
+	char stamp[20];
+	if (!calendar || !strftime(stamp, sizeof(stamp), "%Y-%m-%d-%H-%M-%S", calendar)) {
+		return luaL_error(L, "APP_DateTimeNow: invalid system time");
+	}
+	lua.retString(stamp);
+	return 1;
 }
 
 int

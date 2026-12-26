@@ -32,6 +32,15 @@ public:
 
 	inline const int width      () const { return m_width;      }
 	inline const int height     () const { return m_height;     }
+	inline int physicalWidth() const { return m_phisical_width; }
+	inline int physicalHeight() const { return m_phisical_height; }
+
+	// Unlike ox()/oy() (physical pixels), these distances are in logical units.
+	inline float horizontalBorder() const { return m_horizontalBorder; }
+	inline float verticalBorder() const { return m_verticalBorder; }
+	inline bool isSafeAreaScreen() const { return m_isSafeAreaScreen; }
+	inline float unsafeAreaSize(int side) const { return (side == 0 || side == 1) ? m_unsafeSide : 0.0f; }
+	inline float uniformScaleFromSafeToUnsafe() const { return m_uniformScaleFromSafeToUnsafe; }
 
 	inline const int vp_width   () const { return m_vp_width;   }
 	inline const int vp_height  () const { return m_vp_height;  }
@@ -118,6 +127,11 @@ private:
 	float		m_scale;	// 論理解像度に対する物理画面の倍率
 	float		m_scaleX;
 	float		m_scaleY;
+	float		m_horizontalBorder;
+	float		m_verticalBorder;
+	float		m_unsafeSide;
+	float		m_uniformScaleFromSafeToUnsafe;
+	bool		m_isSafeAreaScreen;
 	CKLBNode*	m_gpRootNode;
 };
 

@@ -78,9 +78,7 @@ public:
 	void changeUV(float x, float y, float width, float height);
 
 	inline bool changeAsset(const char* asset) {
-		bool bResult = setAsset(asset);
-		m_pNode->markUpMatrix();
-		return bResult;
+		return setAsset(asset);
 	}
 
 	bool setMaskAsset(const char* asset);
@@ -94,7 +92,7 @@ private:
 	
 	void getUV      (CKLBImageAsset * pTex);		// テクスチャからUV値を取り込んでおく
 	void getSize    (CKLBImageAsset * pTex);	    // テクスチャからオリジナルサイズを取得する。
-	bool setAsset   (const char * asset);
+	bool setAsset   (const char * asset, bool useOriginalSize = false);
 private:
 	CKLBImageAsset	*	m_pTex;
 	u32					m_handle;

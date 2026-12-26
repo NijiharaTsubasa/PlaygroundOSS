@@ -39,8 +39,8 @@ CKLBDrawResource::setBorderless(bool hasNoBorder) {
 bool
 CKLBDrawResource::setLogicalResolution(int width, int height, float * other_matrix)
 {
-	m_width = width;
-	m_height = height;
+	m_width = width > 0 ? width : 1;
+	m_height = height > 0 ? height : 1;
 	/*
 	GLfloat matrix[16] = {
 		(2.0f/m_width),	0.0f,					0.0f,	0.0f,
@@ -49,23 +49,34 @@ CKLBDrawResource::setLogicalResolution(int width, int height, float * other_matr
 		-1.0f,			1.0f,					1.0f,	1.0f, };
 	*/
 
-	float scaleX = (float)m_phisical_width  / (float)m_width;
-	float scaleY = (float)m_phisical_height / (float)m_height;
-	m_scaleX = scaleX;
+	// Android 9.11 reserves equal side insets beyond 16:9, before fitting the game.
+	const float maxWidth = m_phisical_height * 16.0f / 9.0f;
+	m_isSafeAreaScreen = m_phisical_width > maxWidth;
+	const float inset = m_isSafeAreaScreen ? (m_phisical_width - maxWidth) * 0.5f : 0.0f;
+	const int safeWidth = (int)(m_phisical_width - 2.0f * inset);
+	const float scaleX = (float)m_phisical_width / m_width;
+	const float scaleY = (float)m_phisical_height / m_height;
+	m_scaleX = (float)safeWidth / m_width;
 	m_scaleY = scaleY;
-
-	m_scale = (scaleX < scaleY) ? scaleX : scaleY;
+	m_scale = (m_scaleX < m_scaleY) ? m_scaleX : m_scaleY;
+	m_uniformScaleFromSafeToUnsafe = (m_scaleX < m_scaleY) ? scaleX / m_scaleX : 1.0f;
 
 	m_vp_width	= m_width * m_scale;
 	m_vp_height = m_height * m_scale;
 
-	// 画面内の原点位置 m_ox, m_oy を計算
-	m_ox = (m_phisical_width  - m_vp_width ) / 2;
-	m_oy = (m_phisical_height - m_vp_height) / 2;
+	// Center within the safe area. Only the physical origin includes the inset.
+	const int borderX = (safeWidth - m_vp_width) / 2;
+	const int borderY = (m_phisical_height - m_vp_height) / 2;
+	m_ox = (int)(borderX + inset);
+	m_oy = borderY;
+	const float inverseScale = 1.0f / m_scale;
+	m_horizontalBorder = borderX * inverseScale;
+	m_verticalBorder = borderY * inverseScale;
+	m_unsafeSide = (float)(int)(inset * inverseScale);
 
 	// Select if 0,0 in coordinate is screen physical 0,0
-	float glTX		= m_hasBorder ? -1.0f				: (-1.0f) + ((m_phisical_width  - (m_width  * m_scale)) / (float)m_phisical_width );
-	float glTY		= m_hasBorder ? +1.0f				: (+1.0f) - ((m_phisical_height - (m_height * m_scale)) / (float)m_phisical_height);
+	float glTX		= m_hasBorder ? -1.0f : -1.0f + m_ox * (2.0f / m_phisical_width);
+	float glTY		= m_hasBorder ? +1.0f : +1.0f - m_oy * (2.0f / m_phisical_height);
 
 	// Viewport pixel count width/height same as logical size ?
 	// Yes : has border

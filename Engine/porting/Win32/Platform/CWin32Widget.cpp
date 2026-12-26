@@ -20,6 +20,7 @@
 #include <ExDisp.h>
 #include <comdef.h>
 #include <ctime>
+#include "CommonDefine.h"
 
 CWin32Widget *  CWin32Widget::m_pBegin   = NULL;
 CWin32Widget *  CWin32Widget::m_pEnd     = NULL;

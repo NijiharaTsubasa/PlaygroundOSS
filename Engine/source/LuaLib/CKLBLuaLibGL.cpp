@@ -17,6 +17,7 @@
 #include "CKLBDrawTask.h"
 #include "TextureManagement.h"
 #include "CKLBTouchPad.h"
+#include "CKLBUICover.h"
 
 static CKLBLuaLibGL libdef(0);
 
@@ -27,6 +28,13 @@ CKLBLuaLibGL::~CKLBLuaLibGL() {}
 void
 CKLBLuaLibGL::addLibrary()
 {
+	addFunction("GL_GetRenderingAPI",		CKLBLuaLibGL::luaGLGetRenderingAPI		);
+	addFunction("GL_GetPhysicalSize",		CKLBLuaLibGL::luaGLGetPhysicalSize		);
+	addFunction("GL_GetUnsafeAreaSize",		CKLBLuaLibGL::luaGLGetUnsafeAreaSize	);
+	addFunction("GL_IsSafeAreaScreen",		CKLBLuaLibGL::luaGLIsSafeAreaScreen		);
+	addFunction("GL_GetUniformScaleFromSafeToUnsafe", CKLBLuaLibGL::luaGLGetUniformScaleFromSafeToUnsafe);
+	addFunction("GL_ComputeMatrixFromToRect", CKLBLuaLibGL::luaGLComputeMatrixFromToRect);
+	addFunction("GL_BGBorder",				CKLBLuaLibGL::luaGLBGBorder				);
 	addFunction("GL_SetResolution",			CKLBLuaLibGL::luaGLSetResolution		);
 	addFunction("GL_GetHorizontalBorder",	CKLBLuaLibGL::luaGLGetHorizontalBorder	);
 	addFunction("GL_GetVerticalBorder",		CKLBLuaLibGL::luaGLGetVerticalBorder	);
@@ -48,6 +56,18 @@ CKLBLuaLibGL::addLibrary()
   addFunction("GL_GetScreenScale",    CKLBLuaLibGL::luaGLGetScreenScale);
 }
 
+int
+CKLBLuaLibGL::luaGLGetRenderingAPI(lua_State * L)
+{
+	CLuaState lua(L);
+#ifdef OPENGL2
+	lua.retInt(2);
+#else
+	lua.retInt(1);
+#endif
+	return 1;
+}
+
 /*static*/
 int CKLBLuaLibGL::luaGLUnloadTexture (lua_State * L) {
 	CLuaState lua(L);
@@ -65,10 +85,74 @@ int CKLBLuaLibGL::luaGLReloadTexture (lua_State * L) {
 }
 
 /*static*/
+int CKLBLuaLibGL::luaGLGetPhysicalSize(lua_State * L) {
+	CLuaState lua(L);
+	CKLBDrawResource& draw = CKLBDrawResource::getInstance();
+	lua.retInt(draw.physicalWidth());
+	lua.retInt(draw.physicalHeight());
+	return 2;
+}
+
+int CKLBLuaLibGL::luaGLGetUnsafeAreaSize(lua_State * L) {
+	CLuaState lua(L);
+	const int side = lua.numArgs() > 0 ? lua.getInt(1) : -1;
+	if (side < 0 || side > 3) {
+		lua.retBoolean(false);
+	} else {
+		lua.retFloat(CKLBDrawResource::getInstance().unsafeAreaSize(side));
+	}
+	return 1;
+}
+
+int CKLBLuaLibGL::luaGLIsSafeAreaScreen(lua_State * L) {
+	CLuaState lua(L);
+	lua.retBoolean(CKLBDrawResource::getInstance().isSafeAreaScreen());
+	return 1;
+}
+
+int CKLBLuaLibGL::luaGLGetUniformScaleFromSafeToUnsafe(lua_State * L) {
+	CLuaState lua(L);
+	lua.retFloat(CKLBDrawResource::getInstance().uniformScaleFromSafeToUnsafe());
+	return 1;
+}
+
+int CKLBLuaLibGL::luaGLComputeMatrixFromToRect(lua_State * L) {
+	CLuaState lua(L);
+	if (lua.numArgs() < 8) {
+		lua.retBoolean(false);
+		return 1;
+	}
+	const float left = lua.getFloat(1);
+	const float top = lua.getFloat(2);
+	const float width = lua.getFloat(3) - left;
+	const float height = lua.getFloat(4) - top;
+	const float dstLeft = lua.getFloat(5);
+	const float dstTop = lua.getFloat(6);
+	const float dstWidth = lua.getFloat(7) - dstLeft;
+	const float dstHeight = lua.getFloat(8) - dstTop;
+	lua.retFloat(dstWidth / width);
+	lua.retFloat(0.0f);
+	lua.retFloat(0.0f);
+	lua.retFloat(dstHeight / height);
+	// The 9.11 binding subtracts the unscaled source origin.
+	lua.retFloat(dstLeft - left);
+	lua.retFloat(dstTop - top);
+	return 6;
+}
+
+int CKLBLuaLibGL::luaGLBGBorder(lua_State * L) {
+	CLuaState lua(L);
+	if (lua.numArgs() < 10) {
+		lua.retBoolean(false);
+		return 1;
+	}
+	return CKLBTaskFactory<CKLBUICover>::createFactory(L);
+}
+
 int CKLBLuaLibGL::luaGLGetHorizontalBorder	(lua_State * L) {
 	CLuaState lua(L);
 	CKLBDrawResource& draw = CKLBDrawResource::getInstance();
-	lua.retInt(draw.ox());
+	lua.retFloat(draw.horizontalBorder());
 	return 1;
 }
 
@@ -76,7 +160,7 @@ int CKLBLuaLibGL::luaGLGetHorizontalBorder	(lua_State * L) {
 int CKLBLuaLibGL::luaGLGetVerticalBorder	(lua_State * L) {
 	CLuaState lua(L);
 	CKLBDrawResource& draw = CKLBDrawResource::getInstance();
-	lua.retInt(draw.oy());
+	lua.retFloat(draw.verticalBorder());
 	return 1;
 }
 

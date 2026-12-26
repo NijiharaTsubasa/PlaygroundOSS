@@ -447,6 +447,9 @@
     <ClInclude Include="..\..\source\UISystem\CKLBUICanvas.h">
       <Filter>Source Files\UISystem\Task</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\source\UISystem\CKLBUICover.h">
+      <Filter>Source Files\UISystem\Task</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\source\UISystem\CKLBUIClip.h">
       <Filter>Source Files\UISystem\Task</Filter>
     </ClInclude>
@@ -1491,6 +1494,9 @@
       <Filter>Source Files\UISystem\Elements</Filter>
     </ClCompile>
     <ClCompile Include="..\..\source\UISystem\CKLBUICanvas.cpp">
+      <Filter>Source Files\UISystem\Task</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\source\UISystem\CKLBUICover.cpp">
       <Filter>Source Files\UISystem\Task</Filter>
     </ClCompile>
     <ClCompile Include="..\..\source\UISystem\CKLBUIClip.cpp">

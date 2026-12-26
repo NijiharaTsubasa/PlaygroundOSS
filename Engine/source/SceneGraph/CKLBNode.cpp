@@ -735,6 +735,26 @@ void CKLBNode::setRender(CKLBRenderCommand* pRender, u32 indexRender) {
 	}
 }
 
+void CKLBNode::setRenderState(SRenderState* state) {
+	// Match the 9.11 task binding's limit on pending nodes, not on tree depth.
+	enum { MAX_PENDING = 40 };
+	CKLBNode* pending[MAX_PENDING];
+	int count = 0;
+	pending[count++] = this;
+	while (count) {
+		CKLBNode* node = pending[--count];
+		for (u32 i = 0; i < node->m_renderCount; ++i) {
+			CKLBRenderCommand* cmd = node->m_pRender[i];
+			if (cmd && cmd->m_commandType == RENDERCOMMAND_SPRITE) {
+				static_cast<CKLBSprite*>(cmd)->setRenderState(state);
+			}
+		}
+		for (CKLBNode* child = node->m_pChild; child && count < MAX_PENDING; child = child->m_pBrother) {
+			pending[count++] = child;
+		}
+	}
+}
+
 void CKLBNode::setRenderRef(CKLBRenderCommand* pRender, u32 indexRender) {
 	klb_assert((indexRender < m_renderCount), "wrong indexRender");
 	m_pRender[indexRender] = pRender;

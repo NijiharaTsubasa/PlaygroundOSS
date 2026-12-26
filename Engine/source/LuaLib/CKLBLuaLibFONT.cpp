@@ -166,12 +166,12 @@ int CKLBLuaLibFONT::luaFontLoad(lua_State * L)
 	CLuaState lua(L);
 	int argc = lua.numArgs();
 	bool res = false;
-	if (argc == 2) {
+	if (argc == 2 || argc == 3) {
 		const char* fontName = lua.getString(1);
 		const char* fontFile = lua.getString(2);
 		CPFInterface& pfif = CPFInterface::getInstance();
-		
-		res = pfif.platform().registerFont(fontName,fontFile,true);
+		const bool makeDefault = (argc == 2) || lua.getBool(3);
+		res = pfif.platform().registerFont(fontName, fontFile, makeDefault);
 	}
 
 	lua.retBool(res);

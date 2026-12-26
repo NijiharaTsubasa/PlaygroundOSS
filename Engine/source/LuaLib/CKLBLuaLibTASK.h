@@ -18,6 +18,8 @@
 
 #include "ILuaFuncLib.h"
 
+class CKLBNode;
+
 class CKLBLuaLibTASK : public ILuaFuncLib
 {
 private:
@@ -32,6 +34,9 @@ private:
 
 	static int getProperty		(lua_State * L);
 	static int setProperty		(lua_State * L);
+	static CKLBNode* getUINode	(CLuaState& lua);
+	static int setMatrix		(lua_State * L);
+	static int setRenderState	(lua_State * L);
 	static int killTask			(lua_State * L);
 	static int isKill			(lua_State * L);
 	static int registerKill		(lua_State * L);

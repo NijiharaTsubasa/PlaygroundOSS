@@ -272,6 +272,7 @@ public:
 	u16			getLayer			()	{ return m_layer;	}
 
 	void		setRender			(CKLBRenderCommand* pRender, u32 index = 0);
+	void		setRenderState		(SRenderState* state);
 
 	void		setRenderOnDestroy	(bool delete_) { this->m_deleteRender = delete_; }
 

@@ -35,6 +35,7 @@
 // UI Task
 #include "CKLBUIActivityIndicator.h"
 #include "CKLBUICanvas.h"
+#include "CKLBUICover.h"
 #include "CKLBUIClip.h"
 #include "CKLBUIControl.h"
 #include "CKLBUIDebugItem.h"
@@ -86,6 +87,7 @@ bool EngineTaskReference()
 	// UI Task
 	bResult = bResult && getFactoryFunc<CKLBUIActivityIndicator>();
 	bResult = bResult && getFactoryFunc<CKLBUICanvas>();
+	bResult = bResult && getFactoryFunc<CKLBUICover>();
 	bResult = bResult && getFactoryFunc<CKLBUIClip>();
 	bResult = bResult && getFactoryFunc<CKLBUIControl>();
 	bResult = bResult && getFactoryFunc<CKLBUIDebugItem>();

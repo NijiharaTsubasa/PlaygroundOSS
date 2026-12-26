@@ -16,6 +16,8 @@
 #include "CKLBLuaLibTASK.h"
 #include "CKLBBinArray.h"
 #include "CKLBLuaPropTask.h"
+#include "CKLBUITask.h"
+#include "CKLBNode.h"
 #include "CLuaState.h"
 #include "CKLBLuaEnv.h"
 ;
@@ -31,6 +33,8 @@ CKLBLuaLibTASK::addLibrary()
 	// プロパティタスク操作
     addFunction("TASK_getProperty",		CKLBLuaLibTASK::getProperty);
     addFunction("TASK_setProperty",		CKLBLuaLibTASK::setProperty);
+	addFunction("TASKUI_setMatrix",		CKLBLuaLibTASK::setMatrix);
+	addFunction("TASKUI_setRenderState",	CKLBLuaLibTASK::setRenderState);
 
 	// タスク破棄
 	addFunction("TASK_kill",			CKLBLuaLibTASK::killTask);
@@ -86,6 +90,49 @@ CKLBLuaLibTASK::setProperty(lua_State * L)
 #endif
     if(pTask->getTaskType() < CKLBTask::TASK_LUA_PROPERTY) return 0;
     return ((CKLBLuaPropTask *)pTask)->setPropertyByScript(L);    
+}
+
+CKLBNode*
+CKLBLuaLibTASK::getUINode(CLuaState& lua)
+{
+	if (!lua.numArgs() || lua.isNil(1)) return NULL;
+	CKLBTask* task = (CKLBTask*)lua.getPointer(1);
+	if (!task || !CKLBTaskMgr::getInstance().isExistTask(task) || task->getTaskType() != CKLBTask::TASK_LUA_UI) return NULL;
+	return static_cast<CKLBUITask*>(task)->getNode();
+}
+
+int
+CKLBLuaLibTASK::setMatrix(lua_State * L)
+{
+	CLuaState lua(L);
+	CKLBNode* node = getUINode(lua);
+	if (!node) return 0;
+	const bool valid = lua.numArgs() >= 7;
+	if (valid) {
+		float* matrix = node->setMatrix();
+		for (int i = MAT_A; i <= MAT_TY; ++i) {
+			matrix[i] = lua.getFloat(i + 2);
+		}
+	}
+	lua.retBool(valid);
+	return 1;
+}
+
+int
+CKLBLuaLibTASK::setRenderState(lua_State * L)
+{
+	CLuaState lua(L);
+	if (!lua.numArgs()) {
+		lua.retBool(false);
+		return 1;
+	}
+	CKLBNode* node = getUINode(lua);
+	if (!node) return 0;
+	const int mode = lua.numArgs() >= 2 ? lua.getInt(2) : 0;
+	SRenderState* state = CKLBRenderingManager::getInstance().getSpriteBlendState(mode);
+	if (state) node->setRenderState(state);
+	lua.retBool(true);
+	return 1;
 }
 
 int

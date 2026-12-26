@@ -182,7 +182,12 @@ public:
 
 	void		switchImage	    (CKLBImageAsset* pImage);
 	void		setMask		    (CKLBImageAsset* pMask);
-	void		setRenderState	(SRenderState* pState) { m_pState = pState; }
+	void		setRenderState	(SRenderState* pState) {
+		if (m_pState != pState) {
+			m_pState = pState;
+			m_uiStatus |= FLAG_BUFFERSHIFT; // A new batch uses different local indices.
+		}
+	}
 	void		setClickID	    (u32 id);
 protected:
 	virtual	void setColor		(const float* vec4);
@@ -321,6 +326,9 @@ public:
 	void		dump					(u32 mask);
 	void		dumpMetrics				();
 SRenderState*	getTextState			()	        { return &textState; }
+	SRenderState* getSpriteBlendState(int mode) {
+		return (mode >= SRenderState::NO_ALPHA && mode <= SRenderState::ADDITIVE) ? &m_spriteBlend[mode] : NULL;
+	}
 	void		setRenderMode			(u32 mode);
 
 	void		renderOverdraw			(u32 mode)	{ m_bRenderOverDraw = mode; }
@@ -400,6 +408,13 @@ private:
 	CBuffer*				m_pColBuffer;
 	SRenderState			state;
 	SRenderState			textState;
+	SRenderState			m_spriteBlend[SRenderState::ADDITIVE + 1];
+	SRenderState*			m_pBatchBlend;
+	SRenderState* spriteBlend(CKLBSprite* sprite) {
+		// Existing sprites use the command state, including the legacy text path.
+		SRenderState* s = sprite->m_pState;
+		return (s == &state || s == &textState) ? NULL : s;
+	}
 	SRenderState*			m_pCurrState;
 
 	CShader*				m_pVShader;

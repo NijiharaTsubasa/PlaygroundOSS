@@ -189,6 +189,7 @@ typedef long long unsigned int u64;
 
 #define CLS_KLBUIBUTTON		(80| CLS_KLBUSERTASK)
 #define CLS_KLBPACKERCTRL	(81| CLS_KLBENGINECLASS)
+#define CLS_KLBUICOVER		(82| CLS_KLBUSERTASK)
 
 //
 // Engine Assets

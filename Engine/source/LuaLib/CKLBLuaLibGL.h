@@ -30,6 +30,13 @@ public:
 	void addLibrary();
 
 private:
+	static int luaGLGetRenderingAPI		(lua_State * L);
+	static int luaGLGetPhysicalSize		(lua_State * L);
+	static int luaGLGetUnsafeAreaSize	(lua_State * L);
+	static int luaGLIsSafeAreaScreen	(lua_State * L);
+	static int luaGLGetUniformScaleFromSafeToUnsafe(lua_State * L);
+	static int luaGLComputeMatrixFromToRect(lua_State * L);
+	static int luaGLBGBorder			(lua_State * L);
 	static int luaGLSetResolution		(lua_State * L);
 	static int luaGLClearColor			(lua_State * L);
 	static int luaGLUseImageOffset		(lua_State * L);

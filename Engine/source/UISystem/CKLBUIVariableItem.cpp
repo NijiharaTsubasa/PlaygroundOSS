@@ -188,14 +188,18 @@ CKLBUIVariableItem::initCore(u32 order, float x, float y, float width, float hei
 }
 
 bool
-CKLBUIVariableItem::setAsset(const char * asset)
+CKLBUIVariableItem::setAsset(const char * asset, bool useOriginalSize)
 {
 	u32 handle = 0;
 	CKLBImageAsset * pTex = NULL;
 	if(asset) {
 		pTex = (CKLBImageAsset *)CKLBUtility::loadAssetScript(asset, &handle);
 	}
-	bool ret;
+	getSize(pTex);
+	if(useOriginalSize) {
+		m_width  = m_org_width;
+		m_height = m_org_height;
+	}
 
 	if(!pTex) {
 		m_pDynSprite->setVICount(4,6); // Default no display.
@@ -207,8 +211,6 @@ CKLBUIVariableItem::setAsset(const char * asset)
 		pIdxBuff[3] = 1;
 		pIdxBuff[4] = 2;
 		pIdxBuff[5] = 3;
-
-		ret = false;
 	} else {
 		m_pDynSprite->setVICount(pTex->getVertexCount(),pTex->getIndexCount());
 		u16* pIdxBuff = m_pDynSprite->getSrcIndexBuffer();
@@ -219,34 +221,20 @@ CKLBUIVariableItem::setAsset(const char * asset)
 
 		// 今回ロードしたassetを設定する
 		getUV(pTex);
-		getSize(pTex);
-
-		m_pDynSprite->setTexture(pTex);
-
-		m_pNode->markUpMatrixAndColor();
-		// 以前にロードしたassetは破棄する
-		if(m_pTex && m_handle) {
-			CKLBDataHandler::releaseHandle(m_handle);
-			KLBDELETEA(m_asset);
-		}
-		// 今回ロードしたassetを保持する
-		m_pTex   = pTex;
-		m_handle = handle;
-		m_asset  = CKLBUtility::copyString(asset);
-		setStrC(m_asset, (asset) ? asset : "");
-
-		SKLBRect * pRect = pTex->getSize();
-
-		m_org_width  = pRect->getWidth();
-		m_org_height = pRect->getHeight();
-		ret = true;
 	}
+	// A cleared image must not reuse the previous texture's vertices or UVs.
+	m_pDynSprite->setTexture(pTex);
+	setStrC(m_asset, pTex ? asset : "");
+	if(m_handle) CKLBDataHandler::releaseHandle(m_handle);
+	m_pTex = pTex;
+	m_handle = handle;
+	m_pNode->markUpMatrixAndColor();
 
 	// 指定サイズから頂点データを生成する
 	createArrVert(m_width, m_height);
 	m_pDynSprite->mark(CKLBDynSprite::MARK_CHANGE_UV | CKLBDynSprite::MARK_CHANGE_XY | FLAG_BUFFERSHIFT);
 
-	return ret;
+	return pTex != NULL;
 }
 
 bool
@@ -291,6 +279,10 @@ CKLBUIVariableItem::getUV(CKLBImageAsset * pTex)
 void
 CKLBUIVariableItem::getSize(CKLBImageAsset * pTex)
 {
+	if(!pTex) {
+		m_org_width = m_org_height = 1.0f;
+		return;
+	}
 	// klb_assert(pTex->hasStandardAttribute(CKLBImageAsset::IS_STANDARD_RECT), "Must use a standard rectangular image in VariableItem task.");
 	SKLBRect * pRect = pTex->getSize();
 	m_org_width = pRect->getWidth();
@@ -413,9 +405,9 @@ CKLBUIVariableItem::commandUI(CLuaState& lua, int argc, int cmd)
 	case UI_VARITEM_CHANGE_ASSET:
 		{
 			bool bResult = false;
-			if(argc == 3) {
+			if(argc == 3 || argc == 4) {
 				const char * asset = (lua.isNil(3)) ? NULL : lua.getString(3);
-				bResult = changeAsset(asset);
+				bResult = setAsset(asset, argc == 4 && !lua.isNil(4) && lua.getBool(4));
 			}
 			lua.retBoolean(bResult);
 			ret = 1;

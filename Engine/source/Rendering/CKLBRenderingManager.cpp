@@ -215,6 +215,9 @@ bool CKLBRenderingManager::setup(u16 maxVertexCount, u16 maxIndexCount) {
 #else
 	state.setBlend(SRenderState::ALPHA);
 #endif
+	m_spriteBlend[SRenderState::NO_ALPHA].setBlend(SRenderState::NO_ALPHA);
+	m_spriteBlend[SRenderState::ALPHA].setBlend(SRenderState::ALPHA);
+	m_spriteBlend[SRenderState::ADDITIVE].setBlend(SRenderState::ADDITIVE);
 	// state.setTextMode(false); UNDEFINED BY DEFAULT.
 
 	// Dest
@@ -852,7 +855,9 @@ void CKLBRenderingManager::emitDrawCall(	u16*			pIndexCounter,
 	m_pColBuffer->updateComplete(offsetVertexHead); // In vertex count
 
 	CKLBOGLWrapper&		pOGLMgr	= CKLBOGLWrapper::getInstance();
-	pOGLMgr.applyState(m_pCurrState);
+	if (m_pBatchBlend) pOGLMgr.applyState(m_pBatchBlend);
+	// Scissor commands are independent of the sprite blend overrides.
+	if (!m_pBatchBlend || m_pCurrState != &state) pOGLMgr.applyState(m_pCurrState);
 
 	if (pTexture2 != g_textureMask) {
 
@@ -946,6 +951,11 @@ void CKLBRenderingManager::emitDrawCall(	u16*			pIndexCounter,
 	#endif
 	}
 
+	if (m_pBatchBlend) {
+		pOGLMgr.applyState(&state);
+		if (m_pCurrState != &state) pOGLMgr.applyState(m_pCurrState);
+		m_pBatchBlend = NULL;
+	}
 	*offsetVertex	 = offsetVertexHead;
 	*offsetIndex	+= indexCount;  
 }
@@ -1192,6 +1202,7 @@ void CKLBRenderingManager::drawOverdraw() {
 
 	// Default
 	m_pCurrState	= &state;
+	m_pBatchBlend	= NULL;
 	// Default
 	m_pCurrShader	= m_pShaderInstance;
 	m_stackShaderIdx= 0;
@@ -1252,8 +1263,10 @@ void CKLBRenderingManager::drawOverdraw() {
 				CKLBSprite* pSpr = (CKLBSprite*)pCommand;
 
 				if ((pSpr->m_uiVertexCount != 0) && (!(pCommand->m_commandType & RENDERCOMMAND_IGNORE))) {	// TODO OPTIMIZE : Empty sprite could be optimized to be skipped once.
-					if ((pSpr->m_pTexture != pLastTexture) /*|| (m_pCurrState != pSpr->m_pState)*/ || (pSpr->m_pMaskTexture != pLastTextureMask)) {
+					SRenderState* blend = spriteBlend(pSpr);
+					if ((pSpr->m_pTexture != pLastTexture) || (m_pBatchBlend != blend) || (pSpr->m_pMaskTexture != pLastTextureMask)) {
 						emitDrawCall		(&indexCount, &offsetIndex, &offsetVertex, offsetVertexHead, bTex ? pLastTexture : NULL ,pLastTextureMask);
+						m_pBatchBlend		= blend;
 						colorIndex++;
 						ptrUVMask			= m_maskUVPtr;
 						indexVCount  = 0; // Reset index counter.
@@ -1451,6 +1464,7 @@ void CKLBRenderingManager::draw() {
 
 	// Default
 	m_pCurrState	= &state;
+	m_pBatchBlend	= NULL;
 	// Default
 	m_pCurrShader	= m_pShaderInstance;
 	m_stackShaderIdx= 0;
@@ -1499,16 +1513,14 @@ void CKLBRenderingManager::draw() {
 				#ifdef DEBUG_PERFORMANCE
 					m_spriteCount++;
 				#endif
-					if ((pSpr->m_pTexture != pLastTexture) /*|| (m_pCurrState != pSpr->m_pState)*/ || (pSpr->m_pMaskTexture != pLastTextureMask)) {
+					SRenderState* blend = spriteBlend(pSpr);
+					if ((pSpr->m_pTexture != pLastTexture) || (m_pBatchBlend != blend) || (pSpr->m_pMaskTexture != pLastTextureMask)) {
 					#ifdef DEBUG_PERFORMANCE  
-						m_textureChange++;
+						if (m_pBatchBlend != blend) m_renderStateChange++;
+						if (pSpr->m_pTexture != pLastTexture || pSpr->m_pMaskTexture != pLastTextureMask) m_textureChange++;
 					#endif
-						/* m_pState from sprite is garbage for now. (unused, not set in constructor)
-						if (pSpr->m_pState) {
-							m_pCurrState = pSpr->m_pState; // BEFORE draw call.
-						}*/
-
 						emitDrawCall		(&indexCount, &offsetIndex, &offsetVertex, offsetVertexHead, pLastTexture,pLastTextureMask);
+						m_pBatchBlend		= blend;
 						ptrUVMask			= m_maskUVPtr;
 						indexVCount  = 0; // Reset index counter.
 						pLastTexture		= pSpr->m_pTexture;
