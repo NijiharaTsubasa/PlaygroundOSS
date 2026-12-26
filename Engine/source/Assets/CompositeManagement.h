@@ -189,7 +189,7 @@ public:
 	};
 private:
 	bool init();
-	bool createSubTreeRecursive(u16 groupID, CKLBUITask* pParentTask, CKLBNode* parent, CKLBInnerDef* parentTemplate, u32 priorityOffset);
+	bool createSubTreeRecursive(u16 groupID, CKLBUITask* pParentTask, CKLBNode* parent, CKLBInnerDef* templateDef, u32 priorityOffset, float parentWidth, float parentHeight);
 
 	void setupNode(CKLBInnerDef* templateDef, CKLBNode* node);
 	void setupTask(CKLBInnerDef* templateDef, CKLBUITask* tsk);
@@ -372,6 +372,7 @@ public:
 	u8	volAudioDown;
 
 	u8	flag[4];
+	u8	anchor;
 	u8	fit;
 	bool	visible;
 };

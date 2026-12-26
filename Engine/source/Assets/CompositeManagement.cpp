@@ -16,6 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "CompositeManagement.h"
+#include "CKLBDrawTask.h"
 #include "mem.h"
 #include "CKLBUISystem.h"
 #include "CKLBNodeVirtualDocument.h"
@@ -206,6 +207,9 @@ CKLBInnerDef::CKLBInnerDef()
 ,priority	(0)
 ,spline		(NULL)
 ,propertyBag(NULL)
+,x          (0)
+,y          (0)
+,anchor     (0)
 ,visible	(true)
 ,volAudioDown	(100)
 ,volAudioUp		(100)
@@ -555,6 +559,11 @@ int CKLBCompositeAsset::readInt(long long integerVal)
 		break;
 	case FONT_SIZE_FIELD:
 		m_pCurrInnerDef->fontSize = (u16)integerVal;
+		break;
+	case ANCHOR:
+	case ANCHOR_X:
+	case ANCHOR_Y:
+		m_pCurrInnerDef->anchor |= (u8)integerVal;
 		break;
 	case FIT_FIELD:
 		m_pCurrInnerDef->fit = (u8)integerVal;
@@ -1102,7 +1111,7 @@ static const key_name_value keywords5[] = {
 
 static const key_name_value keywords6[] = {
 	// Size 6
-	{ "anchor",(sizeof("anchor") - 1),CKLBCompositeAsset::ANCHOR }, //防炸
+	{ "anchor",(sizeof("anchor") - 1),CKLBCompositeAsset::ANCHOR },
 
 	{"asset0",(sizeof("asset0")-1),CKLBCompositeAsset::ASSET_FIELD + 0},
 	{"asset1",(sizeof("asset1")-1),CKLBCompositeAsset::ASSET_FIELD + 1},
@@ -1423,7 +1432,7 @@ CKLBNode* CKLBCompositeAsset::createSubTree(u32 /*priorityBase*/) {
 
 CKLBNode* CKLBCompositeAsset::createSubTree(CKLBUITask* pParentTask,u32 priorityBase) {
 	// Node have priority set into data stream.
-	if ((m_recCount == 0) && m_rootParent && m_root && createSubTreeRecursive(m_groupID, pParentTask, m_rootParent, m_root, priorityBase)) {
+	if ((m_recCount == 0) && m_rootParent && m_root && createSubTreeRecursive(m_groupID, pParentTask, m_rootParent, m_root, priorityBase, 0, 0)) {
 		m_recCount = 0;
 		return m_rootParent->getChild();			
 	} else {
@@ -1768,7 +1777,27 @@ void CKLBCompositeAsset::setupNode(CKLBInnerDef* templateDef, CKLBNode* node) {
 	}
 }
 
-bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParentTask, CKLBNode* parent, CKLBInnerDef* templateDef, u32 priorityOffset) {
+bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParentTask, CKLBNode* parent, CKLBInnerDef* templateDef, u32 priorityOffset, float parentWidth, float parentHeight) {
+	// Resolve per instance: cached forms can be reused with different screen borders.
+	const bool root = templateDef == m_root;
+	const bool list = templateDef->classID == LIST_CLASSID;
+	const float width = root ? m_width : (list ? templateDef->clipw : templateDef->width);
+	const float height = root ? m_height : (list ? templateDef->cliph : templateDef->height);
+	float nodeX = templateDef->x;
+	float nodeY = templateDef->y;
+	const u8 anchor = templateDef->anchor;
+	if (!root && anchor) {
+		const CKLBDrawResource& draw = CKLBDrawResource::getInstance();
+		const bool right = (anchor & 1) != 0;
+		const bool bottom = (anchor & 2) != 0;
+		// Border anchors extend to the safe edge; outer anchors also include the inset.
+		float dx = (anchor & (8 | 32)) ? draw.horizontalBorder() : 0.0f;
+		float dy = (anchor & (16 | 64)) ? draw.verticalBorder() : 0.0f;
+		if (anchor & 32) dx += draw.unsafeAreaSize(right ? 1 : 0);
+		if (anchor & 64) dy += draw.unsafeAreaSize(bottom ? 3 : 2);
+		nodeX = right ? parentWidth - nodeX - width + dx : nodeX - dx;
+		nodeY = bottom ? parentHeight - nodeY - height + dy : nodeY - dy;
+	}
 	bool res					= true; // Success by default.
 	CKLBNode* pNode				= NULL;
 	CKLBAssetManager& pAssetMgr = CKLBAssetManager::getInstance();
@@ -1852,8 +1881,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					pParentTask, 
 					parent,
 					templateDef->flag[0] ? true : false,
-					templateDef->x,
-					templateDef->y,
+					nodeX,
+					nodeY,
 					templateDef->width,
 					templateDef->height,
 					url,	// URL
@@ -1887,8 +1916,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					pParentTask,
 					parent,
 					newPrio, //templateDef->priority,
-					templateDef->x,
-					templateDef->y,
+					nodeX,
+					nodeY,
 					templateDef->sw,
 					templateDef->sh,
 					templateDef->width,
@@ -1930,8 +1959,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					parent,
 					newPrio, //templateDef->priority,
 					templateDef->priorityClipStart,
-					templateDef->x,
-					templateDef->y,
+					nodeX,
+					nodeY,
 					tex_table,
 					templateDef->sx,
 					templateDef->sy,
@@ -1960,8 +1989,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					pParentTask,
 					parent,
 					newPrio, // templateDef->priority,
-					templateDef->x,
-					templateDef->y,
+					nodeX,
+					nodeY,
 					templateDef->width,
 					templateDef->height,
 					templateDef->assets[0] ? addAssetPrefix(filterDB(templateDef->assets[0]->string)) : NULL,
@@ -1990,8 +2019,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 				}
 
 				CKLBUIScrollBar* tsk = CKLBUIScrollBar::create(pParentTask,parent,newPrio,
-					templateDef->x,
-					templateDef->y,
+					nodeX,
+					nodeY,
 					templateDef->width,
 					templateDef->height,
 					filterDBInt(templateDef->dbField[DB_VAR_MIN],   templateDef->variable[VAR_MIN]),
@@ -2024,8 +2053,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 				}
 
 				CKLBUICanvas* tsk = CKLBUICanvas::create(pParentTask,parent,newPrio,
-					templateDef->x,
-					templateDef->y,
+					nodeX,
+					nodeY,
 					templateDef->variable[VAR_MAXVERTEX],
 					templateDef->variable[VAR_MAXINDEX],
 					cb
@@ -2045,8 +2074,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 			{
 				CKLBUIScale9* tsk = CKLBUIScale9::create(
 					pParentTask,parent,newPrio,
-					templateDef->x,
-					templateDef->y,
+					nodeX,
+					nodeY,
 					templateDef->width,
 					templateDef->height,
 					templateDef->assets[0] ? addAssetPrefix(filterDB(templateDef->assets[0]->string)) : NULL
@@ -2080,8 +2109,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					pParentTask,
 					parent,
 					newPrio, // templateDef->priority,
-					templateDef->x,
-					templateDef->y,
+					nodeX,
+					nodeY,
 					&tapArea,
 					templateDef->assets[0] ? addAssetPrefix(filterDB(templateDef->assets[0]->string)) : NULL,
 					templateDef->assets[1] ? addAssetPrefix(filterDB(templateDef->assets[1]->string)) : NULL,
@@ -2113,8 +2142,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					parent,
 					priorityOffset + templateDef->priority, 
 					priorityOffset + templateDef->priorityClipEnd,
-					templateDef->x,
-					templateDef->y,
+					nodeX,
+					nodeY,
 					templateDef->clipw, 
 					templateDef->cliph,
 					((templateDef->sx == 1) ?
@@ -2151,8 +2180,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					pParentTask, 
 					parent,
 					newPrio, 
-					templateDef->x,
-					templateDef->y,
+					nodeX,
+					nodeY,
 					templateDef->width, 
 					templateDef->height,
 					templateDef->assets[0] ? addAssetPrefix(filterDB(templateDef->assets[0]->string)) : NULL,
@@ -2175,8 +2204,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					pParentTask, 
 					parent,
 					newPrio,
-					templateDef->x,
-					templateDef->y,
+					nodeX,
+					nodeY,
 					templateDef->width, 
 					templateDef->height,
 					templateDef->assets[0] ? addAssetPrefix(filterDB(templateDef->assets[0]->string)) : NULL
@@ -2201,8 +2230,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					pParentTask, 
 					parent,
 					newPrio,
-					templateDef->x,
-					templateDef->y,
+					nodeX,
+					nodeY,
 					templateDef->width,
 					templateDef->height);
 
@@ -2220,7 +2249,7 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					parent->addNode(pNewNode);
 					pNode = pNewNode;
 					pNewNode->setTag(templateDef);
-					pNewNode->setTranslate(templateDef->x,templateDef->y);
+					pNewNode->setTranslate(nodeX,nodeY);
 					pNewNode->setScaleRotation(templateDef->xscale, templateDef->yscale,templateDef->rotation);
 				}
 			}
@@ -2243,8 +2272,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 
 				CKLBUITextInput* tsk = CKLBUITextInput::create(pParentTask,parent,
 					templateDef->flag[0] ? true : false,
-					templateDef->x,
-					templateDef->y,
+					nodeX,
+					nodeY,
 					templateDef->width,
 					templateDef->height,
 					txt,
@@ -2277,7 +2306,7 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 				const char * labelText = (templateDef->text)     ? templateDef->text->string		: "";
 				const u32 color = filterDBInt(templateDef->dbField[DB_VAL_COLOR], templateDef->color);
 				CKLBUILabel* label = CKLBUILabel::create(pParentTask, parent, newPrio,
-					templateDef->x, templateDef->y, color >> 24, color & 0xffffff,
+					nodeX, nodeY, color >> 24, color & 0xffffff,
 					fontname, templateDef->fontSize, filterDB(labelText), templateDef->flag[0],
 					templateDef->width > 0 ? templateDef->width : 0,
 					templateDef->height > 0 ? templateDef->height : 0, templateDef->fit);
@@ -2305,7 +2334,7 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 
 					parent->addNode(pElement, 0);
 					pElement->setScriptable(pParentTask);
-					pElement->setTranslate(templateDef->x,templateDef->y);	// Related to container issue.
+					pElement->setTranslate(nodeX,nodeY);	// Related to container issue.
 					pElement->setScaleRotation(templateDef->xscale, templateDef->yscale,templateDef->rotation);
 
 					pElement->setClickLeft	(templateDef->sx);
@@ -2348,7 +2377,7 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					pCont->setPriority(newPrio);
 					pCont->setScaleRotation(templateDef->xscale, templateDef->yscale,templateDef->rotation);
 					parent->addNode(pCont, 0);
-					pCont->setTranslate(templateDef->x,templateDef->y);
+					pCont->setTranslate(nodeX,nodeY);
 					pCont->setAsset(pAsset[NORMAL_ASSET ],	CKLBUIElement::NORMAL_ASSET		);
 					
 					pNode = pCont->getInnerNode();
@@ -2486,7 +2515,7 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 
 		// Recursively create the composite.
 		if (pNode) {
-			pNode->setTranslate(templateDef->x, templateDef->y);
+			pNode->setTranslate(nodeX, nodeY);
 			pNode->setScaleRotation(templateDef->xscale, templateDef->yscale,templateDef->rotation);
 			parent->addNode(pNode);
 		} else {
@@ -2507,7 +2536,7 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 	if (res && pNode) {
 		CKLBInnerDef* subList = templateDef->sub;
 		while (subList) {
-			res &= createSubTreeRecursive(groupID, pParentTask, pNode, subList, priorityOffset);
+			res &= createSubTreeRecursive(groupID, pParentTask, pNode, subList, priorityOffset, width, height);
 			subList = subList->next;
 		}
 	}
