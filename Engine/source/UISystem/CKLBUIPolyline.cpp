@@ -14,6 +14,8 @@
    limitations under the License.
 */
 #include "CKLBUIPolyline.h"
+#include "CKLBUtility.h"
+#include <algorithm>
 #include <math.h>
 #include <vector>
 
@@ -328,3 +330,6 @@ bool CKLBUIPolyline2::build(u32 rgb, u8 alpha, float width, bool smooth)
 	getNode()->markUpMatrixAndColor();
 	return true;
 }
+
+// Keep both graph factories in the same linked translation unit.
+#include "CKLBUIPolygon.inl"
