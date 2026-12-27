@@ -129,7 +129,7 @@ public:
 #endif
         }
         if(bResult) {
-			lua.retPointer(pTask);
+			lua.retTask(pTask);
 		} else {
 			CKLBTaskMgr::getInstance().setCurrentTask(pTask);
             KLBDELETE(pTask);

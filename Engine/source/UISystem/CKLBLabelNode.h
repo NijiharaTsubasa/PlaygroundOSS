@@ -65,6 +65,13 @@ public:
 	void		setPriority		(u32 renderPriority);
 
 	void		forceRefresh	()  { if (m_pLabel) m_pLabel->forceRefresh(); }
+	float getContentWidth() const { return m_pLabel ? m_pLabel->getContentWidth() : 0; }
+	void setMarqueeOffset(s32 offset) {
+		if (m_pLabel) {
+			m_pLabel->setMarqueeOffset(offset);
+			m_pLabel->setViewPortPos(0, 0);
+		}
+	}
 
 	static bool setDefaultFont  (const char * fontname = 0);
 	static void release         ();

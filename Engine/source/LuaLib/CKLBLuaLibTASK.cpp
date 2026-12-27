@@ -59,7 +59,7 @@ CKLBLuaLibTASK::getProperty(lua_State * L)
 	if(lua.numArgs() != 1) return 0;
     if(lua.isNil(1)) return 0;
 
-	CKLBLuaTask * pTask = (CKLBLuaTask *)lua.getPointer(1);
+	CKLBLuaTask * pTask = (CKLBLuaTask *)lua.getTask(1);
 	if(!pTask) return 0;
 
 	CHECKTASK(pTask);
@@ -79,7 +79,7 @@ CKLBLuaLibTASK::setProperty(lua_State * L)
 	if(lua.numArgs() != 2) return 0;
     if(lua.isNil(1)) return 0;
     
-    CKLBLuaTask * pTask = (CKLBLuaTask *)lua.getPointer(1);
+    CKLBLuaTask * pTask = (CKLBLuaTask *)lua.getTask(1);
     if(!pTask) return 0;
 
 	CHECKTASK(pTask);
@@ -96,7 +96,7 @@ CKLBNode*
 CKLBLuaLibTASK::getUINode(CLuaState& lua)
 {
 	if (!lua.numArgs() || lua.isNil(1)) return NULL;
-	CKLBTask* task = (CKLBTask*)lua.getPointer(1);
+	CKLBTask* task = lua.getTask(1, true);
 	if (!task || !CKLBTaskMgr::getInstance().isExistTask(task) || task->getTaskType() != CKLBTask::TASK_LUA_UI) return NULL;
 	return static_cast<CKLBUITask*>(task)->getNode();
 }
@@ -141,7 +141,7 @@ CKLBLuaLibTASK::killTask(lua_State *L)
     CLuaState lua(L);
     if(lua.numArgs() != 1) return 0;
     if(!lua.isNil(1)) {
-        CKLBLuaTask * pTask = (CKLBLuaTask *)lua.getPointer(1);
+        CKLBLuaTask * pTask = (CKLBLuaTask *)lua.getTask(1, true);
         if(!pTask) return 0;
 		CHECKTASK(pTask);
         pTask->kill();
@@ -157,15 +157,8 @@ CKLBLuaLibTASK::isKill(lua_State * L)
 	if(lua.numArgs() != 1) return 0;
 	bool isRemove = true;
 	if(!lua.isNil(1)) {
-		CKLBLuaTask * pTask = (CKLBLuaTask *)lua.getPointer(1);
-		if(!pTask) return 0;
-		//CHECKTASK(pTask); ERROR the cancelled task was specified
-		if (!CKLBTaskMgr::getInstance().isExistTask(pTask)) {
-			lua.retBool(true);
-			return 1;
-		}
-		CKLBTaskMgr& mgr = CKLBTaskMgr::getInstance();
-		isRemove = mgr.is_remove(pTask);
+		CKLBTask* pTask = lua.getTask(1, true);
+		isRemove = !pTask || CKLBTaskMgr::getInstance().is_remove(pTask);
 	}
 	lua.retBool(isRemove);
 	return 1;
@@ -177,7 +170,7 @@ CKLBLuaLibTASK::registerKill(lua_State * L)
 	CLuaState lua(L);
 	bool bResult = false;
 	if(lua.numArgs() == 2) {
-		CKLBLuaTask * pTask = (CKLBLuaTask *)lua.getPointer(1);
+		CKLBLuaTask * pTask = (CKLBLuaTask *)lua.getTask(1);
 		if(!pTask) return 0;
 		CHECKTASK(pTask);
 
@@ -202,7 +195,7 @@ CKLBLuaLibTASK::setStageTask(lua_State * L)
     CLuaState lua(L);
     if(lua.numArgs() != 1) return 0;
     if(lua.isNil(1)) return 0;
-    CKLBLuaTask * pTask = (CKLBLuaTask *)lua.getPointer(1);
+    CKLBLuaTask * pTask = (CKLBLuaTask *)lua.getTask(1);
     if(!pTask) return 0;
 	CHECKTASK(pTask);
 
@@ -229,7 +222,7 @@ CKLBLuaLibTASK::setPause(lua_State * L)
 		return 1;
 	}
 
-    CKLBLuaTask * pTask = (CKLBLuaTask *)lua.getPointer(1);
+    CKLBLuaTask * pTask = (CKLBLuaTask *)lua.getTask(1);
     if(!pTask) return 0;
 	CHECKTASK(pTask);
 

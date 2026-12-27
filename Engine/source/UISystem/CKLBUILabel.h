@@ -18,6 +18,7 @@
 
 #include "CKLBUITask.h"
 #include "CKLBLabelNode.h"
+#include "CKLBUIVirtualDoc.h"
 
 /*!
 * \class CKLBUILabel
@@ -159,7 +160,7 @@ private:
 	
 	// 現在は VDocで仮実装しておく。
 	CKLBLabelNode			*	m_pLabel;
-	bool						m_update;
+	CKLBMarquee m_marquee;
 	static	PROP_V2				ms_propItems[];
 };
 

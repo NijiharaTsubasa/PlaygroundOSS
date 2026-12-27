@@ -140,7 +140,11 @@ CKLBUITask::initScript(CLuaState& lua)
 {
 	// 最低一つはパラメータが必要(親タスクのポインタあるいは0)
     if(lua.numArgs() < 1) { return false; }
-	CKLBUITask * pParent = (lua.isNil(1)) ? NULL : (CKLBUITask *)lua.getPointer(1);
+	CKLBUITask * pParent = NULL;
+	if (!lua.isNil(1)) {
+		pParent = (CKLBUITask *)lua.getTask(1, true);
+		if (!pParent || CKLBTaskMgr::getInstance().is_remove(pParent)) return false;
+	}
 
     if(!setupNode()) { return false; }
 

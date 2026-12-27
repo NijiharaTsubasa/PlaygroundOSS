@@ -87,6 +87,13 @@ class CKLBSWFMovie;
 class CKLBSWFAsset;
 class SWFBitmap;
 
+// Both a shape and a nested timeline can be placed as a clip layer.
+class CKLBSWFNode : public CKLBNode {
+public:
+	CKLBSWFNode() : m_clipDepth(0) {}
+	u16 m_clipDepth;
+};
+
 /*!
 * \class CKLBSWFMovie
 * \brief SWF Movie Specialized Node
@@ -94,7 +101,7 @@ class SWFBitmap;
 * CKLBSWFMovie is a specialized Node for Flash Movies.
 * It provides basic control methods for a Flash Movie.
 */
-class CKLBSWFMovie : public CKLBNode {
+class CKLBSWFMovie : public CKLBSWFNode {
 	friend class CKLBSWFAsset;
 public:
 	CKLBSWFMovie(CKLBSWFAsset* pPlayer, CKLBNode* pParent, u16 layer);
@@ -179,6 +186,7 @@ protected:
 	bool			m_disableJump;
 	bool			m_playMode;
 	bool			m_supportCaching;
+	bool			m_hasClips;
 
 	virtual
 	void			animate				(u32 deltaTimeMilli);

@@ -1077,7 +1077,7 @@ CKLBUIList::cmdGetItemCount(CLuaState& lua, int /*argc*/)
 int
 CKLBUIList::cmdGetItemForm(CLuaState& lua, int argc) 
 {
-	void* ptr = NULL;
+	CKLBUITask* ptr = NULL;
 
 	if(argc == 3) {
 		int idx = lua.getInt(3);
@@ -1106,7 +1106,7 @@ CKLBUIList::cmdGetItemForm(CLuaState& lua, int argc)
 				break;
 			}
 			if(ptr) {
-				lua.retPointer(ptr);
+				lua.retTask(ptr);
 				return 1;
 			}
 		}

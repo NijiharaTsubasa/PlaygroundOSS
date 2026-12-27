@@ -88,7 +88,7 @@ public:
 			pAsset,		// Asset Index
 			color
 		);
-		getNode()->markUpMatrix();
+		getNode()->markUpMatrixAndColor();
 	}
 	
 	inline void drawImageScale      (float x, float y, float scale, u32 idx, u32 color) {
@@ -104,12 +104,12 @@ public:
 			pAsset,		// Asset Index
 			color
 		);
-		getNode()->markUpMatrix();
+		getNode()->markUpMatrixAndColor();
 	}
 
 	inline void fillRect            (float x, float y, float w, float h, u32 color) {
 		m_pCanvas->fillRect(x,y,w,h,color);
-		getNode()->markUpMatrix();
+		getNode()->markUpMatrixAndColor();
 	}
 
 	inline void startDynamicSection (u32 idx)	{	m_pCanvas->startDynamicSection(idx);	}
@@ -138,7 +138,7 @@ private:
 
 	static	PROP_V2		ms_propItems[];
 
-	void setTiledRect	(u32 width, u32 height, u32 idx, u32 alpha);
+	bool setTiledRect	(u32 width, u32 height, u32 idx, u32 alpha);
 };
 
 #endif // CKLBCanvas_h

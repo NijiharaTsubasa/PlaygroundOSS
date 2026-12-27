@@ -90,8 +90,9 @@ void CKLBScriptEnv::error(const char* fmt,...) {
 	CKLBLuaEnv::getInstance().getState().error("%s", msg);
 }
 
-void CKLBScriptEnv::destroy(unsigned int /*handle*/)	// Does nothing, only used in C#
+void CKLBScriptEnv::destroy(unsigned int handle)
 {
+	CLuaState::releaseTaskHandle(handle);
 }
 
 void CKLBScriptEnv::call_onDie					(const char* funcName, CKLBObjectScriptable* obj)

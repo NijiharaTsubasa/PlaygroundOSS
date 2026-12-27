@@ -59,7 +59,7 @@ CKLBLuaLibRES::luaRESDumpSceneGraph(lua_State * L)
 	int argc = lua.numArgs();
 	const void* ptr = NULL;	// Summary by default
 	if(argc >= 1) {
-		ptr = lua.getPointer(1);
+		ptr = lua.getTask(1);
 	}
 
 	dumpSceneGraph(ptr);

@@ -38,7 +38,9 @@ CKLBCanvasSprite* CKLBRenderingManager::allocateCommandCanvasSprite(
 }
 
 CKLBCanvasSprite::CKLBCanvasSprite()
-:CKLBSprite()
+:CKLBDynSprite()
+,m_fillU(0)
+,m_fillV(0)
 ,m_freeze	(false)
 {
 }
@@ -52,49 +54,17 @@ void CKLBCanvasSprite::setupTexture(CKLBTextureAsset* pTexture) {
 }
 
 bool CKLBCanvasSprite::setupCanvas(u32 vertexCount, u32 indexCount) {
-	_internalImg.m_bAllocatedOutsideTexture = true;
-
-	// Vertex & index count
-	_internalImg.m_pTextureAsset	= NULL; //pTexture;
-
-	float* buf	=	KLBNEWA(float, (vertexCount*VERTEX_SIZE) + indexCount);
-
-	_internalImg.m_pXYCoord			= buf;
-	_internalImg.m_pUVCoord			= &buf[vertexCount*(VERTEX_SIZE-2)];
-	_internalImg.m_pIndex			= (u16*)&buf[vertexCount*VERTEX_SIZE];
-
-	// Pos Transform
-	float*	arr						= KLBNEWA(float,vertexCount* (VERTEX_SIZE+2));
-	u32* arrCol						= (u32*)&arr[vertexCount * VERTEX_SIZE];
-
-	bool res = (_internalImg.m_pXYCoord && arr);
-	if (res) {
-		for (int n=0; n < MAX_SECTION; n++) {
-			m_dynSection[n].lengthFloat	= 0;
-			m_dynSection[n].start		= 0;
-			m_dynSection[n].started		= false;
-		}
-
-		m_pImageAsset		= &_internalImg;
-		m_pVertex			= arr;
-		m_pColors			= arrCol;
-		m_pIndex			= _internalImg.m_pIndex;	// Cache
-		m_uiMaxVertexCount	= (u16)vertexCount;
-		m_uiMaxIndexCount	= (u16)indexCount;
-
-		m_uiStatus			= FLAG_XYUPDATE | FLAG_COLORUPDATE | FLAG_UVUPDATE;
-
-		
-		m_uiIndexCount = 1; // Force clear()
-		clear();
-
-		this->switchImage(&_internalImg);
-	} else {
-		if	(arr)		{ KLBDELETEA(arr);		}		
-		// Other arrays destroyed when this object is destroyed.
-
+	if (!vertexCount || !indexCount || vertexCount > 65535 || indexCount > 65535) return false;
+	// The dynamic sprite owns the vertex buffers and combines local colors with
+	// the node color. Its initializer seeds one index per vertex before clear().
+	if (!setTriangleCount((u16)vertexCount, (u16)(indexCount < vertexCount ? vertexCount : indexCount))) return false;
+	m_uiMaxIndexCount = (u16)indexCount;
+	for (int n = 0; n < MAX_SECTION; ++n) {
+		m_dynSection[n].lengthFloat = 0;
+		m_dynSection[n].start = 0;
+		m_dynSection[n].started = false;
 	}
-	return res;
+	return clear();
 }
 
 void CKLBCanvasSprite::freeze(bool freeze) {
@@ -108,7 +78,7 @@ bool CKLBCanvasSprite::clear() {
 		_internalImg.m_uiIndexCount		= 0;
 		_internalImg.m_uiVertexCount	= 0;
 		m_uiStatus						|= FLAG_BUFFERSHIFT;
-		m_pFillColors		= m_pColors;
+		m_pFillColors		= m_pLocalColors;
 		m_pFillVertex		= _internalImg.m_pXYCoord;
 		m_pFillUV			= _internalImg.m_pUVCoord;
 		m_pFillIndex		= m_pIndex;
@@ -156,7 +126,7 @@ void CKLBCanvasSprite::dynamicSectionColor(u32 section, u32 color) {
 	klb_assert(((section < MAX_SECTION) && (!m_dynSection[section].started)),"Canvas section out of range or not defined completly");
 
 	int cCount			= m_dynSection[section].lengthFloat>>1;
-	u32* pFillColors	= &m_pColors[m_dynSection[section].start>>1];
+	u32* pFillColors	= &m_pLocalColors[m_dynSection[section].start>>1];
 	memset32(pFillColors,	color, cCount * sizeof(u32));
 	m_uiStatus |= FLAG_COLORUPDATE;
 }
@@ -191,6 +161,7 @@ void CKLBCanvasSprite::doUVAndColor(CKLBImageAsset* pImage, u32 color, u16 fCoun
 }
 
 bool CKLBCanvasSprite::drawImage(float x, float y, CKLBImageAsset* pImage, u32 color) {
+	if (!pImage || !canAppend(pImage->getVertexCount(), pImage->getIndexCount())) return false;
 	u16 vCount = (u16)pImage->getVertexCount() * 2;
 	u16 iCount = (u16)pImage->getIndexCount();
 
@@ -208,7 +179,17 @@ bool CKLBCanvasSprite::drawImage(float x, float y, CKLBImageAsset* pImage, u32 c
 	return true;
 }
 
+bool CKLBCanvasSprite::canTile(CKLBImageAsset* image, u32 width, u32 height) const {
+	// Partial edge tiles also consume one complete quad. Validate before writing.
+	if (!image || image->getVertexCount() != 4 || image->getIndexCount() != 6) return false;
+	if (!width || !height || !image->getSize()->getWidth() || !image->getSize()->getHeight()) return false;
+	const u32 columns = 1 + (width - 1) / image->getSize()->getWidth();
+	const u32 rows = 1 + (height - 1) / image->getSize()->getHeight();
+	return columns <= m_uiMaxVertexCount / 4 / rows && columns <= m_uiMaxIndexCount / 6 / rows;
+}
+
 bool CKLBCanvasSprite::drawImageClip(float x, float y, CKLBImageAsset* pImage, float percW, float percH, u32 color) {
+	if (!pImage || pImage->getVertexCount() != 4 || !canAppend(4, pImage->getIndexCount())) return false;
 	u16 vCount = (u16)pImage->getVertexCount() * 2;
 	u16 iCount = (u16)pImage->getIndexCount();
 
@@ -250,6 +231,7 @@ bool CKLBCanvasSprite::drawImageClip(float x, float y, CKLBImageAsset* pImage, f
 
 	// Color
 	memset32(m_pFillColors,	color, (vCount>>1) * sizeof(u32));
+	m_pFillColors += vCount >> 1;
 	m_pFillIndex					+= iCount;
 	_internalImg.m_uiIndexCount		+= iCount;
 	m_uiIndexCount					= _internalImg.m_uiIndexCount;
@@ -258,6 +240,7 @@ bool CKLBCanvasSprite::drawImageClip(float x, float y, CKLBImageAsset* pImage, f
 }
 
 bool CKLBCanvasSprite::drawScale(float x, float y, float scale, CKLBImageAsset* pImage, u32 color) {
+	if (!pImage || !canAppend(pImage->getVertexCount(), pImage->getIndexCount())) return false;
 	u16 vCount = (u16)pImage->getVertexCount() * 2;
 	u16 iCount = (u16)pImage->getIndexCount();
 
@@ -282,6 +265,7 @@ void CKLBCanvasSprite::setFillUV(float u, float v)
 }
 
 bool CKLBCanvasSprite::fillRect(float x, float y, float w, float h, u32 color) {
+	if (!canAppend(4, 6)) return false;
 	//
 	// Coordinate
 	//
@@ -311,7 +295,7 @@ bool CKLBCanvasSprite::fillRect(float x, float y, float w, float h, u32 color) {
 	*m_pFillUV++ = m_fillU;
 	*m_pFillUV++ = m_fillV;
 
-	memset32(m_pFillColors, color, 4);
+	memset32(m_pFillColors, color, 4 * sizeof(u32));
 	m_pFillColors += 4;
 
 

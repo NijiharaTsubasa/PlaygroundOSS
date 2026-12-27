@@ -2534,9 +2534,14 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 	}
 
 	if (res && pNode) {
+		// A transform-only animation node does not establish a new layout box.
+		// Keep its own bounds for positioning, but pass through missing axes.
+		const bool anim = templateDef->classID == ANIMNODE_CLASSID;
+		const float childWidth = anim && !width ? parentWidth : width;
+		const float childHeight = anim && !height ? parentHeight : height;
 		CKLBInnerDef* subList = templateDef->sub;
 		while (subList) {
-			res &= createSubTreeRecursive(groupID, pParentTask, pNode, subList, priorityOffset, width, height);
+			res &= createSubTreeRecursive(groupID, pParentTask, pNode, subList, priorityOffset, childWidth, childHeight);
 			subList = subList->next;
 		}
 	}

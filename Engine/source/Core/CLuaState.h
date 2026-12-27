@@ -22,6 +22,7 @@
 
 #include "lua.hpp"
 #include "CPFInterface.h"
+class CKLBTask;
 class CLuaState
 {
 	friend class CKLBScriptEnv;
@@ -118,6 +119,9 @@ public:
         const void * ret = lua_topointer(m_L, pos);
         return ret;
     }
+    CKLBTask * getTask(int pos, bool allowExpired = false);
+    void retTask(CKLBTask * task);
+    static void releaseTaskHandle(u32 handle);
     inline const char * getTable(int pos) {
         if(!lua_istable(m_L, pos)) {
             // ポインタとは解釈できない

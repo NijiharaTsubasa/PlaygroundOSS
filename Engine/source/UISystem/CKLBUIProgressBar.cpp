@@ -50,12 +50,13 @@ static CKLBTaskFactory<CKLBUIProgressBar> factory("UI_ProgressBar", CLS_KLBUIPRO
 
 CKLBUIProgressBar::CKLBUIProgressBar()
 : CKLBUITask    ()
+, m_pTexAsset   (NULL)
 , m_texHandle   (0)
 , m_bFilterSW   (false)
+, m_FilterCol   (0xffffffff)
 , m_bColAnim    (false)
 , m_emptyImage  (NULL)
 , m_fullImage   (NULL)
-, m_pTexAsset   (NULL)
 , m_filterImage (NULL)
 {
 	setNotAlwaysActive();
@@ -179,13 +180,13 @@ CKLBUIProgressBar::initUI(CLuaState& lua)
 	float width  = lua.getFloat(ARG_WIDTH);
 	float height = lua.getFloat(ARG_HEIGHT);
 	const char * img_full  = lua.getString(ARG_IMG_FULL);
-	const char * img_empty = lua.getString(ARG_IMG_EMPTY);
+	const char * img_empty = (argc >= ARG_IMG_EMPTY && !lua.isNil(ARG_IMG_EMPTY)) ? lua.getString(ARG_IMG_EMPTY) : NULL;
 
 	bool  vert  = (argc >= ARG_VERT)  ? lua.getBool(ARG_VERT)   : false;
 	int   anim  = (argc >= ARG_ANIM)  ? lua.getInt(ARG_ANIM)    : 0;
 	float start = (argc >= ARG_START) ? lua.getFloat(ARG_START) : 0.0f;
 	float end   = (argc >= ARG_END)   ? lua.getFloat(ARG_END)   : ((!vert) ? width : height);
-	const char * img_barfilter = (argc >= ARG_BARFILTER) ? lua.getString(ARG_BARFILTER) : NULL;
+	const char * img_barfilter = (argc >= ARG_BARFILTER && !lua.isNil(ARG_BARFILTER)) ? lua.getString(ARG_BARFILTER) : NULL;
 
 	return initCore(order, x, y, width, height, img_full, img_empty, start, end, anim, vert, img_barfilter);
 }
@@ -207,12 +208,13 @@ CKLBUIProgressBar::initCore(u32 order,
 
 	klb_assert((((s32)order) >= 0), "Order Problem");
 
-	setOrder(order);
-	setWidth(width);
-	setHeight(height);
-	if(empty_image)     { setStrC(m_emptyImage, empty_image);	}
+	// The resize setters adjust existing endpoints, which are not set yet.
+	m_uiOrder = order;
+	m_fWidth = width;
+	m_fHeight = height;
+	if(empty_image && *empty_image) { setStrC(m_emptyImage, empty_image); }
 	if(full_image)      { setStrC(m_fullImage, full_image);		}
-	if(img_barfilter)   { setStrC(m_filterImage, img_barfilter);}
+	if(img_barfilter && *img_barfilter) { setStrC(m_filterImage, img_barfilter); }
 	
 	float start = start_pix;
 	float end   = end_pix;
@@ -220,7 +222,7 @@ CKLBUIProgressBar::initCore(u32 order,
 	m_isVertical 	= vert;
 	m_anim_length	= anim;
 	m_startPixelF 	= ((start != -1) ? start : 0.0f);
-	m_endPixelF	  	= ((end != -1)	 ? end   : width);
+	m_endPixelF	  	= ((end != -1)	 ? end   : (vert ? height : width));
 
 	m_fStart	  	= 0.0f;
 	m_fEnd        	= 1.0f;
@@ -491,11 +493,22 @@ CKLBUIProgressBar::setupProgressBarConstant() {
 	// Setup Index Buffer.
 	//
 	u16* pBuff = m_pDynSprite->getSrcIndexBuffer();
-	memcpy(pBuff, CKLBUIProgressBar::ms_indices, m_indices*sizeof(u16));
+	const bool forward = p_start < p_end;
+	if (m_pTex[E_empty]) {
+		memcpy(pBuff, ms_indices, m_indices * sizeof(u16));
+		m_pDynSprite->setVICount(m_vertices, m_indices);
+	} else {
+		// A separate background can sit behind a fill-only bar. Keep the
+		// vertex slots stable, but submit only the fill and optional filter.
+		memcpy(pBuff, ms_indices + (forward ? 0 : 6), 6 * sizeof(u16));
+		if (m_pTex[E_filter]) memcpy(pBuff + 6, ms_indices + 12, 6 * sizeof(u16));
+		m_pDynSprite->setVICount(m_vertices, m_indices - 6);
+	}
 	m_pDynSprite->setTexture(m_pTex[0]);
 
-	m_idx_a = (p_start < p_end) ? E_full : E_empty;
-	m_idx_b = (p_start < p_end) ? E_empty : E_full;
+	// Even unindexed vertices must carry valid UVs for buffer updates.
+	m_idx_a = (forward || !m_pTex[E_empty]) ? E_full : E_empty;
+	m_idx_b = (forward && m_pTex[E_empty]) ? E_empty : E_full;
 	m_idx_c = E_filter;
 
 	//
@@ -560,7 +573,7 @@ CKLBUIProgressBar::setupProgressBarConstant() {
 		verticesXY[15] = p_height;
 
 		if(m_pTex[m_idx_c]) {
-			if(m_idx_a == E_full) {
+			if(forward) {
 				m_filterXY[0] = p_start;
 				m_filterXY[1] = 0.0f;
 
@@ -605,7 +618,7 @@ CKLBUIProgressBar::setupProgressBarConstant() {
 		verticesXY[15] = p_height;
 
 		if(m_pTex[m_idx_c]) {
-			if(m_idx_a == E_full) {
+			if(forward) {
 				m_filterXY[0] = 0.0f;
 				m_filterXY[1] = p_start;
 				m_filterXY[2] = p_width;
@@ -665,7 +678,7 @@ CKLBUIProgressBar::setBorder(float value)
 		verticesXY[8]   = p_border;
 		verticesXY[12]  = p_border;
 		if(m_pTex[m_idx_c]) {
-			if(m_idx_a == E_full) {
+			if(p_start < p_end) {
 				m_filterXY[2] = p_border;
 				m_filterXY[6] = p_border;
 			} else {
@@ -709,7 +722,7 @@ CKLBUIProgressBar::setBorder(float value)
 		verticesXY[11]  = p_border;
 
 		if(m_pTex[m_idx_c]) {
-			if(m_idx_a == E_full) {
+			if(p_start < p_end) {
 				m_filterXY[5] = p_border;
 				m_filterXY[7] = p_border;
 			} else {
@@ -743,7 +756,7 @@ CKLBUIProgressBar::setBorder(float value)
 
 		m_pTex[m_idx_b]->getUV(1, &u, &v);
 		verticesUV[10] = u + (verticesUV[14] - u) * rate;
-		verticesUV[11] = v + (verticesUV[14] - v) * rate;
+		verticesUV[11] = v + (verticesUV[15] - v) * rate;
 	}
 
 	if(m_bFilterSW && m_pTex[m_idx_c]) {
@@ -805,6 +818,8 @@ CKLBUIProgressBar::setImg(bool isEmpty, const char* imageName)
 void
 CKLBUIProgressBar::setFilterColor(u32 argb)
 {
+	m_FilterCol = argb;
+	if (!m_pTex[E_filter]) return;
 	u8 v[4];
 	v[0] = (argb >> 16);
 	v[1] = (argb >>  8);
@@ -817,7 +832,6 @@ CKLBUIProgressBar::setFilterColor(u32 argb)
 	for(int i = 8; i < 12; i++) {
 		m_pDynSprite->setVertexColor(m_pNode,i, rgba);
 	}
-	m_FilterCol = argb;
 }
 
 void
@@ -825,11 +839,12 @@ CKLBUIProgressBar::setFilterVisible(bool visible)
 {
 	m_bFilterSW = visible;
 
-	// filter を disable したときは、filter用頂点を全て 0.0f にすることで表示されないようにする。
-	if(!visible && m_pTex[m_idx_c]) {
-		float* verticesXY = m_pDynSprite->getSrcXYBuffer();
-		for(int i = 16; i < 24; i++) verticesXY[i] = 0.0f;
-	}
+	if (!m_pTex[E_filter]) return;
+	float* filter = m_pDynSprite->getSrcXYBuffer() + 16;
+	if (visible) memcpy(filter, m_filterXY, sizeof(m_filterXY));
+	else memset(filter, 0, sizeof(m_filterXY));
+	m_pDynSprite->mark(CKLBDynSprite::MARK_CHANGE_XY);
+	m_pNode->markUpMatrix();
 }
 
 bool

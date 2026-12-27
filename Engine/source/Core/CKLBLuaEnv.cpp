@@ -297,7 +297,7 @@ CKLBLuaEnv::command(lua_State *L)
         env.errMsg("Target TASK not given to sysCommand() function.");
         return 0;
     }
-    CKLBLuaTask * pTask = (CKLBLuaTask *)lua.getPointer(1);
+    CKLBLuaTask * pTask = (CKLBLuaTask *)lua.getTask(1);
     if(!pTask) return 0;
 	CHECKTASK(pTask);
 

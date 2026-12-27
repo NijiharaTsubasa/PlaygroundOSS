@@ -15,6 +15,7 @@
 */
 // PlayerCPP.cpp : Defines the entry point for the console application.
 //
+#include <vector>
 #include "CKLBSWFPlayer.h"
 #include "CKLBObject.h"
 #include "CKLBRendering.h"
@@ -695,6 +696,161 @@ CKLBNode* CKLBSWFAsset::addMovieA(char* name, u16 layer, SMatrix2D* m, CKLBNode*
 	return newMovie;
 }
 
+namespace {
+// Work in the root timeline's coordinates, before scene graph composition.
+// Keep local XY and UV for the normal sprite renderer. No stencil buffer is
+// required on the host, and the surrounding UI's scissor remains untouched.
+struct ClipVertex {
+	float x, y, lx, ly, u, v;
+};
+typedef std::vector<ClipVertex> Mesh;
+
+float side(const ClipVertex& a, const ClipVertex& b, const ClipVertex& p) {
+	return (b.x-a.x)*(p.y-a.y) - (b.y-a.y)*(p.x-a.x);
+}
+
+// Sutherland-Hodgman against the three half-planes of one mask triangle.
+void intersect(const ClipVertex* src, const ClipVertex* mask, Mesh& dst) {
+	float area = side(mask[0],mask[1],mask[2]);
+	if (area == 0) return;
+	ClipVertex tmp[2][6]; // Intersection of two triangles has at most six vertices.
+	int count = 3;
+	for (int e = 0; e < 3; ++e) {
+		const ClipVertex& a = mask[e];
+		const ClipVertex& b = mask[(e+1)%3];
+		ClipVertex* out = tmp[e&1];
+		int n = 0;
+		for (int i = 0, j = count-1; i < count; j = i++) {
+			const ClipVertex& p = src[j];
+			const ClipVertex& q = src[i];
+			float d = side(a,b,p), f = side(a,b,q);
+			if ((d < 0 && f > 0) || (d > 0 && f < 0)) {
+				float t = d / (d-f);
+				ClipVertex r = { p.x+t*(q.x-p.x), p.y+t*(q.y-p.y),
+					p.lx+t*(q.lx-p.lx), p.ly+t*(q.ly-p.ly), p.u+t*(q.u-p.u), p.v+t*(q.v-p.v) };
+				out[n++] = r;
+			}
+			if (area > 0 ? f >= 0 : f <= 0) out[n++] = q;
+		}
+		if (n < 3) return;
+		src = out;
+		count = n;
+	}
+	for (int i = 2; i < count; ++i) {
+		if (dst.size() >= 65535) return; // Render commands have 16-bit counts.
+		dst.push_back(src[0]); dst.push_back(src[i-1]); dst.push_back(src[i]);
+	}
+}
+
+class SWFLeaf : public CKLBSWFNode {
+public:
+	SWFLeaf() : m_source(NULL), m_capacity(0) {}
+	~SWFLeaf() {
+		if (m_source) CKLBRenderingManager::getInstance().releaseCommand(m_source);
+	}
+
+	void appendMesh(Mesh& dst) {
+		CKLBSprite* spr = m_source ? m_source : static_cast<CKLBSprite*>(getRender());
+		const float* xy = spr->m_pImageAsset->getXYBuffer();
+		const float* uv = spr->m_pImageAsset->getUVBuffer();
+		for (u32 i = 0; i+2 < spr->m_uiIndexCount; i += 3) {
+			for (int j = 0; j < 3; ++j) {
+				int k = 2*spr->m_pIndex[i+j];
+				ClipVertex v = { xy[k],xy[k+1],xy[k],xy[k+1],uv[k],uv[k+1] };
+				for (CKLBNode* node = this; node->getParent() && node->getParent()->getClassID() == CLS_KLBSWFMOVIE; node = node->getParent()) {
+					const SMatrix2D& m = node->m_matrix;
+					const float* p = m.m_matrix;
+					if (m.m_type >= MATRIX_TS) {
+						float x = v.x*p[MAT_A] + v.y*p[MAT_B];
+						v.y = v.x*p[MAT_C] + v.y*p[MAT_D];
+						v.x = x;
+					}
+					if (m.m_type != MATRIX_ID) { v.x += p[MAT_TX]; v.y += p[MAT_TY]; }
+				}
+				dst.push_back(v);
+			}
+		}
+	}
+
+	void display(const Mesh* mesh) {
+		CKLBRenderingManager& mgr = CKLBRenderingManager::getInstance();
+		CKLBRenderCommand* old = getRender();
+		if (!mesh) {
+			if (m_source) {
+				setRender(m_source);
+				m_source->changeOrder(mgr,old->getOrder());
+				m_source = NULL;
+				mgr.releaseCommand(old);
+				markUpMatrix();
+			}
+			return;
+		}
+		u16 count = (u16)mesh->size();
+		if (!m_source || m_capacity < count) {
+			u16 capacity = count ? count : 3;
+			if (m_capacity && m_capacity < 32768 && capacity < 2*m_capacity) capacity = 2*m_capacity;
+			CKLBDynSprite* spr = mgr.allocateCommandDynSprite(capacity,capacity,old->getOrder());
+			if (!spr) return;
+			setRender(spr);
+			if (m_source) mgr.releaseCommand(old);
+			else m_source = static_cast<CKLBSprite*>(old);
+			m_capacity = capacity;
+			spr->setTexture(m_source->m_pTexture);
+		}
+		CKLBDynSprite* spr = static_cast<CKLBDynSprite*>(getRender());
+		spr->setVICount(count,count);
+		for (u32 i = 0; i < count; ++i) {
+			const ClipVertex& v = (*mesh)[i];
+			spr->setVertexXY(i,v.lx,v.ly);
+			spr->setVertexUV(i,v.u,v.v);
+		}
+		markUpMatrixAndColor();
+	}
+private:
+	CKLBSprite* m_source;
+	u16 m_capacity;
+};
+
+struct ClipRange {
+	Mesh mask;
+	const ClipRange* parent;
+};
+
+void updateClips(CKLBNode* node, const ClipRange* active, Mesh* mask) {
+	if (node->getClassID() != CLS_KLBSWFMOVIE) {
+		SWFLeaf* leaf = static_cast<SWFLeaf*>(node);
+		if (mask) { leaf->appendMesh(*mask); return; }
+		if (!active) { leaf->display(NULL); return; }
+		Mesh src, dst;
+		leaf->appendMesh(src);
+		for (; active; active = active->parent) {
+			dst.clear();
+			for (size_t i = 0; i < src.size() && dst.size() < 65535; i += 3) {
+				for (size_t j = 0; j < active->mask.size() && dst.size() < 65535; j += 3) {
+					intersect(&src[i],&active->mask[j],dst);
+				}
+			}
+			src.swap(dst);
+		}
+		leaf->display(&src);
+		return;
+	}
+	ClipRange local;
+	local.parent = active;
+	u16 end = 0;
+	for (CKLBNode* p = node->getChild(); p; p = p->getBrother()) {
+		u16 depth = static_cast<CKLBSWFNode*>(p)->m_clipDepth;
+		if (depth) {
+			local.mask.clear();
+			updateClips(p,NULL,&local.mask);
+			end = depth;
+		} else {
+			updateClips(p,end && p->getLayer() <= end ? &local : active,mask);
+		}
+	}
+}
+}
+
 CKLBNode* CKLBSWFAsset::addMovieB(u16 movieID, u16 layer, SMatrix2D* m, CKLBNode* root, const char** convTable, u32 convCount) {
 	CKLBNode* newMovie = NULL; // Fail by default.
 	int movieIndex = movieID * SIZE_MOVIE_INFO;
@@ -776,7 +932,7 @@ CKLBNode* CKLBSWFAsset::addMovieB(u16 movieID, u16 layer, SMatrix2D* m, CKLBNode
 					pSpr = CKLBRenderingManager::getInstance().allocateCommandSprite(pImg);
 				}
 
-				CKLBNode* pMovie	= KLBNEW(CKLBNode);
+				CKLBNode* pMovie	= KLBNEW(SWFLeaf);
 				if (pMovie) {
 					pMovie->setRender(pSpr);
 					pMovie->setRenderOnDestroy(true);
@@ -796,7 +952,7 @@ CKLBNode* CKLBSWFAsset::addMovieB(u16 movieID, u16 layer, SMatrix2D* m, CKLBNode
 			if ((type & 0xF000) == 0x8000) {
 				SShape* pShp = &m_shapes[type & 0xFFF];
 				if (pShp) {
-					CKLBNode* pMovie	= KLBNEW(CKLBNode);
+					CKLBNode* pMovie	= KLBNEW(SWFLeaf);
 					CKLBDynSprite*	pSprite = CKLBRenderingManager::getInstance().allocateCommandDynSprite(pShp->vertexCount, pShp->indexCount);
 					if (pSprite && pMovie) {
 						root->addNode(pMovie,layer);
@@ -875,7 +1031,7 @@ CKLBNode* CKLBSWFAsset::createSubTree(u32 priorityBase) {
 // ##########################################
 
 CKLBSWFMovie::CKLBSWFMovie(CKLBSWFAsset* pPlayer, CKLBNode* pParent, u16 layer)
-: CKLBNode          ()
+: CKLBSWFNode       ()
 , m_player          (pPlayer)
 , m_movieStartCode  (NULL_IDX)
 , m_movieCode       (NULL_IDX)
@@ -896,6 +1052,7 @@ CKLBSWFMovie::CKLBSWFMovie(CKLBSWFAsset* pPlayer, CKLBNode* pParent, u16 layer)
 , m_playMode        (true)
 , m_volume          (1.0f)
 , m_supportCaching	(false)
+, m_hasClips        (false)
 {
 	// Is animated by factory design BEFORE ANY OPERATION.
 	this->m_status |= ANIMATED;
@@ -1506,7 +1663,7 @@ nextInstruction:
 						u16 matrixIdx		= m_player->m_aStreamInstruction[m_movieCode++];
 						u16 matrixColIdx	= m_player->m_aStreamInstruction[m_movieCode++];
 						u16 layer			= m_player->m_aStreamInstruction[m_movieCode++];
-						u16 clipLayer;
+						u16 clipLayer = 0;
 
 						if (m_player->m_aStreamInstruction[m_movieCode-5] == PLACE_OBJECT_CLIP) {
 							clipLayer		= m_player->m_aStreamInstruction[m_movieCode++];
@@ -1534,6 +1691,12 @@ nextInstruction:
 						klb_assertNull(movie, "Null pointer");
 
 						if (movie) {
+							// A matrix-only PLACE_OBJECT keeps the existing mask range.
+							if (clipLayer || (movieID != NULL_IDX && static_cast<CKLBSWFNode*>(movie)->m_clipDepth)) {
+								static_cast<CKLBSWFNode*>(movie)->m_clipDepth = clipLayer;
+								if (clipLayer) m_flashRoot->m_hasClips = true;
+								movie->setVisible(!clipLayer);
+							}
 							//
 							// Setup matrix / color matrix, movie play etc...
 							//
@@ -1660,6 +1823,8 @@ nextInstruction:
 			m_uiFrame++;
 		}
 
+
+		if (m_flashRoot->m_hasClips) updateClips(m_flashRoot,NULL,NULL);
 
 		if (m_movieCode == m_movieEndCode) {
 			u32 frameLast = m_uiFrame;

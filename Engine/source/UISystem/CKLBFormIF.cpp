@@ -424,7 +424,7 @@ CKLBFormIF::updateStandardNode(CLuaState& lua, int argc, int base, int subcmd, C
 			if(!pTask) {
 				lua.retNil();
 			} else {
-				lua.retPointer(pTask);
+				lua.retTask(pTask);
 			}
 			ret = 1;
 		}

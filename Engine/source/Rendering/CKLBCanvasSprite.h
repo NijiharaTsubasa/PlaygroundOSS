@@ -18,7 +18,7 @@
 
 #include "CKLBRendering.h"
 
-class CKLBCanvasSprite : public CKLBSprite {
+class CKLBCanvasSprite : public CKLBDynSprite {
 public:
 	CKLBCanvasSprite();
 	~CKLBCanvasSprite();
@@ -30,6 +30,7 @@ public:
 	bool isFreeze		()	{ return m_freeze; }
 	void freeze			(bool freeze);
 	bool clear			();
+	bool canTile(CKLBImageAsset* image, u32 width, u32 height) const;
 	bool drawImage		(float x, float y, CKLBImageAsset* pImage, u32 color);
 	bool drawScale		(float x, float y, float scale, CKLBImageAsset* pImage, u32 color);
 	bool drawImageClip	(float x, float y, CKLBImageAsset* pImage, float percW, float percH, u32 color);
@@ -52,8 +53,9 @@ protected:
 	SECTION	m_dynSection[10];
 	void doUVAndColor	(CKLBImageAsset* pImage, u32 color, u16 vCount, u16 iCount);
 
-	CKLBImageAsset _internalImg;
-	u32*	m_pLocalColors;
+	bool canAppend(u32 vertices, u32 indices) const {
+		return m_uiVertexCount + vertices <= m_uiMaxVertexCount && m_uiIndexCount + indices <= m_uiMaxIndexCount;
+	}
 
 	float	m_fillU;
 	float	m_fillV;

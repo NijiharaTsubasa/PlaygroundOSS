@@ -93,7 +93,8 @@ CKLBLifeCtrlTask::commandScript(CLuaState& lua)
 				ret = 1;
 				break;
 			}
-			CKLBTask * pTask = (CKLBTask *)lua.getPointer(3);
+			CKLBTask * pTask = lua.getTask(3);
+			if (!pTask) { lua.retBoolean(false); return 1; }
 			child(pTask);	// 自身の子として登録
 		}
 		break;

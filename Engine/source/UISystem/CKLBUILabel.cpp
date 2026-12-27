@@ -22,6 +22,8 @@ enum {
 	UI_LABEL_SET_FONT,
 	UI_LABEL_SET_POSITION,
 	UI_LABEL_SET_ALIGNMENT,
+	UI_LABEL_MARQUEEACTIVATE,
+	UI_LABEL_MARQUEESETUP,
 	UI_LABEL_SET_FIT = 9
 };
 
@@ -31,6 +33,8 @@ static IFactory::DEFCMD cmd[] = {
 	{"UI_LABEL_SET_FONT",		UI_LABEL_SET_FONT },
 	{"UI_LABEL_SET_POSITION",	UI_LABEL_SET_POSITION },
 	{"UI_LABEL_SET_ALIGNMENT",	UI_LABEL_SET_ALIGNMENT },
+	{"UI_LABEL_MARQUEEACTIVATE", UI_LABEL_MARQUEEACTIVATE },
+	{"UI_LABEL_MARQUEESETUP", UI_LABEL_MARQUEESETUP },
 	{"UI_LABEL_SET_FIT",		UI_LABEL_SET_FIT },
 	{"LABEL_ALIGN_TOP_LEFT",       0},
 	{"LABEL_ALIGN_TOP_CENTER",     1},
@@ -79,10 +83,10 @@ enum {
 };
 CKLBUILabel::CKLBUILabel()
 : CKLBUITask()
-, m_pLabel	(NULL)
 , m_font	(NULL)
 , m_text	(NULL)
 , m_fit(0), m_width(0), m_height(0)
+, m_pLabel(NULL), m_marquee()
 {
 	setNotAlwaysActive();
 	m_newScriptModel = true;
@@ -143,7 +147,6 @@ CKLBUILabel::initCore(u32 order, float x, float y, u32 alpha, u32 color, const c
 	m_size  = size;
 	setStrC(m_text,  text);
 	m_align = align;
-	m_update = false;
 	return setup_node();
 }
 
@@ -172,6 +175,17 @@ CKLBUILabel::commandUI(CLuaState& lua, int argc, int cmd)
 	int ret = 1;
 	switch(cmd)
 	{
+	case UI_LABEL_MARQUEEACTIVATE:
+		if (argc != 5) { lua.retBoolean(false); return 1; }
+		m_marquee.reset((s16)lua.getInt(4), lua.getBool(5));
+		if (lua.getBool(3)) { REFRESH_B; } else { RESET_B; }
+		m_pLabel->setMarqueeOffset(0);
+		lua.retBoolean(true);
+		return 1;
+	case UI_LABEL_MARQUEESETUP:
+		if (argc != 6) { lua.retBoolean(false); return 1; }
+		m_marquee.setup(lua);
+		return 0;
 	case UI_LABEL_SET_FIT:
 		if (argc >= 3) setFit((u8)lua.getInt(3));
 		lua.retBoolean(argc >= 3);
@@ -256,12 +270,18 @@ CKLBUILabel::commandUI(CLuaState& lua, int argc, int cmd)
 }
 
 void
-CKLBUILabel::execute(u32 /*deltaT*/)
+CKLBUILabel::execute(u32 deltaT)
 {
-	setup_node();
-	RESET_A;
-
-	//m_pLabel->setViewPortPos(0, 0);
+	if (CHANGE_A) {
+		setup_node();
+		RESET_A;
+	}
+	if (CHANGE_B) {
+		// SET_TEXT and ACTIVATE can arrive together, before the document is rebuilt.
+		m_marquee.width = (s16)m_pLabel->getContentWidth();
+		if (!m_marquee.advance(deltaT)) { RESET_B; }
+		m_pLabel->setMarqueeOffset((s32)m_marquee.offset);
+	}
 }
 
 void

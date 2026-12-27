@@ -858,13 +858,12 @@ CKLBUtility::lua2json_rec(CLuaState& lua, JSON_BUF * jsonBuf)
 		{
 			char buf[64];
 			// 整数か実数か判定
-			int     num_i   = lua.getInt(-1);
-			double  num_f   = lua.getDouble(-1);
-			double  sub     = fabs((double)num_i - num_f);
-			if(sub < 0.00001) {	// 整数扱い
-				sprintf(buf, "%d", num_i);
-			} else {					// 実数扱い
-				sprintf(buf, "%f", (float)num_f);
+			// Numeric IDs can exceed 32 bits. Preserve exact Lua integers on the wire.
+			const double value = lua.getDouble(-1);
+			if (fabs(value) <= 9007199254740991.0 && floor(value) == value) {
+				sprintf(buf, "%.0f", value);
+			} else {
+				snprintf(buf, sizeof(buf), "%.17g", value);
 			}
 			return jsonBuf->add(buf);
 		}
@@ -1066,7 +1065,7 @@ CKLBUtility::json2lua_rec(CLuaState& lua, CKLBJsonItem * pItem)
 		break;
 	case CKLBJsonItem::J_INT:
 		{
-			lua.retInt(pItem->getInt());
+			lua.retDouble((double)pItem->getInt64());
 		}
 		break;
 	case CKLBJsonItem::J_DOUBLE:

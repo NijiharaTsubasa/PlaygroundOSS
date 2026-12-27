@@ -20,9 +20,17 @@
 #include "klb_vararg.h"
 #include "CLuaState.h"
 #include "CKLBLuaEnv.h"
+#include "CKLBTask.h"
 
 namespace
 {
+	// Only task arguments use these tokens. Keep the low bit set to distinguish
+	// them from aligned native task pointers supplied by older bindings.
+	const u32 TASK_SLOTS = 1u << 16;
+	CKLBTask* taskSlots[TASK_SLOTS];
+	u32 nextTaskID = 0;
+
+	u32 taskSlot(u32 handle) { return (handle >> 1) & (TASK_SLOTS - 1); }
 
 int
 traceback(lua_State* L)
@@ -52,6 +60,47 @@ CLuaState::CLuaState(lua_State * L)
 
 CLuaState::~CLuaState() 
 {
+}
+
+void CLuaState::retTask(CKLBTask* task)
+{
+	if (!task) { retNil(); return; }
+	u32 handle = task->getScriptHandle();
+	if (handle == _NULLHANDLER) {
+		// Keep the generation in the token: reusing a slot must not revive
+		// any old Lua references to the previous task at the same address.
+		for (u32 i = 0; i <= TASK_SLOTS; ++i) {
+			u32 candidate = (++nextTaskID << 1) | 1;
+			if (candidate == _NULLHANDLER || taskSlots[taskSlot(candidate)]) continue;
+			handle = candidate;
+			taskSlots[taskSlot(handle)] = task;
+			task->setScriptHandle(handle);
+			break;
+		}
+		if (handle == _NULLHANDLER) { error("Lua task handle table exhausted"); return; }
+	}
+	retPointer(reinterpret_cast<void*>(static_cast<uintptr_t>(handle)));
+}
+
+void CLuaState::releaseTaskHandle(u32 handle)
+{
+	taskSlots[taskSlot(handle)] = NULL;
+}
+
+CKLBTask* CLuaState::getTask(int pos, bool allowExpired)
+{
+	const void* raw = getPointer(pos);
+	if (!raw) return NULL;
+	uintptr_t handle = reinterpret_cast<uintptr_t>(raw);
+	if (handle & 1) {
+		CKLBTask* task = taskSlots[taskSlot(static_cast<u32>(handle))];
+		if (task && task->getScriptHandle() == handle) return task;
+	} else {
+		CKLBTask* task = (CKLBTask*)raw;
+		if (CKLBTaskMgr::getInstance().isExistTask(task)) return task;
+	}
+	if (!allowExpired) error("The canceled TASK was specified.:%p", raw);
+	return NULL;
 }
 
 const char *
@@ -125,7 +174,9 @@ CLuaState::call_luafunction(int retnum, const char *func, const char *argform, v
                 }
                 case 'P':{
                     void * p = va_arg(ap, void *);
-                    retPointer(p);
+                    CKLBTask* task = static_cast<CKLBTask*>(p);
+                    if (task && CKLBTaskMgr::getInstance().isExistTask(task)) retTask(task);
+                    else retPointer(p);
                     count++;
                     break;
                 }

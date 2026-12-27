@@ -140,13 +140,11 @@ public:
 
 	inline const char*  getImgEmpty()	{ return m_emptyImage;	}
 	inline void         setImgEmpty(const char* empty_image)	{ 
-		setStrC(m_emptyImage, empty_image); 
 		setImg(true, empty_image); 
 	}
 
 	inline const char*  getImgFull()	{ return m_fullImage;	}
 	inline void         setImgFull(const char* full_image)		{ 
-		setStrC(m_fullImage, full_image); 
 		setImg(false, full_image); 
 	}
 

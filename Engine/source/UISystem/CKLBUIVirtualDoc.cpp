@@ -343,9 +343,27 @@ CKLBUIVirtualDoc::execute(u32 deltaT)
 	}
 }
 
-void CKLBUIVirtualDoc::updateMarquee(u32 deltaT)
+void CKLBMarquee::setup(CLuaState& lua)
 {
-	Marquee& m = m_marquee;
+	startDelay = (s16)lua.getInt(3);
+	endDelay = (s16)lua.getInt(4);
+	speed = lua.getInt(5) / 1000.0f;
+	mode = (u8)lua.getInt(6);
+	elapsed = 0;
+}
+
+void CKLBMarquee::reset(s16 spacing, bool pauseAtStart)
+{
+	gap = spacing;
+	restart = pauseAtStart;
+	phase = WAIT_START;
+	offset = 0;
+	elapsed = 0;
+}
+
+bool CKLBMarquee::advance(u32 deltaT)
+{
+	CKLBMarquee& m = *this;
 	// Keep fractional pixels across frames. The original advances one phase
 	// per tick, including the frame on which a wait expires.
 	switch (m.phase) {
@@ -386,10 +404,15 @@ void CKLBUIVirtualDoc::updateMarquee(u32 deltaT)
 		}
 		break;
 	case FINISHED:
-		resetStatusFlag(MARQUEE_ACTIVE);
-		break;
+		return false;
 	}
-	m_pDocNode->setMarqueeOffset((s32)m.offset);
+	return true;
+}
+
+void CKLBUIVirtualDoc::updateMarquee(u32 deltaT)
+{
+	if (!m_marquee.advance(deltaT)) resetStatusFlag(MARQUEE_ACTIVE);
+	m_pDocNode->setMarqueeOffset((s32)m_marquee.offset);
 	setViewPortPos(0, 0);
 }
 
@@ -439,11 +462,7 @@ CKLBUIVirtualDoc::commandUI(CLuaState& lua, int argc, int cmd)
 			lua.retBoolean(false);
 			return 1;
 		}
-		m_marquee.startDelay = (s16)lua.getInt(3);
-		m_marquee.endDelay = (s16)lua.getInt(4);
-		m_marquee.speed = lua.getInt(5) / 1000.0f;
-		m_marquee.mode = (u8)lua.getInt(6);
-		m_marquee.elapsed = 0;
+		m_marquee.setup(lua);
 		return 0;
 
 	case UI_VDOC_MARQUEEACTIVATE:
@@ -452,13 +471,9 @@ CKLBUIVirtualDoc::commandUI(CLuaState& lua, int argc, int cmd)
 			return 1;
 		} else {
 			const bool enable = lua.getBool(3);
-			m_marquee.gap = (s16)lua.getInt(4);
-			m_marquee.restart = lua.getBool(5);
+			m_marquee.reset((s16)lua.getInt(4), lua.getBool(5));
 			int width = lua.isNil(6) ? -1 : lua.getInt(6);
 			m_marquee.width = (s16)(width == -1 ? m_pDocNode->getContentWidth() : width);
-			m_marquee.phase = WAIT_START;
-			m_marquee.offset = 0;
-			m_marquee.elapsed = 0;
 			if (enable) setStatusFlag(MARQUEE_ACTIVE);
 			else resetStatusFlag(MARQUEE_ACTIVE);
 			m_pDocNode->setMarqueeOffset(0);

@@ -28,7 +28,8 @@ enum {
 	UI_CANVAS_STARTSECTION      = 5,
 	UI_CANVAS_ENDSECTION        = 6,
 	UI_CANVAS_SECTIONTRANSLATE  = 7,
-	UI_CANVAS_SECTIONCOLOR      = 8
+	UI_CANVAS_SECTIONCOLOR      = 8,
+	UI_CANVAS_TILEDRECT         = 9
 };
 
 static IFactory::DEFCMD cmd[] = {
@@ -41,6 +42,7 @@ static IFactory::DEFCMD cmd[] = {
 	{"UI_CANVAS_ENDSECTION",		UI_CANVAS_ENDSECTION		},
 	{"UI_CANVAS_SECTIONTRANSLATE",	UI_CANVAS_SECTIONTRANSLATE	},
 	{"UI_CANVAS_SECTIONCOLOR",		UI_CANVAS_SECTIONCOLOR		},
+	{"UI_CANVAS_TILEDRECT",		UI_CANVAS_TILEDRECT			},
 	{0, 0}
 };
 
@@ -84,6 +86,7 @@ CKLBUICanvas::CKLBUICanvas() : CKLBUITask()
 CKLBUICanvas::~CKLBUICanvas() 
 {
 	KLBDELETEA(m_callback);
+	KLBDELETEA(m_assets);
 }
 
 u32
@@ -100,7 +103,7 @@ CKLBUICanvas::initUI(CLuaState& lua)
 
 	u32 order = lua.getInt(ARG_ORDER);
 
-	const char* cb  = lua.getString(ARG_CALLBACK);
+	const char* cb  = lua.isNil(ARG_CALLBACK) ? NULL : lua.getString(ARG_CALLBACK);
 	float x         = lua.getFloat(ARG_X);
 	float y         = lua.getFloat(ARG_Y);
 
@@ -176,12 +179,17 @@ CKLBUICanvas::initCore(u32 order, float x, float y, u32 vertexMax, u32 indexMax,
 bool 
 CKLBUICanvas::addAsset(const char* asset) 
 {
-	u32 handle;
+	if (!asset) return false;
+	u32 handle = 0;
 	CKLBAsset* pAsset = CKLBUtility::loadAssetScript(asset,&handle);
 	if(pAsset && (pAsset->getAssetType() == ASSET_IMAGE)) {
 		CKLBImageAsset* pImgAsset   = (CKLBImageAsset*)pAsset;
 		CKLBTextureAsset* pTex      = (CKLBTextureAsset*)pImgAsset->getTexture();
 
+		if (m_assetCount && pTex != m_texture) {
+			CKLBDataHandler::releaseHandle(handle);
+			return false;
+		}
 		// We store only ONE handle at a time as we force the texture to be the same anyway.
 		if(m_handle) { CKLBDataHandler::releaseHandle(m_handle); }
 		m_handle = handle;
@@ -196,17 +204,12 @@ CKLBUICanvas::addAsset(const char* asset)
 			pTex->m_pTexture->updateTexture(pTex->m_width - 2, pTex->m_height - 2,2,2,colArray, pTex->m_bytePerPix * 4);
 
 			m_pCanvas->setFillUV(1.0f - (1.0f / (pTex->m_width)) , 1.0f - (1.0f / (pTex->m_height)));
-		} else {
-			if(pTex != m_texture) {
-				klb_assertAlways("UI Canvas must have all images in same texture !");
-				return false;
-			}
 		}
 
 		if(m_assetCount >= m_maxAssetCount) {
 			CKLBImageAsset** pArray = KLBNEWA(CKLBImageAsset*, m_maxAssetCount + 16);
 			if(pArray) {
-				memcpy(pArray, m_assets, sizeof(CKLBImageAsset*) * m_assetCount);
+				if (m_assetCount) memcpy(pArray, m_assets, sizeof(CKLBImageAsset*) * m_assetCount);
 				KLBDELETEA(m_assets);
 				m_assets = pArray;
 				m_maxAssetCount += 16;
@@ -218,16 +221,14 @@ CKLBUICanvas::addAsset(const char* asset)
 		m_assets[m_assetCount++] = pImgAsset;
 		return true;
 	}
+	if (handle) CKLBDataHandler::releaseHandle(handle);
 	return false;
 }
 
-void 
-CKLBUICanvas::setTiledRect(u32 width, u32 height, const char* asset, u32 alpha) 
+void
+CKLBUICanvas::setTiledRect(u32 width, u32 height, const char* asset, u32 alpha)
 {
-	if(addAsset(asset)) {
-		u32 idx = m_assetCount - 1; // Loaded Asset
-		setTiledRect(width,height,idx,alpha);
-	}
+	if (addAsset(asset)) setTiledRect(width, height, m_assetCount - 1, alpha);
 }
 
 void 
@@ -236,20 +237,21 @@ CKLBUICanvas::freeze(bool freeze)
 	m_pCanvas->freeze(freeze);
 }
 
-void 
-CKLBUICanvas::setTiledRect(u32 width, u32 height, u32 idx, u32 alpha) 
+bool
+CKLBUICanvas::setTiledRect(u32 width, u32 height, u32 idx, u32 alpha)
 {
 	m_pCanvas->clear();
 	
 	if((width == 0) || (height == 0)) {
-		return;
+		return true;
 	}
 
-	SKLBRect* pSize = m_assets[0]->getSize();
+	SKLBRect* pSize = m_assets[idx]->getSize();
 
 	// Image Size
 	float imgW = pSize->getWidth();
 	float imgH = pSize->getHeight();
+	if (imgW <= 0 || imgH <= 0 || !m_pCanvas->canTile(m_assets[idx], width, height)) return false;
 
 	// Number of tile in the rectangle (non integer !)
 	float tilew = ((float)width  / imgW);
@@ -265,6 +267,7 @@ CKLBUICanvas::setTiledRect(u32 width, u32 height, u32 idx, u32 alpha)
 	s32 cy;
 	m_assets[idx]->getCenter(cx,cy);
 	CKLBImageAsset* pTLAsset = m_assets[idx]->getAsTopLeftImage(cx,cy);
+	if (!pTLAsset) return false;
 
 	for(int y = 0; y < tilehI; y++) {
 		for (int x=0; x < tilewI; x++) {
@@ -318,6 +321,7 @@ CKLBUICanvas::setTiledRect(u32 width, u32 height, u32 idx, u32 alpha)
 	}
 
 	getNode()->markUpMatrixAndColor();
+	return true;
 }
 
 int
@@ -327,6 +331,14 @@ CKLBUICanvas::commandUI(CLuaState& lua, int argc, int cmd)
 	int ret = 0;
 	switch(cmd)
 	{
+	case UI_CANVAS_TILEDRECT:
+		if (argc == 6) {
+			const int width = lua.getInt(3), height = lua.getInt(4);
+			ret = 1;
+			result = width >= 0 && height >= 0 && addAsset(lua.getString(5))
+				&& setTiledRect(width, height, m_assetCount - 1, lua.getInt(6));
+		}
+		break;
 	case UI_CANVAS_ADDRESOURCE:
 		if (argc == 3 && addAsset(lua.getString(3))) {
 			ret		= 1;
@@ -430,7 +442,7 @@ CKLBUICanvas::commandUI(CLuaState& lua, int argc, int cmd)
 void
 CKLBUICanvas::execute(u32 /* deltaT */)
 {
-	if(!m_pCanvas->isFreeze()) {
+	if(m_callback && !m_pCanvas->isFreeze()) {
 		m_pCanvas->clear();
 		CKLBScriptEnv::getInstance().call_canvasOnDraw(m_callback, this);
 	}

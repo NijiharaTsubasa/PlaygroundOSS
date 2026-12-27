@@ -2647,7 +2647,9 @@ void CKLBSpriteScale9::recomputeVertex(u32 mode) {
 	//  this->m_pOriginalImage : all info.
 	//  -> Recompute sizes.
 
-	// When width change :
+	// An empty axis must collapse the borders too. Restore the inner edge
+	// from the source image when a previously empty sprite grows again.
+	const float* original = m_pOriginalImage->m_pXYCoord;
 	float space;
 
 	if (mode & CHANGE_X) {
@@ -2660,6 +2662,7 @@ void CKLBSpriteScale9::recomputeVertex(u32 mode) {
 
 		float* pVertex = &_internalImg.m_pXYCoord[4];
 		for (int n=0; n<4; n++) {
+			pVertex[-2] = m_width ? original[n*8 + 2] : pVertex[-4];
 			pVertex[0] = pVertex[-2] + space;
 			pVertex += 8;	// Skip 4 vertex XY
 		}
@@ -2667,7 +2670,7 @@ void CKLBSpriteScale9::recomputeVertex(u32 mode) {
 		// 37BF = 2 + Right
 		pVertex = &_internalImg.m_pXYCoord[6];
 		for (int n=0; n<4; n++) {
-			pVertex[0] = pVertex[-2] + m_fRight;
+			pVertex[0] = pVertex[-2] + (m_width ? m_fRight : 0.0f);
 			pVertex += 8;	// Skip 4 vertex XY
 		}
 	}
@@ -2681,13 +2684,14 @@ void CKLBSpriteScale9::recomputeVertex(u32 mode) {
 
 		float* pVertex = &_internalImg.m_pXYCoord[(8*2)+1];	// Y Coord
 		for (int n=0; n<4; n++) {
+			pVertex[-8] = m_height ? original[n*2 + 9] : pVertex[-16];
 			pVertex[0] = pVertex[-8] + space;
 			pVertex += 2;	// Next vertex XY
 		}
 
 		pVertex = &_internalImg.m_pXYCoord[(12*2)+1]; // Y Coord
 		for (int n=0; n<4; n++) {
-			pVertex[0] = pVertex[-8] + m_fBottom;
+			pVertex[0] = pVertex[-8] + (m_height ? m_fBottom : 0.0f);
 			pVertex += 2;	// Next vertex XY
 		}
 	}

@@ -20,6 +20,19 @@
 #include "CKLBNodeVirtualDocument.h"
 #include "CKLBModalStack.h"
 
+// Labels and virtual documents use the same scrolling clock and modes.
+struct CKLBMarquee {
+	enum Phase { WAIT_START, FORWARD, FINISHED, BACKWARD } phase;
+	float offset, speed;
+	u32 elapsed;
+	s16 startDelay, endDelay, gap, width;
+	u8 mode;
+	bool restart;
+	void setup(CLuaState& lua);
+	void reset(s16 spacing, bool pauseAtStart);
+	bool advance(u32 deltaT);
+};
+
 /*!
 * \class CKLBUIVirtualDoc
 * \brief Virtual Document Task Class
@@ -160,15 +173,7 @@ private:
 	void touchPadEvent();
 	void updateMarquee(u32 deltaT);
 	enum { MARQUEE_ACTIVE = 0x20 };
-	enum MarqueePhase { WAIT_START, FORWARD, FINISHED, BACKWARD };
-	struct Marquee {
-		MarqueePhase phase;
-		float offset, speed;
-		u32 elapsed;
-		s16 startDelay, endDelay, gap, width;
-		u8 mode;
-		bool restart;
-	} m_marquee;
+	CKLBMarquee m_marquee;
 
 	u32		    m_order;
 	u32		    m_commandMax;
