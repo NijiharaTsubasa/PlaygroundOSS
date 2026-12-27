@@ -486,13 +486,13 @@ CharDictionnary::CharDictionnary()
 	}
 }
 
-/*static*/ const char* FontObject::getFileFromFontName(const char* fontName, char* tmpBuffer) {
+/*static*/ const FontObject::FONTALIAS* FontObject::resolveFont(const char* fontName) {
 
 	u32 idx			= 0xFFFF;
 	u32 defaultIdx	= 0xFFFF;
 
 	// Search logical name
-	for (u32 n=0; n < g_fontInstalled; n++) {
+	for (u32 n = g_fontInstalled; n-- > 0;) {
 		if (fontName && stricmp(fontName, g_fonts[n].logicalName) == 0) {
 			idx = n;
 			break;
@@ -504,7 +504,7 @@ CharDictionnary::CharDictionnary()
 
 	// Search physical name
 	if ((idx == 0xFFFF) && fontName) {
-		for (u32 n=0; n < g_fontInstalled; n++) {
+		for (u32 n = g_fontInstalled; n-- > 0;) {
 			if (strstr(g_fonts[n].physicalName, fontName)) {
 				idx = n;
 				break;
@@ -520,13 +520,16 @@ CharDictionnary::CharDictionnary()
 	if (idx == 0xFFFF) {
 		DEBUG_PRINT("Call porting registerFont function from entry point (ie entrance) or LUA start.");
 		return NULL;
-	} else {
-		// Copy back to user
-		sprintf(tmpBuffer,"%s",g_fonts[idx].physicalName);
-
-		// return input buffer;
-		return tmpBuffer;
 	}
+	return &g_fonts[idx];
+}
+
+bool FontObject::loadFont(const char* name, const char* file, bool asDefault, bool hinting) {
+	const u32 slot = g_fontInstalled;
+	const bool result = CPFInterface::getInstance().platform().registerFont(name, file, asDefault);
+	// A repeated registration retains its existing face and hinting.
+	if (slot < g_fontInstalled) g_fonts[slot].hinting = hinting;
+	return result;
 }
 
 /*static*/ void FontObject::releaseFontSystem() {
@@ -537,12 +540,13 @@ CharDictionnary::CharDictionnary()
 			destroyFont(s_list, true);
 		}
 		FT_Done_FreeType( s_library );
-		for (u32 n=0; n < g_fontInstalled; n++) {
-			delete g_fonts[n].physicalName;		// Porting layer 'new'
-			KLBDELETEA(g_fonts[n].logicalName);	// Used copy utility to do copy, KLBNEWA
-		}
-		g_fontInstalled = 0;
 	}
+	for (u32 n=0; n < g_fontInstalled; n++) {
+		delete[] g_fonts[n].physicalName;
+		KLBDELETEA(g_fonts[n].logicalName);
+		g_fonts[n] = FONTALIAS();
+	}
+	g_fontInstalled = 0;
 }
 
 /*static*/ bool	FontObject::registerFont(const char* logicalName, const char* physicalFont, bool asDefault) {
@@ -550,6 +554,14 @@ CharDictionnary::CharDictionnary()
 		IPlatformRequest& platform = CPFInterface::getInstance().platform();
 		const char* fullpath = platform.getFullPath(physicalFont);	// Check also that file exists.
 		if (fullpath) {
+			for (u32 i = 0; i < g_fontInstalled; ++i) {
+				if (strcmp(logicalName, g_fonts[i].logicalName)) continue;
+				if (asDefault) {
+					for (u32 j = 0; j < g_fontInstalled; ++j) g_fonts[j].isDefault = (i == j);
+				}
+				delete[] fullpath;
+				return true;
+			}
 			const char* logicN	= CKLBUtility::copyString(logicalName);
 			if (logicN) {
 				if (asDefault) {
@@ -568,12 +580,13 @@ CharDictionnary::CharDictionnary()
 					}
 				}
 
+				g_fonts[g_fontInstalled].hinting = true;
 				g_fonts[g_fontInstalled		].logicalName	= logicN;
 				g_fonts[g_fontInstalled++	].physicalName	= fullpath;
 
 				return true;
 			}
-			delete fullpath;
+			delete[] fullpath;
 		}
 	}
 	return false;
@@ -627,10 +640,9 @@ CharDictionnary::CharDictionnary()
 	FT_Face face;
 	FontObject* pFont;
 	
-	// Internal Font
-	char buff[512];
-
-	FT_Error error = FT_New_Face( s_library, FontObject::getFileFromFontName(fontName, buff), 0, &face );/* create face object */
+	const FONTALIAS* alias = resolveFont(fontName);
+	if (!alias) return NULL;
+	FT_Error error = FT_New_Face(s_library, alias->physicalName, 0, &face);
 	if ( !error ) {
 		error = FT_Set_Char_Size( 	face, 		/* handle to face object			*/ 
 									0,			/* char_width same as char_height	*/
@@ -664,11 +676,12 @@ CharDictionnary::CharDictionnary()
 				pFont->m_name		= fontName ? CKLBUtility::copyString(fontName) : NULL;
 				pFont->m_hasKerning = FT_HAS_KERNING( face );
 				pFont->m_scale = scale;
+				pFont->m_hinting = alias->hinting;
+				pFont->m_dicoStart = 0xFFFF;
 				if (scale) {
 					const FT_Fixed diagonal = (FT_Fixed)(scale * 16384.0f) << 2;
 					FT_Matrix matrix = { diagonal, 0, 0, diagonal };
 					FT_Set_Transform(face, &matrix, NULL);
-					pFont->m_dicoStart = 0xFFFF;
 					return pFont;
 				}
 				pFont->m_dicoStart	= CharDictionnary::createDicoEntry();
@@ -718,7 +731,7 @@ CharDictionnary::CharDictionnary()
 }
 
 FontObject::FontObject()
-{ /* Do nothing, all done inside static functions */ }
+{}
 
 FontObject::~FontObject()
 {
@@ -740,16 +753,10 @@ float FontObject::getAscent() {
 }
 
 FT_GlyphSlot FontObject::renderChar(u32 unicode) {
-	FT_GlyphSlot glyphslt = m_face->glyph;
-	u32 glyph_index = FT_Get_Char_Index( m_face, unicode );
-	FT_Error error = FT_Load_Glyph(	m_face,				/* handle to face object */
-							glyph_index,		/* glyph index */
-							FT_LOAD_RENDER );
-	if (!error) {
-		return glyphslt;
-	} else {
-		return NULL;
-	}
+	FT_Face face = m_face;
+	u32 glyphIndex = FT_Get_Char_Index(face, unicode);
+	const int flags = FT_LOAD_RENDER | (m_hinting ? 0 : FT_LOAD_NO_HINTING);
+	return FT_Load_Glyph(face, glyphIndex, flags) ? NULL : face->glyph;
 }
 
 /*static*/ CharCache* CharCache::createEntry(u32 uniCode, u16* outIdx, FontObject* pFont) {
@@ -806,6 +813,7 @@ FT_GlyphSlot FontObject::renderChar(u32 unicode) {
 		pItem->m_offsetY	= -glyphslt->bitmap_top;
 		pItem->m_advanceX	= (s8)(glyphslt->advance.x >> 6);
 		pItem->m_advanceY	= (s8)(glyphslt->advance.y >> 6);
+		pItem->m_advanceX26 = (s32)glyphslt->advance.x;
 		pItem->m_blockIndex	= blockIdx;
 		pItem->m_blockCharIndex = blockCharIdx;
 		pItem->m_ptr		= ptrBuff;
@@ -1165,6 +1173,24 @@ void FontObject::renderText	(s32 x, s32 y, const char* text, u8* Buffer8888, u32
 	}
 }
 
+bool FontObject::getTextAdvances(const char* text, u32* advances, u32 count) {
+	// Decode into the output buffer, then replace each codepoint by its pen position.
+	u32 decoded = count;
+	if (wind_utf8ucs4(text, advances, &decoded) != 0 || decoded != count) return false;
+	u32 pen = 0;
+	for (u32 i = 0; i < count; ++i) {
+		if (m_scale) {
+			FT_GlyphSlot glyph = renderChar(advances[i]);
+			if (glyph) pen += glyph->advance.x;
+		} else {
+			CharCache* glyph = CharDictionnary::getChar(advances[i], this);
+			if (glyph) pen += glyph->m_advanceX26;
+		}
+		advances[i] = pen;
+	}
+	return true;
+}
+
 void FontObject::getTextInfo(const char* text, STextInfo* result) {
 	s32 currX = 0;
 	s32 maxX  = 0;
@@ -1223,4 +1249,3 @@ void FontObject::getTextInfo(const char* text, STextInfo* result) {
 	// DEBUG_PRINT("text info: height=%f, ascent=%f, descent=%f, top=%f, bottom=%f",
 	// 		result->height, result->ascent, result->descent, result->top, result->bottom);
 }
-

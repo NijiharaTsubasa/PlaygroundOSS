@@ -18,7 +18,8 @@
 #include "CLuaState.h"
 #include "CKLBLabelNode.h"
 #include "CKLBNodeVirtualDocument.h"
-;
+#include "FontRendering.h"
+
 static ILuaFuncLib::DEFCONST luaConst[] = {
 //	{ "DBG_M_SWITCH",	DBG_MENU::M_SWITCH },
 	{ 0, 0 }
@@ -94,6 +95,8 @@ CKLBLuaLibFONT::create_font(int size, const char * fontname)
 			ms_begin = fontobj;
 		}
 		ms_end = fontobj;
+	} else if (font) {
+		pForm.deleteFont(font);
 	}
 	return fontobj;
 }
@@ -144,8 +147,18 @@ CKLBLuaLibFONT::luaFontCreate(lua_State * L)
 	const char * fontname = lua.getString(2);
 	FONTOBJ * fontobj = create_font(size, fontname);
 
-	lua.retPointer(fontobj);
+	if (fontobj) lua.retPointer(fontobj); else lua.retNil();
 	return 1;
+}
+
+CKLBLuaLibFONT::FONTOBJ*
+CKLBLuaLibFONT::findFont(const void* handle)
+{
+	// Lua lightuserdata is untyped. Do not dereference a task or a released font.
+	for (FONTOBJ* font = ms_begin; font; font = font->next) {
+		if (handle == font) return font;
+	}
+	return NULL;
 }
 
 int
@@ -154,8 +167,8 @@ CKLBLuaLibFONT::luaFontRelease(lua_State * L)
 	CLuaState lua(L);
 	int argc = lua.numArgs();
 	for(int i = 1; i <= argc; i++) {
-		FONTOBJ * fontobj = (FONTOBJ *)lua.getPointer(i);
-		remove_font(fontobj);
+		FONTOBJ* fontobj = lua.isNil(i) ? NULL : findFont(lua.getPointer(i));
+		if (fontobj) remove_font(fontobj);
 		lua.retNil();
 	}
 	return argc;
@@ -167,12 +180,13 @@ int CKLBLuaLibFONT::luaFontLoad(lua_State * L)
 	CLuaState lua(L);
 	int argc = lua.numArgs();
 	bool res = false;
-	if (argc == 2 || argc == 3) {
+	if (argc >= 2) {
 		const char* fontName = lua.getString(1);
 		const char* fontFile = lua.getString(2);
-		CPFInterface& pfif = CPFInterface::getInstance();
-		const bool makeDefault = (argc == 2) || lua.getBool(3);
-		res = pfif.platform().registerFont(fontName, fontFile, makeDefault);
+		// 9.11 reads argument 3 only in the three-argument overload.
+		const bool makeDefault = argc != 3 || lua.getBool(3);
+		const bool hinting = argc != 4 || lua.getBool(4);
+		res = FontObject::loadFont(fontName, fontFile, makeDefault, hinting);
 	}
 
 	lua.retBool(res);
@@ -188,7 +202,7 @@ CKLBLuaLibFONT::luaGetTextInfo(lua_State * L)
 		lua.retNil();
 		return 1;
 	}
-	FONTOBJ* fontobj = lua.isNil(1) ? NULL : (FONTOBJ*)lua.getPointer(1);
+	FONTOBJ* fontobj = lua.isNil(1) ? NULL : findFont(lua.getPointer(1));
 	STextInfo info = {};
 	if (!fontobj) {
 		info.width = info.height = info.bottom = 1;

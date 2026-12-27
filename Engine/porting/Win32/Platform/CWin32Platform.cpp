@@ -86,6 +86,27 @@ void CWin32Platform::setIdleTimerActivity(bool active)
 	setPowerRequest(ES_DISPLAY_REQUIRED, !active);
 }
 
+void CWin32Platform::copyToClipboard(const char* text)
+{
+	const int len = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text, -1, NULL, 0);
+	if (!len || !m_hWnd) return;
+	HGLOBAL buffer = GlobalAlloc(GMEM_MOVEABLE, sizeof(wchar_t) * len);
+	if (!buffer) return;
+	wchar_t* dest = static_cast<wchar_t*>(GlobalLock(buffer));
+	const bool ready = dest && MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text, -1, dest, len) == len;
+	if (dest) GlobalUnlock(buffer);
+	if (ready && OpenClipboard(m_hWnd)) {
+		if (EmptyClipboard() && SetClipboardData(CF_UNICODETEXT, buffer)) buffer = NULL;
+		CloseClipboard();
+	}
+	if (buffer) GlobalFree(buffer);
+}
+
+void CWin32Platform::clearWebViewCookies()
+{
+	CWin32WebWidget::clearCookies();
+}
+
 void CWin32Platform::forbidSleep(bool is_forbidden)
 {
 	setPowerRequest(ES_SYSTEM_REQUIRED, is_forbidden);

@@ -1172,6 +1172,10 @@ processImage5551(u32 pixelCount, u32 lineWidth, u32 height, u8* buffer)
 }
 
 static std::atomic<bool> s_borderPatch(true);
+static thread_local unsigned s_image3DLoads = 0;
+
+KLBTextureAssetPlugin::Image3DLoadScope::Image3DLoadScope() { ++s_image3DLoads; }
+KLBTextureAssetPlugin::Image3DLoadScope::~Image3DLoadScope() { --s_image3DLoads; }
 
 void KLBTextureAssetPlugin::enableBorderPatch(bool enable)
 {
@@ -1181,7 +1185,7 @@ void KLBTextureAssetPlugin::enableBorderPatch(bool enable)
 // Extend the image by one texel into unused padding before filtering or mip generation.
 void KLBTextureAssetPlugin::patchBorder(u8* pixels, int width, int height, int bpp, const float* uv)
 {
-	if (!s_borderPatch.load() || width <= 256 || height <= 256 || width > 1024 || height > 1024) return;
+	if (s_image3DLoads || !s_borderPatch.load() || width <= 256 || height <= 256 || width > 1024 || height > 1024) return;
 	int left = width, top = height, right = 0, bottom = 0;
 	bool fractional = false;
 	for (int i = 0; i < 8; i += 2) {
@@ -1872,11 +1876,13 @@ CKLBImageAsset::createSprite(	u32 textureHandle,
 CKLBAbstractAsset* 
 createTexture(u32 orgWidthI, u32 orgHeightI, const char* name) 
 {
+	if (!name || !orgWidthI || !orgHeightI || orgWidthI > 0xffff || orgHeightI > 0xffff) return NULL;
+	const CKLBOGLWrapper::TEX_CHANNEL channelCount = CKLBOGLWrapper::RGB;
+	const int bytePerPix = 3;
+	if (orgWidthI > 0x7fffffffU / orgHeightI / bytePerPix) return NULL;
 	CKLBTextureAsset* pNewAsset = KLBNEW(CKLBTextureAsset);
 
 	if (pNewAsset && name) {
-		u32 widthI	= CKLBUtility::nearest2Pow(orgWidthI );
-		u32 heightI = CKLBUtility::nearest2Pow(orgHeightI);
 
 		// Name
 		// + [pad]
@@ -1894,19 +1900,11 @@ createTexture(u32 orgWidthI, u32 orgHeightI, const char* name)
 			pNewAsset->m_indexBufferTotal	= KLBNEWA(u16				, pNewAsset->m_totalIndexCount		);
 			pNewAsset->m_pImages			= KLBNEWA(CKLBImageAsset*	, pNewAsset->m_imageCount			);
 
-			GLenum pixelFormat;
-			CKLBOGLWrapper::TEX_CHANNEL channelCount;
-			channelCount					= CKLBOGLWrapper::RGB;
-			pixelFormat						= GL_UNSIGNED_BYTE;
-
-			int bytePerPix;
-			bytePerPix						= 1 * (channelCount ? channelCount : 1); // Luminance is 1 byte.
+			if (pNewAsset->m_pImages) pNewAsset->m_pImages[0] = NULL;
+			GLenum pixelFormat = GL_UNSIGNED_BYTE;
 			CKLBOGLWrapper& pMgr			= CKLBOGLWrapper::getInstance();
-			int textureSize					= widthI * heightI * bytePerPix;
+			int textureSize = orgWidthI * orgHeightI * bytePerPix;
 
-			//
-			// Texture creation may fail, but asset is considered as loaded
-			//
 			pNewAsset->m_bytePerPix			= bytePerPix;
 			pNewAsset->m_pTexture			= pMgr.createTexture(	pNewAsset->m_width,
 																	pNewAsset->m_height,
@@ -1920,17 +1918,16 @@ createTexture(u32 orgWidthI, u32 orgHeightI, const char* name)
 				gTextureAllocHW += textureSize;
 			}
 
-			if (pNewAsset->m_floatBufferTotal && pNewAsset->m_indexBufferTotal && pNewAsset->m_pImages && pNewAsset->getName()) {
+			if (pNewAsset->m_pTexture && pNewAsset->m_floatBufferTotal && pNewAsset->m_indexBufferTotal && pNewAsset->m_pImages && pNewAsset->getName()) {
 				CKLBImageAsset* pNewAssetI = KLBNEW(CKLBImageAsset);
 				pNewAsset->m_pImages[0] = pNewAssetI;
 				if (pNewAssetI) {
-					klb_assert(strlen(name) < 250, "Name for screenshot name is too long");
-
-					// + [pad]
-					char buff[256];
-					sprintf(buff,"%s.imag",name);
-
+					char* buff = KLBNEWA(char, strlen(name) + sizeof(".imag"));
+					if (!buff) { KLBDELETE(pNewAsset); return NULL; }
+					sprintf(buff, "%s.imag", name);
 					pNewAssetI->setNameDirect(buff);
+					KLBDELETEA(buff);
+					if (!pNewAssetI->getName()) { KLBDELETE(pNewAsset); return NULL; }
 					pNewAssetI->m_uiSubTileCount		= 1;
 					pNewAssetI->m_usageType             |= CKLBImageAsset::IS_STANDARD_RECT;
 
@@ -2001,14 +1998,13 @@ createTexture(u32 orgWidthI, u32 orgHeightI, const char* name)
 
 					pNewAsset->m_pTextureUsage			= pNewAsset->m_pTexture->createUsage();
 
-					return pNewAsset;
+					if (pNewAsset->m_pTextureUsage) return pNewAsset;
 				}
 			}
 		}
 		KLBDELETE(pNewAsset);
 	}
 
-	klb_assertNull(0, "allocation failure.");
 	return NULL;
 }
 
@@ -2058,8 +2054,10 @@ freeScreenAsset(const char* name)
 	CKLBAssetManager& mgr = CKLBAssetManager::getInstance();
 	u16 idx = mgr.getAssetIDFromName(name,(char)NULL,1);
 	if (idx != NULL_IDX) {
-		CKLBTextureAsset* pNewAsset	= (CKLBTextureAsset*)mgr.getAsset(idx);
-		pNewAsset->decrementRefCount();
+		CKLBAbstractAsset* asset = mgr.getAsset(idx);
+		if (asset && asset->getAssetType() == ASSET_TEXTURE) {
+			asset->decrementRefCount();
+		}
 	}
 }
 

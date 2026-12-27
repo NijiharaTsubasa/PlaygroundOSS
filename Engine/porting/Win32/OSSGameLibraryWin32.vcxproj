@@ -429,11 +429,14 @@
     <ClInclude Include="..\..\source\HTTP\CKLBJsonItem.h" />
     <ClInclude Include="..\..\source\HTTP\CKLBMicroDownload.h" />
     <ClInclude Include="..\..\source\HTTP\CKLBNetAPI.h" />
+    <ClInclude Include="..\..\source\HTTP\CKLBDownloadClient.h" />
+    <ClInclude Include="..\..\source\HTTP\CKLBDownloadQueue.h" />
     <ClInclude Include="..\..\source\HTTP\CKLBNetAPIKeyChain.h" />
     <ClInclude Include="..\..\source\HTTP\CKLBStoreService.h" />
     <ClInclude Include="..\..\source\HTTP\CKLBUpdate.h" />
     <ClInclude Include="..\..\source\HTTP\CUnZip.h" />
     <ClInclude Include="..\..\source\include\CPFInterface.h" />
+    <ClInclude Include="..\..\source\include\FontRasterizer.h" />
     <ClInclude Include="..\..\source\include\CSoundAnalysis.h" />
     <ClInclude Include="..\..\source\LuaLib\CKLBLuaConst.h" />
     <ClInclude Include="..\..\source\LuaLib\CKLBLuaLibAPP.h" />
@@ -465,6 +468,8 @@
     <ClInclude Include="..\..\source\SystemTask\CKLBDebugMenu.h" />
     <ClInclude Include="..\..\source\SystemTask\CKLBDeviceKeyEvent.h" />
     <ClInclude Include="..\..\source\SystemTask\CKLBDrawTask.h" />
+    <ClInclude Include="..\..\source\SystemTask\CKLBAdManager.h" />
+    <ClInclude Include="..\..\source\SystemTask\CKLBLocationManager.h" />
     <ClInclude Include="..\..\source\SystemTask\CKLBLuaScript.h" />
     <ClInclude Include="..\..\source\SystemTask\CKLBOSCtrlEvent.h" />
     <ClInclude Include="..\..\source\SystemTask\CKLBTouchEventUI.h" />
@@ -487,6 +492,9 @@
     <ClInclude Include="..\..\source\UISystem\CKLBUICanvas.h" />
     <ClInclude Include="..\..\source\UISystem\CKLBUICover.h" />
     <ClInclude Include="..\..\source\UISystem\CKLBUIClip.h" />
+    <ClInclude Include="..\..\source\UISystem\CKLBUIClippedMap.h" />
+    <ClInclude Include="..\..\source\UISystem\CKLBUIImage3D.h" />
+    <ClInclude Include="..\..\source\UISystem\CKLBUIPolygon.h" />
     <ClInclude Include="..\..\source\UISystem\CKLBUIControl.h" />
     <ClInclude Include="..\..\source\UISystem\CKLBUIDebugItem.h" />
     <ClInclude Include="..\..\source\UISystem\CKLBUIDragIcon.h" />
@@ -842,6 +850,8 @@
     <ClCompile Include="..\..\source\HTTP\CKLBJsonItem.cpp" />
     <ClCompile Include="..\..\source\HTTP\CKLBMicroDownload.cpp" />
     <ClCompile Include="..\..\source\HTTP\CKLBNetAPI.cpp" />
+    <ClCompile Include="..\..\source\HTTP\CKLBDownloadClient.cpp" />
+    <ClCompile Include="..\..\source\HTTP\CKLBDownloadQueue.cpp" />
     <ClCompile Include="..\..\source\HTTP\CKLBNetAPIKeyChain.cpp" />
     <ClCompile Include="..\..\source\HTTP\CKLBStoreService.cpp" />
     <ClCompile Include="..\..\source\HTTP\CKLBUpdate.cpp" />
@@ -895,6 +905,8 @@
     <ClCompile Include="..\..\source\SystemTask\CKLBDebugMenu.cpp" />
     <ClCompile Include="..\..\source\SystemTask\CKLBDeviceKeyEvent.cpp" />
     <ClCompile Include="..\..\source\SystemTask\CKLBDrawTask.cpp" />
+    <ClCompile Include="..\..\source\SystemTask\CKLBAdManager.cpp" />
+    <ClCompile Include="..\..\source\SystemTask\CKLBLocationManager.cpp" />
     <ClCompile Include="..\..\source\SystemTask\CKLBLuaScript.cpp" />
     <ClCompile Include="..\..\source\SystemTask\CKLBOSCtrlEvent.cpp" />
     <ClCompile Include="..\..\source\SystemTask\CKLBTouchEventUI.cpp" />
@@ -917,6 +929,9 @@
     <ClCompile Include="..\..\source\UISystem\CKLBUICanvas.cpp" />
     <ClCompile Include="..\..\source\UISystem\CKLBUICover.cpp" />
     <ClCompile Include="..\..\source\UISystem\CKLBUIClip.cpp" />
+    <ClCompile Include="..\..\source\UISystem\CKLBUIClippedMap.cpp" />
+    <ClCompile Include="..\..\source\UISystem\CKLBUIImage3D.cpp" />
+    <ClCompile Include="..\..\source\UISystem\CKLBUIPolygon.cpp" />
     <ClCompile Include="..\..\source\UISystem\CKLBUIControl.cpp" />
     <ClCompile Include="..\..\source\UISystem\CKLBUIDebugItem.cpp" />
     <ClCompile Include="..\..\source\UISystem\CKLBUIDragIcon.cpp" />

@@ -51,6 +51,9 @@ public:
 	void		lock			(bool stop);
 	void		setAlign		(u32 align);
 	void		setText			(const char* text);
+	void setEllipsis(const char* suffix);
+	void setShadow(u32 color, s8 dx, s8 dy, float blur);
+	void useNativeFont(bool enabled, int option);
 	const char*	getText			();
 
 	void		setTextColor	(u32 color);
@@ -96,6 +99,12 @@ protected:
 
 	char	*	m_textBuf;
 	size_t		m_textLen;
+	char* m_ellipsis;
+	u32 m_shadowColor;
+	s8 m_shadowX, m_shadowY;
+	float m_shadowBlur;
+	bool m_nativeFont;
+	int m_fontOption;
 
 	u32		m_align;
 	float	m_tx;

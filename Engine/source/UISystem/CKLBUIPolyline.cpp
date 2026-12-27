@@ -14,8 +14,6 @@
    limitations under the License.
 */
 #include "CKLBUIPolyline.h"
-#include "CKLBUtility.h"
-#include <algorithm>
 #include <math.h>
 #include <vector>
 
@@ -201,7 +199,7 @@ CKLBUIPolyline::dieUI()
 // indexed API, so the two factories must remain distinct.
 class CKLBUIPolyline2 : public CKLBUITask {
 public:
-	CKLBUIPolyline2() : m_order(0), m_sprite(NULL), m_maxVertices(0), m_maxIndices(0) {
+	CKLBUIPolyline2() : CKLBUITask(P_UIAFTER), m_order(0), m_sprite(NULL), m_maxVertices(0), m_maxIndices(0) {
 		setNotAlwaysActive();
 		m_newScriptModel = true;
 	}
@@ -330,6 +328,3 @@ bool CKLBUIPolyline2::build(u32 rgb, u8 alpha, float width, bool smooth)
 	getNode()->markUpMatrixAndColor();
 	return true;
 }
-
-// Keep both graph factories in the same linked translation unit.
-#include "CKLBUIPolygon.inl"

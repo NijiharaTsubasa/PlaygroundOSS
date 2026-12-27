@@ -24,7 +24,11 @@ enum {
 	UI_LABEL_SET_ALIGNMENT,
 	UI_LABEL_MARQUEEACTIVATE,
 	UI_LABEL_MARQUEESETUP,
-	UI_LABEL_SET_FIT = 9
+	UI_LABEL_SET_SHADOW,
+	UI_LABEL_SET_TEXTELLIPSIS,
+	UI_LABEL_SET_FIT,
+	UI_LABEL_SET_SIZE,
+	UI_LABEL_USENATIVE_FONT
 };
 
 static IFactory::DEFCMD cmd[] = {
@@ -35,7 +39,15 @@ static IFactory::DEFCMD cmd[] = {
 	{"UI_LABEL_SET_ALIGNMENT",	UI_LABEL_SET_ALIGNMENT },
 	{"UI_LABEL_MARQUEEACTIVATE", UI_LABEL_MARQUEEACTIVATE },
 	{"UI_LABEL_MARQUEESETUP", UI_LABEL_MARQUEESETUP },
+	{"UI_LABEL_SET_SHADOW", UI_LABEL_SET_SHADOW },
+	{"UI_LABEL_SET_TEXTELLIPSIS", UI_LABEL_SET_TEXTELLIPSIS },
 	{"UI_LABEL_SET_FIT",		UI_LABEL_SET_FIT },
+	{"UI_LABEL_SET_SIZE", UI_LABEL_SET_SIZE },
+	{"UI_LABEL_USENATIVE_FONT", UI_LABEL_USENATIVE_FONT },
+	{"MARQUEE_ONCE",          1},
+	{"MARQUEE_LOOP",          2},
+	{"MARQUEE_PINGPONG_ONCE", 3},
+	{"MARQUEE_PINGPONG",      4},
 	{"LABEL_ALIGN_TOP_LEFT",       0},
 	{"LABEL_ALIGN_TOP_CENTER",     1},
 	{"LABEL_ALIGN_TOP_RIGHT",      2},
@@ -85,6 +97,9 @@ CKLBUILabel::CKLBUILabel()
 : CKLBUITask()
 , m_font	(NULL)
 , m_text	(NULL)
+, m_ellipsis(NULL)
+, m_shadowColor(0), m_shadowX(0), m_shadowY(0), m_shadowBlur(0)
+, m_nativeFont(false), m_fontOption(3)
 , m_fit(0), m_width(0), m_height(0)
 , m_pLabel(NULL), m_marquee()
 {
@@ -96,6 +111,19 @@ CKLBUILabel::~CKLBUILabel()
 {
 	KLBDELETEA(m_font);
 	KLBDELETEA(m_text);
+	KLBDELETEA(m_ellipsis);
+}
+
+void CKLBUILabel::setTextEllipsis(const char* text, const char* suffix)
+{
+	if (text ? !m_text || strcmp(text, m_text) : m_text != NULL) {
+		setStrC(m_text, text);
+		REFRESH_A;
+	}
+	if (suffix ? !m_ellipsis || strcmp(suffix, m_ellipsis) : m_ellipsis != NULL) {
+		setStrC(m_ellipsis, suffix);
+		REFRESH_A;
+	}
 }
 
 u32
@@ -176,7 +204,15 @@ CKLBUILabel::commandUI(CLuaState& lua, int argc, int cmd)
 	switch(cmd)
 	{
 	case UI_LABEL_MARQUEEACTIVATE:
-		if (argc != 5) { lua.retBoolean(false); return 1; }
+		if (argc < 5 || !m_pLabel) { lua.retBoolean(false); return 1; }
+		if (argc >= 7) {
+			m_width = lua.getInt(6);
+			m_height = lua.getInt(7);
+			m_pLabel->lock(true);
+			m_pLabel->setWidth(m_width);
+			m_pLabel->setHeight(m_height);
+			m_pLabel->lock(false);
+		}
 		m_marquee.reset((s16)lua.getInt(4), lua.getBool(5));
 		if (lua.getBool(3)) { REFRESH_B; } else { RESET_B; }
 		m_pLabel->setMarqueeOffset(0);
@@ -185,20 +221,49 @@ CKLBUILabel::commandUI(CLuaState& lua, int argc, int cmd)
 	case UI_LABEL_MARQUEESETUP:
 		if (argc != 6) { lua.retBoolean(false); return 1; }
 		m_marquee.setup(lua);
-		return 0;
+		return 1; // 9.11 leaves the last argument on the stack.
+	case UI_LABEL_SET_SHADOW:
+		if (argc != 7) { lua.retBoolean(false); return 1; }
+		m_shadowColor = lua.getInt(3);
+		m_shadowX = (s8)lua.getInt(4);
+		m_shadowY = (s8)lua.getInt(5);
+		m_shadowBlur = lua.getFloat(6);
+		// The original reads argument 7, but its node setter overwrites it.
+		(void)lua.getInt(7);
+		if (m_pLabel) m_pLabel->setShadow(m_shadowColor, m_shadowX, m_shadowY, m_shadowBlur);
+		lua.retBoolean(true);
+		return 1;
+	case UI_LABEL_SET_SIZE:
+		if (argc != 4) { lua.retBoolean(false); return 1; }
+		{
+			int width = lua.getInt(3), height = lua.getInt(4);
+			m_width = width > 0 ? width : 0;
+			m_height = height > 0 ? height : 0;
+			// SET_SIZE schedules the marquee tick, not an immediate label rebuild.
+			REFRESH_B;
+		}
+		lua.retBoolean(true);
+		return 1;
+	case UI_LABEL_USENATIVE_FONT:
+		m_nativeFont = lua.getBool(3);
+		if (argc >= 4 && !lua.isNil(4)) m_fontOption = lua.getInt(4);
+		REFRESH_A;
+		lua.retBoolean(true);
+		return 1;
 	case UI_LABEL_SET_FIT:
 		if (argc >= 3) setFit((u8)lua.getInt(3));
 		lua.retBoolean(argc >= 3);
 		return 1;
 	case UI_LABEL_SET_TEXT:
+	case UI_LABEL_SET_TEXTELLIPSIS:
 		{
-			if(argc != 3) {
+			if(argc < 3) {
 				lua.retBoolean(false);
 				return 1;
 			}
 			const char * text = lua.getString(3);
 
-			setText(text);
+			setTextEllipsis(text, cmd == UI_LABEL_SET_TEXTELLIPSIS && argc >= 4 ? lua.getString(4) : NULL);
 
 			lua.retBoolean(true);
 			ret = 1;
@@ -296,7 +361,6 @@ CKLBUILabel::setup_node()
 	if(!m_pLabel) {
 		m_pLabel = KLBNEWC(CKLBLabelNode,(0,m_font,0));	// No text, No font
 		if(m_pLabel) { 
-			m_pLabel->setUseTextSize(!m_width || !m_height);
 			getNode()->addNode(m_pLabel); 
 		}
 	}
@@ -307,12 +371,18 @@ CKLBUILabel::setup_node()
 
 	m_pLabel->lock(true);
 	m_pLabel->setPriority(m_order);
-	m_pLabel->setWidth(m_width);
-	m_pLabel->setHeight(m_height);
+	m_pLabel->useNativeFont(m_nativeFont, m_fontOption);
+	m_pLabel->setUseTextSize(!m_width || !m_height);
+	if (m_width && m_height) {
+		m_pLabel->setWidth(m_width);
+		m_pLabel->setHeight(m_height);
+	}
 	m_pLabel->setFit(m_fit);
+	m_pLabel->setShadow(m_shadowColor, m_shadowX, m_shadowY, m_shadowBlur);
 
 	m_pLabel->setFont   (m_size,m_font);
 	m_pLabel->setAlign  (m_align);
+	m_pLabel->setEllipsis(m_ellipsis);
 	m_pLabel->setText   (m_text);
 
 	u32 alpha = m_alpha;

@@ -24,11 +24,30 @@
 #include "CKLBDrawTask.h"
 #include "CKLBUtility.h"
 #include "KLBPlatformMetrics.h"
+#include "CPFInterface.h"
 #ifdef _WIN32
 #include <Windows.h>
 
+static int notifyScriptException(lua_State* L)
+{
+	// No remote crash reporter on Windows. Keep reports local to a debugger.
+	if (lua_gettop(L) == 1) {
+		const char* text = luaL_checkstring(L, 1);
+		if (IsDebuggerPresent()) OutputDebugStringA(text);
+	}
+	return 0;
+}
+
 #endif
-;
+
+static int copyToClipBoard(lua_State* L)
+{
+	if (lua_gettop(L) == 1) {
+		const char* text = luaL_checkstring(L, 1);
+		CPFInterface::getInstance().platform().copyToClipboard(text);
+	}
+	return 0;
+}
 
 // Keep load and include errors on the Lua stack; neither paths nor error
 // messages have a fixed length. Pop only the formatted copy, not the error.
@@ -195,6 +214,10 @@ CKLBLuaEnv::setupLuaEnv()
 	lua_register(m_L, "include"			,CKLBLuaEnv::includefile);
     lua_register(m_L, "sysInfo"			,CKLBLuaEnv::systemInfo	);
 	lua_register(m_L, "sysReboot"		,CKLBLuaEnv::reboot		);
+	lua_register(m_L, "copyToClipBoard", copyToClipBoard);
+#ifdef _WIN32
+	lua_register(m_L, "sendException", notifyScriptException);
+#endif
 	lua_register(m_L, "sysGCRatio"		,CKLBLuaEnv::setGCRatio	);
 
     // ビットごとのAND/OR演算子がLuaにはないので、フラグ値計算用に関数を用意しておく。

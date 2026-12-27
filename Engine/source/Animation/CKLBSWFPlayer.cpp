@@ -901,6 +901,7 @@ CKLBNode* CKLBSWFAsset::addMovieB(u16 movieID, u16 layer, SMatrix2D* m, CKLBNode
 			lMovie->m_uiFrame		= 1;
 			lMovie->m_isPlaying			= PLAYING;
 			lMovie->m_isPlayingBackup	= PLAYING;
+			lMovie->m_countFrames		= true;
 			lMovie->m_msPerFrame	= m_msPerFrame;
 
 			if (convTable) {
@@ -1061,6 +1062,7 @@ CKLBNode* CKLBSWFAsset::createSubTree(u32 priorityBase) {
 CKLBSWFMovie::CKLBSWFMovie(CKLBSWFAsset* pPlayer, CKLBNode* pParent, u16 layer)
 : CKLBSWFNode       ()
 , m_player          (pPlayer)
+, m_frameTotal      (0)
 , m_movieStartCode  (NULL_IDX)
 , m_movieCode       (NULL_IDX)
 , m_movieEndCode    (NULL_IDX)
@@ -1068,6 +1070,7 @@ CKLBSWFMovie::CKLBSWFMovie(CKLBSWFAsset* pPlayer, CKLBNode* pParent, u16 layer)
 , m_localTime       (0)
 , m_renderOffset    (0)
 , m_isPlaying       (false)
+, m_countFrames     (false)
 , m_firstFrame      (true)
 , m_updateFrame     (0)
 , m_isFlashRoot     (false)
@@ -1145,12 +1148,14 @@ void CKLBSWFMovie::gotoFrame(u16 frame) {
 		// If player is still active : force to play
 		if (m_playMode) {
 			m_isPlaying = PLAYING;
+			m_countFrames = true;
 		} else {
 		// If player is inactive : force to play when the play() function is called.
 			m_isPlayingBackup = PLAYING;
 		}
 
 		nextFrame(frame);
+		m_frameTotal = frame;
 		m_disableJump = false;
 	}
 }
@@ -1423,6 +1428,7 @@ void CKLBSWFAsset::restoreSceneGraph(CKLBSWFMovie* node, u16 frame) {
 			node->m_updateFrame		=	newMovie->m_updateFrame;
 			node->m_isPlaying		=	newMovie->m_isPlaying;
 			node->m_isPlayingBackup =	newMovie->m_isPlayingBackup;
+			node->m_countFrames = newMovie->m_countFrames;
 
 			KLBDELETE(pNewTree);
 			return;
@@ -1459,6 +1465,7 @@ CKLBNode* CKLBSWFMovie::clone(CKLBNode* newItem, CKLBNode* parent, CKLBNode* bro
 		newMovie->m_updateFrame		= m_updateFrame;
 		newMovie->m_isPlaying		= m_isPlaying;
 		newMovie->m_isPlayingBackup = m_isPlayingBackup;
+		newMovie->m_countFrames = m_countFrames;
 
 		// Flash root is the only one to own the arrays
 		// And flash root is never going to be destroyed.
@@ -1671,6 +1678,7 @@ nextInstruction:
 										mode			= SWF_GOTO_AND_PLAY;
 										m_disableJump	= true;
 									}
+									m_frameTotal = frameTarget;
 									// Freeze player once reached.
 									if (type == GOTO_AND_STOP) {
 										m_isPlaying = STOPPED;
@@ -1896,6 +1904,7 @@ void CKLBSWFMovie::animate(u32 deltaTimeMilli) {
 		if (m_localTime >= m_msPerFrame) {
 			// m_localTime -= m_msPerFrame;  <-- Best Effort method, try to get back lost time.
 			m_localTime = 0;	// Do not accelerate if late, but no frame skip.
+			if (m_countFrames) ++m_frameTotal;
 			nextFrame(NULL_IDX);
 		}
 	} else {

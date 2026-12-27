@@ -31,7 +31,7 @@ CKLBLuaPropTask::PROP_V2 CKLBUICover::ms_propItems[] = {
 };
 
 CKLBUICover::CKLBUICover()
-: m_order(0), m_handle(0), m_rgba(0xffffffff), m_vertexCount(0), m_sprite(NULL), m_texture(NULL)
+: CKLBUITask(P_UIAFTER), m_order(0), m_handle(0), m_rgba(0xffffffff), m_vertexCount(0), m_sprite(NULL), m_texture(NULL)
 , m_stretchX(false), m_stretchY(false), m_scaleX(1.0f), m_scaleY(1.0f)
 {
 	memset(m_holes, 0, sizeof(m_holes));

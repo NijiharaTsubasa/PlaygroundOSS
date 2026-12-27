@@ -23,6 +23,7 @@ class CKLBLuaPropTask;
 typedef void (CKLBLuaPropTask::*setBoolT)		(bool);
 typedef void (CKLBLuaPropTask::*setIntT)		(s32);
 typedef void (CKLBLuaPropTask::*setUintT)		(u32);
+typedef void (CKLBLuaPropTask::*setUint64T)		(u64);
 typedef void (CKLBLuaPropTask::*setFloatT)		(float);
 typedef void (CKLBLuaPropTask::*setStrT)		(const char*);
 typedef void (CKLBLuaPropTask::*setPtrT)		(void*);
@@ -31,6 +32,7 @@ typedef void (CKLBLuaPropTask::*setGenIntT)		(u32, s32);
 typedef bool (CKLBLuaPropTask::*getBoolT)		(void);
 typedef s32  (CKLBLuaPropTask::*getIntT)		(void);
 typedef u32  (CKLBLuaPropTask::*getUintT)		(void);
+typedef u64  (CKLBLuaPropTask::*getUint64T)		(void);
 typedef float (CKLBLuaPropTask::*getFloatT)		(void);
 typedef const char* (CKLBLuaPropTask::*getStrT)	(void);
 typedef void* (CKLBLuaPropTask::*getPtrT)		(void);
@@ -52,6 +54,7 @@ typedef enum {
 	STRING,
 	POINTER,
 	DYNAMIC_INT,
+	UINT64_VALUE,
 
 	TYPE_MASK	= 0x0F,
 	READ_ONLY	= 0x10,
@@ -111,6 +114,7 @@ public:
 			setBoolT	b;
 			setIntT		i;
 			setUintT	ui;
+			setUint64T	ui64;
 			setFloatT	f;
 			setStrT		s;
 			setPtrT		p;
@@ -120,6 +124,7 @@ public:
 			getBoolT	b;
 			getIntT		i;
 			getUintT	ui;
+			getUint64T	ui64;
 			getFloatT	f;
 			getStrT		s;
 			getPtrT		p;

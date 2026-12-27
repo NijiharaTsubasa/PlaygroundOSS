@@ -43,6 +43,7 @@ enum {
 
 	UI_FORM_SET_GROUP,          // フォームをグループに所属させる(フォーム間排他)
 	UI_FORM_SET_VOLUME,
+	UI_FORM_GET_DESIGNRECT,
 };
 
 
@@ -62,6 +63,7 @@ static IFactory::DEFCMD cmd[] = {
 	{ "UI_FORM_ANIM_LEAVE",		UI_FORM_ANIM_LEAVE      },
 
 	{ "UI_FORM_SET_GROUP",		UI_FORM_SET_GROUP       },
+	{ "UI_FORM_GET_DESIGNRECT",	UI_FORM_GET_DESIGNRECT  },
 //	{ "UI_FORM_SET_VOLUME",		UI_FORM_SET_VOLUME      }, Private for now.
 	{ "ACTION_UNDEF",	ACTION_UNDEF    },
 	{ "ACTION_PUSH",	ACTION_PUSH     },
@@ -109,6 +111,7 @@ static IFactory::DEFCMD cmd[] = {
 
 	{ "FORM_LBL_SET_TEXT",			CKLBFormIF::FORM_LBL_SET_TEXT   },
 	{ "FORM_LBL_GET_TEXT",			CKLBFormIF::FORM_LBL_GET_TEXT   },
+	{ "FORM_LBL_SET_TEXTELLIPSIS",	CKLBFormIF::FORM_LBL_SET_TEXTELLIPSIS },
 	{ "FORM_LBL_SET_COLOR",			CKLBFormIF::FORM_LBL_SET_COLOR	}, //4.0追加
 	{ "FORM_LBL_SET_FIT",			CKLBFormIF::FORM_LBL_SET_FIT },
 
@@ -121,7 +124,7 @@ static IFactory::DEFCMD cmd[] = {
 	{0, 0}
 };
 
-static CKLBTaskFactory<CKLBUIForm> factory("UI_Form", CLS_KLBUIFORM, cmd);
+static CKLBTaskFactory<CKLBUIForm> factory("UI_Form", CLS_KLBUIFORM, cmd, "UI_FormWithSize");
 
 
 // Allowed Property Keys
@@ -154,6 +157,10 @@ enum {
 
 CKLBUIForm::CKLBUIForm()
 : CKLBUITask    ()
+, m_designRectCount(0)
+, m_layoutWidth(-1)
+, m_layoutHeight(-1)
+, m_withSize(false)
 , m_modalStack  (false)
 , m_asset       (NULL)
 , m_bInputEnable(true) 
@@ -305,33 +312,45 @@ CKLBUIForm::initCore(u32 order, float x, float y, bool bAssetFile, const char* a
 }
 
 bool
+CKLBUIForm::initScriptAlternate(CLuaState& lua)
+{
+	m_withSize = true;
+	return initScript(lua);
+}
+
+bool
 CKLBUIForm::initUI(CLuaState& lua)
 {
-	int argc = lua.numArgs();
+	const int offset = m_withSize ? 2 : 0;
+	int argc = lua.numArgs() - offset;
     if(argc < ARG_REQUIRE || argc > ARG_NUMS) { return false; }
 
 	const char* asset;
 	bool bAssetFile = true;
 	u32 size = 0;
-	if(lua.isString(ARG_ASSET)) {
+	if(lua.isString(ARG_ASSET + offset)) {
 		// 指定されたassetが文字列であれば、パス名として使用
-		asset = lua.getString(ARG_ASSET);
+		asset = lua.getString(ARG_ASSET + offset);
 	} else {
 		// 指定されたassetが文字列でなければ、おそらくLuaテーブル。
 		// Luaテーブルを元にJSONを生成し、それをassetとして使用する。
 		bAssetFile = false;
-		lua.retValue(ARG_ASSET);
+		lua.retValue(ARG_ASSET + offset);
 		asset = CKLBUtility::lua2BJson(lua,size);
 		lua.pop(1);
 	}
 
-	bool bExclusive = (argc >= ARG_EXCLUSIVE)	? lua.getBool(ARG_EXCLUSIVE)	: false;
-	bool modal		= (argc >= ARG_MODAL)		? lua.getBool(ARG_MODAL)		: false;
-	bool urgent		= (argc >= ARG_URGENT)		? lua.getBool(ARG_URGENT)		: false;
+	bool bExclusive = (argc >= ARG_EXCLUSIVE)	? lua.getBool(ARG_EXCLUSIVE + offset)	: false;
+	bool modal		= (argc >= ARG_MODAL)		? lua.getBool(ARG_MODAL + offset)		: false;
+	bool urgent		= (argc >= ARG_URGENT)		? lua.getBool(ARG_URGENT + offset)		: false;
+	if (m_withSize) {
+		m_layoutWidth  = (s16)lua.getInt(2);
+		m_layoutHeight = (s16)lua.getInt(3);
+	}
 	
-	bool res = initCore(lua.getInt(ARG_ORDER),
-						lua.getFloat(ARG_X), 
-						lua.getFloat(ARG_Y),
+	bool res = initCore(lua.getInt(ARG_ORDER + offset),
+						lua.getFloat(ARG_X + offset),
+						lua.getFloat(ARG_Y + offset),
 						bAssetFile,
 						asset, size,
 						bExclusive,
@@ -396,6 +415,23 @@ CKLBUIForm::commandUI(CLuaState& lua, int argc, int cmd)
 			ret = 1;
 		}
 		break;
+	case UI_FORM_GET_DESIGNRECT:
+		if (argc == 3 && !lua.isNil(3)) {
+			const char* name = lua.getString(3);
+			for (u16 i = 0; name && i < m_designRectCount; ++i) {
+				const DesignRect& rect = m_designRects[i];
+				if (strcmp(rect.name, name) == 0) {
+					lua.retString(rect.parent->getName());
+					lua.retFloat(rect.x);
+					lua.retFloat(rect.y);
+					lua.retFloat(rect.width);
+					lua.retFloat(rect.height);
+					return 5;
+				}
+			}
+		}
+		lua.retBoolean(false);
+		return 1;
 	case UI_FORM_SET_ENABLED:
 		{
 			// フォーム操作の許可/禁止(全体)

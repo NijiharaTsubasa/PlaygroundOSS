@@ -29,6 +29,7 @@
 #include "CKLBPropertyBag.h"
 #include "CKLBSplineNode.h"
 #include "CKLBUIGroup.h"
+#include "CKLBUIForm.h"
 #include "CKLBLuaLibSOUND.h"
 
 // === Scroll Bar Parameters
@@ -117,6 +118,7 @@ enum {
 	VARITEM_CLASSID		= 17,
 	GROUP_CLASSID		= 18,
 	TILEDCANVAS_CLASSID	= 19,
+	FORMAT_RECT_CLASSID	= 20,
 };
 
 #include "../../libs/JSonParser/api/yajl_parse.h"
@@ -194,6 +196,8 @@ CKLBInnerDef::CKLBInnerDef()
 ,fontName	(NULL)
 ,color		(0xFFFFFFFF)
 ,fontSize	(15)
+,clipx		(0)
+,clipy		(0)
 ,clipw		(0)
 ,cliph		(0)
 ,width		(0)
@@ -210,6 +214,9 @@ CKLBInnerDef::CKLBInnerDef()
 ,x          (0)
 ,y          (0)
 ,anchor     (0)
+,dock       (0)
+,widthUnit  (0)
+,heightUnit (0)
 ,visible	(true)
 ,volAudioDown	(100)
 ,volAudioUp		(100)
@@ -500,7 +507,13 @@ int CKLBCompositeAsset::readBoolean(int boolean) {
 	return 1;  
 }  
 
-int CKLBCompositeAsset::readInt(long long integerVal) 
+// Non-root dimensions are a signed 24-bit quantity plus a unit nibble.
+static s32 unpackDimension(long long packed) {
+	const s32 value = (s32)(packed & 0xffffff);
+	return (value ^ 0x800000) - 0x800000;
+}
+
+int CKLBCompositeAsset::readInt(long long integerVal)
 {
 	switch(m_parserField) {
 	case ID:
@@ -560,6 +573,9 @@ int CKLBCompositeAsset::readInt(long long integerVal)
 	case FONT_SIZE_FIELD:
 		m_pCurrInnerDef->fontSize = (u16)integerVal;
 		break;
+	case DOCK_FIELD:
+		m_pCurrInnerDef->dock = (u8)integerVal;
+		break;
 	case ANCHOR:
 	case ANCHOR_X:
 	case ANCHOR_Y:
@@ -573,14 +589,16 @@ int CKLBCompositeAsset::readInt(long long integerVal)
 		break;
 	case WIDTH_FIELD:
 		if (m_root != m_pCurrInnerDef) {
-			m_pCurrInnerDef->width	= (s16)integerVal;
+			m_pCurrInnerDef->width = unpackDimension(integerVal);
+			m_pCurrInnerDef->widthUnit = (u8)((integerVal >> 24) & 15);
 		} else {
 			m_width = (s16)integerVal;
 		}
 		break;
 	case HEIGHT_FIELD:
 		if (m_root != m_pCurrInnerDef) {
-			m_pCurrInnerDef->height	= (s16)integerVal;
+			m_pCurrInnerDef->height = unpackDimension(integerVal);
+			m_pCurrInnerDef->heightUnit = (u8)((integerVal >> 24) & 15);
 		} else {
 			m_height = (s16)integerVal;
 		}
@@ -931,7 +949,9 @@ int CKLBCompositeAsset::readString(const unsigned char * stringVal, size_t strin
 			m_pCurrInnerDef->classID = VARITEM_CLASSID;
 		} else
 		if (strncmp("task_tiledcanvas", (const char*)stringVal, (sizeof("task_tiledcanvas")-1)) == 0) {
-			m_pCurrInnerDef->classID = TILEDCANVAS_CLASSID; 
+			m_pCurrInnerDef->classID = TILEDCANVAS_CLASSID;
+		} else if (stringLen == sizeof("format_rect")-1 && !memcmp(stringVal, "format_rect", stringLen)) {
+			m_pCurrInnerDef->classID = FORMAT_RECT_CLASSID;
 		}
 			
 		break;
@@ -1076,6 +1096,7 @@ static const key_name_value keywords3[] = {
 
 static const key_name_value keywords4[] = {
 	// Size 4
+	{"dock",4,CKLBCompositeAsset::DOCK_FIELD},
 	{"loop",(sizeof("loop")-1),CKLBCompositeAsset::ANIM_LOOP},
 	{"name",(sizeof("name")-1),CKLBCompositeAsset::NAME_FIELD},
 	{"text",(sizeof("text")-1),CKLBCompositeAsset::TEXT_FIELD},
@@ -1198,6 +1219,10 @@ static const key_name_value keywordsOther[] = {
 	{"fromscale",(sizeof("fromscale")-1),CKLBCompositeAsset::ANIM_FROMSCALE},
 	{"fromscalex",(sizeof("fromscalex")-1),CKLBCompositeAsset::ANIM_FROMSCALE_X},
 	{"fromscaley",(sizeof("fromscaley")-1),CKLBCompositeAsset::ANIM_FROMSCALE_Y},
+	{"margindown",10,CKLBCompositeAsset::CLIPH},
+	{"marginleft",10,CKLBCompositeAsset::CLIPX},
+	{"marginright",11,CKLBCompositeAsset::CLIPW},
+	{"marginup",8,CKLBCompositeAsset::CLIPY},
 	{"maxcommandcount",(sizeof("maxcommandcount")-1),CKLBCompositeAsset::INT_2_FIELD},
 	{"maxindex",(sizeof("maxindex")-1),CKLBCompositeAsset::MAXINDEX},
 	{"maxlength",(sizeof("maxlength")-1),CKLBCompositeAsset::MAXLENGTH},
@@ -1432,7 +1457,13 @@ CKLBNode* CKLBCompositeAsset::createSubTree(u32 /*priorityBase*/) {
 
 CKLBNode* CKLBCompositeAsset::createSubTree(CKLBUITask* pParentTask,u32 priorityBase) {
 	// Node have priority set into data stream.
-	if ((m_recCount == 0) && m_rootParent && m_root && createSubTreeRecursive(m_groupID, pParentTask, m_rootParent, m_root, priorityBase, 0, 0)) {
+	CKLBUIForm* form = pParentTask && pParentTask->getClassID() == CLS_KLBUIFORM ? static_cast<CKLBUIForm*>(pParentTask) : NULL;
+	// Each axis independently falls back to the template's dimension at -1.
+	const LayoutBox screen = { 0, 0,
+		(float)(form && form->m_layoutWidth != -1 ? form->m_layoutWidth : m_width),
+		(float)(form && form->m_layoutHeight != -1 ? form->m_layoutHeight : m_height) };
+	const bool built = (m_recCount == 0) && m_rootParent && m_root && createSubTreeRecursive(m_groupID, pParentTask, m_rootParent, m_root, priorityBase, screen, form);
+	if (built) {
 		m_recCount = 0;
 		return m_rootParent->getChild();			
 	} else {
@@ -1634,6 +1665,7 @@ void CKLBCompositeAsset::resetTmpBuff() {
 }
 
 const char* CKLBCompositeAsset::addAssetPrefix(const char* prefixLessAsset) {
+	if (!prefixLessAsset || strlen(prefixLessAsset) + 9 > (size_t)(tmpBuff + sizeof(tmpBuff) - ptrBuff)) return "";
 	const char* d = ptrBuff;
 	const char* assetPreFix = "asset://"; // 8 char 
 	memcpy(ptrBuff,assetPreFix,8);
@@ -1647,11 +1679,9 @@ const char* CKLBCompositeAsset::addAssetPrefix(const char* prefixLessAsset) {
 }
 
 const char* CKLBCompositeAsset::formatI(s32 i) {
-	const char* pRes = ptrBuff;
-	sprintf(ptrBuff,"%i",i);
-	int len = strlen(ptrBuff);
-	ptrBuff += len + 1;
-	return pRes;
+	char value[64];
+	const int length = sprintf(value, "%i", i);
+	return addString(value, length);
 }
 
 const char* CKLBCompositeAsset::formatB(bool b) {
@@ -1663,14 +1693,13 @@ const char* CKLBCompositeAsset::formatB(bool b) {
 }
 
 const char* CKLBCompositeAsset::formatF(float f) {
-	const char* pRes = ptrBuff;
-	sprintf(ptrBuff,"%f",f);
-	int len = strlen(ptrBuff);
-	ptrBuff += len + 1;
-	return pRes;
+	char value[64];
+	const int length = sprintf(value, "%f", f);
+	return addString(value, length);
 }
 
 const char* CKLBCompositeAsset::addString(const char* source, u32 len) {
+	if (!source || len >= (size_t)(tmpBuff + sizeof(tmpBuff) - ptrBuff)) return "";
 	const char* res = ptrBuff;
 	memcpy(ptrBuff,source,len);
 	ptrBuff[len] = 0;
@@ -1679,7 +1708,7 @@ const char* CKLBCompositeAsset::addString(const char* source, u32 len) {
 }
 
 s32 CKLBCompositeAsset::filterDBInt(CKLBCompositeAsset::STRINGENTRY* input, s32 original) {
-	if (input && ((*(input->string)) == '$')) {
+	if (input && m_pSource && m_record && ((*(input->string)) == '$')) {
 		int idx = m_pSource->getFieldIndex(&input->string[1]);
 		if (idx >= 0) {
 			switch (m_pSource->getFieldType(idx)) {
@@ -1699,7 +1728,7 @@ s32 CKLBCompositeAsset::filterDBInt(CKLBCompositeAsset::STRINGENTRY* input, s32 
 }
 
 float CKLBCompositeAsset::filterDBFloat(CKLBCompositeAsset::STRINGENTRY* input, float original) {
-	if (input && ((*(input->string)) == '$')) {
+	if (input && m_pSource && m_record && ((*(input->string)) == '$')) {
 		int idx = m_pSource->getFieldIndex(&input->string[1]);
 		if (idx >= 0) {
 			switch (m_pSource->getFieldType(idx)) {
@@ -1718,7 +1747,7 @@ float CKLBCompositeAsset::filterDBFloat(CKLBCompositeAsset::STRINGENTRY* input, 
 }
 
 const char* CKLBCompositeAsset::filterDB(const char* input, bool* filtered) {
-	if (input && m_pSource && (input[0] == '$')) {
+	if (input && m_pSource && m_record && (input[0] == '$')) {
 		if (filtered) {
 			*filtered = true;
 		}
@@ -1731,7 +1760,7 @@ const char* CKLBCompositeAsset::filterDB(const char* input, bool* filtered) {
 			case IDataSource::TYPE_BOOL:
 				return formatB(m_pSource->getAsBool(m_record, idx));
 			case IDataSource::TYPE_FLOAT:
-				return formatF(m_pSource->getAsBool(m_record, idx));
+				return formatF(m_pSource->getAsFloat(m_record, idx));
 			case IDataSource::TYPE_STR:
 				{
 					u32 len;
@@ -1777,12 +1806,23 @@ void CKLBCompositeAsset::setupNode(CKLBInnerDef* templateDef, CKLBNode* node) {
 	}
 }
 
-bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParentTask, CKLBNode* parent, CKLBInnerDef* templateDef, u32 priorityOffset, float parentWidth, float parentHeight) {
+static bool isPercentUnit(u8 unit) {
+	return unit == 3 || unit == 4;
+}
+
+static float resolveDimension(s32 value, u8 unit, float extent) {
+	return isPercentUnit(unit) ? value * extent / 100.0f : (float)value;
+}
+
+bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParentTask, CKLBNode* parent, CKLBInnerDef* templateDef, u32 priorityOffset, const LayoutBox& box, CKLBUIForm* form) {
 	// Resolve per instance: cached forms can be reused with different screen borders.
+	const float parentWidth = box.width;
+	const float parentHeight = box.height;
 	const bool root = templateDef == m_root;
+	const bool format = templateDef->classID == FORMAT_RECT_CLASSID;
 	const bool list = templateDef->classID == LIST_CLASSID;
-	const float width = root ? m_width : (list ? templateDef->clipw : templateDef->width);
-	const float height = root ? m_height : (list ? templateDef->cliph : templateDef->height);
+	const float width = root ? box.width : resolveDimension(list ? templateDef->clipw : templateDef->width, templateDef->widthUnit, parentWidth);
+	const float height = root ? box.height : resolveDimension(list ? templateDef->cliph : templateDef->height, templateDef->heightUnit, parentHeight);
 	float nodeX = templateDef->x;
 	float nodeY = templateDef->y;
 	const u8 anchor = templateDef->anchor;
@@ -1798,6 +1838,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 		nodeX = right ? parentWidth - nodeX - width + dx : nodeX - dx;
 		nodeY = bottom ? parentHeight - nodeY - height + dy : nodeY - dy;
 	}
+	nodeX += box.x;
+	nodeY += box.y;
 	bool res					= true; // Success by default.
 	CKLBNode* pNode				= NULL;
 	CKLBAssetManager& pAssetMgr = CKLBAssetManager::getInstance();
@@ -1864,6 +1906,11 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 	if (templateDef->classID != NONE_CLASSID) {
 
 		switch (templateDef->classID) {
+		case FORMAT_RECT_CLASSID:
+			// A format_rect groups layout, not scene nodes. Its children keep the same parent.
+			pNode = parent;
+			execNodeSetup = false;
+			break;
 		case WEBVIEW_CLASSID:
 			{
 				const char* url = NULL;
@@ -1883,8 +1930,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					templateDef->flag[0] ? true : false,
 					nodeX,
 					nodeY,
-					templateDef->width,
-					templateDef->height,
+					width,
+					height,
 					url,	// URL
 					cb		// Call back.
 				);
@@ -1920,8 +1967,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					nodeY,
 					templateDef->sw,
 					templateDef->sh,
-					templateDef->width,
-					templateDef->height,
+					width,
+					height,
 					templateDef->radioID,			// MAX COMMAND, memory reuse !
 					templateDef->sx ? true : false,	// Vertical/Horizontal, memory reuse !
 					cb
@@ -1991,8 +2038,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					newPrio, // templateDef->priority,
 					nodeX,
 					nodeY,
-					templateDef->width,
-					templateDef->height,
+					width,
+					height,
 					templateDef->assets[0] ? addAssetPrefix(filterDB(templateDef->assets[0]->string)) : NULL,
 					templateDef->assets[1] ? addAssetPrefix(filterDB(templateDef->assets[1]->string)) : NULL,
 					templateDef->clipw,
@@ -2021,8 +2068,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 				CKLBUIScrollBar* tsk = CKLBUIScrollBar::create(pParentTask,parent,newPrio,
 					nodeX,
 					nodeY,
-					templateDef->width,
-					templateDef->height,
+					width,
+					height,
 					filterDBInt(templateDef->dbField[DB_VAR_MIN],   templateDef->variable[VAR_MIN]),
 					filterDBInt(templateDef->dbField[DB_VAR_MAX],   templateDef->variable[VAR_MAX]),
 					filterDBInt(templateDef->dbField[DB_VAL_VALUE], templateDef->value),			//pos
@@ -2061,7 +2108,7 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 				);
 
 				if (templateDef->classID == TILEDCANVAS_CLASSID) {
-					tsk->setTiledRect((u32)templateDef->width, (u32)templateDef->height, templateDef->assets[0] ? addAssetPrefix(filterDB(templateDef->assets[0]->string)) : NULL, (u32)0xFF);
+					tsk->setTiledRect((u32)width, (u32)height, templateDef->assets[0] ? addAssetPrefix(filterDB(templateDef->assets[0]->string)) : NULL, (u32)0xFF);
 					tsk->freeze(true);
 				}
 				setupTask(templateDef,tsk);
@@ -2076,8 +2123,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					pParentTask,parent,newPrio,
 					nodeX,
 					nodeY,
-					templateDef->width,
-					templateDef->height,
+					width,
+					height,
 					templateDef->assets[0] ? addAssetPrefix(filterDB(templateDef->assets[0]->string)) : NULL
 				);
 
@@ -2144,8 +2191,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					priorityOffset + templateDef->priorityClipEnd,
 					nodeX,
 					nodeY,
-					templateDef->clipw, 
-					templateDef->cliph,
+					width,
+					height,
 					((templateDef->sx == 1) ?
 						templateDef->height : templateDef->width), 
 					templateDef->sx ? true : false,		// Vertical/Horizontal
@@ -2182,8 +2229,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					newPrio, 
 					nodeX,
 					nodeY,
-					templateDef->width, 
-					templateDef->height,
+					width,
+					height,
 					templateDef->assets[0] ? addAssetPrefix(filterDB(templateDef->assets[0]->string)) : NULL,
 					filterDBFloat(templateDef->dbField[DB_VAR_STARTANGLE], templateDef->xscale), // Start use xscale to save memory.
 					filterDBFloat(templateDef->dbField[DB_VAR_ENDANGLE], templateDef->yscale),	 // End use yscale to save memory.
@@ -2206,8 +2253,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					newPrio,
 					nodeX,
 					nodeY,
-					templateDef->width, 
-					templateDef->height,
+					width,
+					height,
 					templateDef->assets[0] ? addAssetPrefix(filterDB(templateDef->assets[0]->string)) : NULL
 					);
 
@@ -2232,8 +2279,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					newPrio,
 					nodeX,
 					nodeY,
-					templateDef->width,
-					templateDef->height);
+					width,
+					height);
 
 				setupTask(templateDef,tsk);
 
@@ -2274,8 +2321,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 					templateDef->flag[0] ? true : false,
 					nodeX,
 					nodeY,
-					templateDef->width,
-					templateDef->height,
+					width,
+					height,
 					txt,
 					handler,
 					templateDef->id,
@@ -2308,8 +2355,8 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 				CKLBUILabel* label = CKLBUILabel::create(pParentTask, parent, newPrio,
 					nodeX, nodeY, color >> 24, color & 0xffffff,
 					fontname, templateDef->fontSize, filterDB(labelText), templateDef->flag[0],
-					templateDef->width > 0 ? templateDef->width : 0,
-					templateDef->height > 0 ? templateDef->height : 0, templateDef->fit);
+					width > 0 ? width : 0,
+					height > 0 ? height : 0, templateDef->fit);
 				res = label != NULL;
 				if (label) {
 					pNode = label->getNode();
@@ -2539,10 +2586,76 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 		const bool anim = templateDef->classID == ANIMNODE_CLASSID;
 		const float childWidth = anim && !width ? parentWidth : width;
 		const float childHeight = anim && !height ? parentHeight : height;
-		CKLBInnerDef* subList = templateDef->sub;
-		while (subList) {
-			res &= createSubTreeRecursive(groupID, pParentTask, pNode, subList, priorityOffset, childWidth, childHeight);
-			subList = subList->next;
+		LayoutBox bounds = { 0, 0, childWidth, childHeight };
+		if (format) {
+			bounds.x = box.x + templateDef->clipx;
+			bounds.y = box.y + templateDef->clipy;
+			bounds.width = box.width - (templateDef->clipx + templateDef->clipw);
+			bounds.height = box.height - (templateDef->clipy + templateDef->cliph);
+			if (form && templateDef->name) {
+				if (form->m_designRectCount >= SizeOfArray(form->m_designRects)) return false;
+				CKLBUIForm::DesignRect& rect = form->m_designRects[form->m_designRectCount++];
+				rect.name = templateDef->name->string;
+				rect.parent = parent;
+				rect.x = bounds.x;
+				rect.y = bounds.y;
+				rect.width = bounds.width;
+				rect.height = bounds.height;
+			}
+		}
+
+		// Resolve docked siblings before recursing. FILL takes the remainder even
+		// when it appears before another dock in the template.
+		float left = bounds.x, top = bounds.y;
+		float right = left + bounds.width, bottom = top + bounds.height;
+		float fixedWidth = 0, fixedHeight = 0;
+		bool hasFill = false;
+		for (CKLBInnerDef* sub = templateDef->sub; sub; sub = sub->next) {
+			if (sub->classID != FORMAT_RECT_CLASSID) continue;
+			if (sub->dock == 5) {
+				// Only one sibling can take the remainder of the dock layout.
+				if (hasFill) return false;
+				hasFill = true;
+			}
+			if ((sub->dock == 1 || sub->dock == 2) && !isPercentUnit(sub->widthUnit)) fixedWidth += sub->width;
+			if ((sub->dock == 3 || sub->dock == 4) && !isPercentUnit(sub->heightUnit)) fixedHeight += sub->height;
+		}
+		const float percentWidth = right - fixedWidth, percentHeight = bottom - fixedHeight;
+		for (CKLBInnerDef* sub = templateDef->sub; sub; sub = sub->next) {
+			if (sub->classID != FORMAT_RECT_CLASSID) continue;
+			const float w = resolveDimension(sub->width, sub->widthUnit, percentWidth);
+			const float h = resolveDimension(sub->height, sub->heightUnit, percentHeight);
+			switch (sub->dock) {
+			case 1: left += w; break;
+			case 2: right -= w; break;
+			case 3: top += h; break;
+			case 4: bottom -= h; break;
+			}
+		}
+		const LayoutBox fill = {left, top, right - left, bottom - top};
+		left = bounds.x; top = bounds.y;
+		right = left + bounds.width; bottom = top + bounds.height;
+		for (CKLBInnerDef* sub = templateDef->sub; sub; sub = sub->next) {
+			LayoutBox child = bounds;
+			if (sub->classID == FORMAT_RECT_CLASSID) {
+				const float w = resolveDimension(sub->width, sub->widthUnit, percentWidth);
+				const float h = resolveDimension(sub->height, sub->heightUnit, percentHeight);
+				child.x = left; child.y = top;
+				child.width = right - left; child.height = bottom - top;
+				switch (sub->dock) {
+				case 1: child.width = w; left += w; break;
+				case 2: child.width = w; right -= w; child.x = right; break;
+				case 3: child.height = h; top += h; break;
+				case 4: child.height = h; bottom -= h; child.y = bottom; break;
+				case 5: child = fill; break;
+				default:
+					child.x = bounds.x + sub->x; child.y = bounds.y + sub->y;
+					child.width = resolveDimension(sub->width, sub->widthUnit, bounds.width);
+					child.height = resolveDimension(sub->height, sub->heightUnit, bounds.height);
+					break;
+				}
+			}
+			res &= createSubTreeRecursive(groupID, pParentTask, pNode, sub, priorityOffset, child, form);
 		}
 	}
 

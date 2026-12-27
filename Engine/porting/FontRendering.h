@@ -16,7 +16,7 @@
 #ifndef H_FNT_RENDERING_KLB_
 #define H_FNT_RENDERING_KLB_
 
-#include "CPFInterface.h"
+#include "FontRasterizer.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -40,21 +40,13 @@ namespace FontSystem {
 	void reboot();
 };
 
-// Port-side rasterizer behind the opaque getFont handle. Widget fonts are unrelated.
-struct FontRasterizer {
-	virtual void release() = 0;
-	virtual void getTextInfo(const char* text, STextInfo* info) = 0;
-	virtual void renderText(s32 x, s32 y, const char* text, u8* buffer, u32 color, u32 w, u32 h, s32 stride, bool packed) = 0;
-protected:
-	virtual ~FontRasterizer() {}
-};
-
 struct FontObject : public FontRasterizer {
 	friend class FntDebug;
 	friend struct CharDictionnary;
 	friend struct CharCache;
 public:
 	static bool	registerFont(const char* logicalName, const char* physicalFont, bool asDefault);
+	static bool loadFont(const char* name, const char* file, bool asDefault, bool hinting);
 	static FontObject* createFont(const char* fontName, u32 size, float scale = 1.0f);
 	void release() { destroyFont(this); }
 	static void destroyFont(FontObject* pFont, bool force = false);
@@ -63,6 +55,7 @@ public:
 	FT_GlyphSlot renderChar(u32 unicode);
 	void renderText	(s32 x, s32 y, const char* text, u8* greyBuffer, u32 colorARGB8888, u32 buffWidth, u32 buffHeight, s32 strideByte, bool use4444);
 	void getTextInfo(const char* text, STextInfo* result);
+	bool getTextAdvances(const char* text, u32* advances, u32 count);
 	float getAscent();
 
 	static void test();
@@ -79,6 +72,7 @@ private:
 	FontObject* m_next;
 	
 	FT_Face		m_face;
+	bool		m_hinting;
 	float		m_scale;	// Zero for ordinary, dictionary-backed faces.
 	u32			m_lenName;
 	u32 		m_size;
@@ -91,12 +85,13 @@ private:
 		const char * logicalName;
 		const char * physicalName;
 		bool		 isDefault;
+		bool         hinting;
 	};
 
 	static FONTALIAS	g_fonts[5];
 	static u32			g_fontInstalled;
 
-	static const char* getFileFromFontName(const char* fontName, char* tmpBuffer);
+	static const FONTALIAS* resolveFont(const char* fontName);
 	static FontObject* openFont(const char* fontName, u32 size, float scale);
 };
 
@@ -135,6 +130,7 @@ public:
 	u8  m_height;
 	s8  m_advanceX;
 	s8  m_advanceY;
+	s32 m_advanceX26;
 	// ------------------
 private:
 	CharCache();

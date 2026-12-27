@@ -25,6 +25,7 @@ enum {
 	UI_SCORE_SET,
 	UI_SCORE_SETFLOAT,
 	UI_SCORE_SETDOT,
+	UI_SCORE_COMMA,
 	UI_SCORE_GET,
 	UI_SCORE_ENTERANIM,
 	UI_SCORE_EXITANIM,
@@ -40,6 +41,7 @@ static IFactory::DEFCMD cmd[] = {
 	{ "UI_SCORE_ALIGN",     UI_SCORE_ALIGN      },
 	{ "UI_SCORE_SETFLOAT",	UI_SCORE_SETFLOAT },
 	{ "UI_SCORE_DOT",		UI_SCORE_SETDOT },
+	{ "UI_SCORE_COMMA",	UI_SCORE_COMMA },
 
 	{ "SCORE_ALIGN_RIGHT",	CKLBUIScore::ALIGN_RIGHT    },
 	{ "SCORE_ALIGN_CENTER",	CKLBUIScore::ALIGN_CENTER   },
@@ -106,7 +108,7 @@ CKLBLuaPropTask::PROP_V2 CKLBUIScore::ms_propItems[] = {
 	{	"cols",		UINTEGER,	(setBoolT)&CKLBUIScore::setColumn,		(getBoolT)&CKLBUIScore::getColumn,		0	},
 	{	"fillz",	BOOLEANT,	(setBoolT)&CKLBUIScore::setFillZero,	(getBoolT)&CKLBUIScore::getFillZero,	0	},
 	{	"anim",		R_BOOLEANT,	NULL,									(getBoolT)&CKLBUIScore::getAnim,		0	},
-	{	"value",	UINTEGER,	(setBoolT)&CKLBUIScore::setValue,		(getBoolT)&CKLBUIScore::getValue,		0	},
+	{	"value",	UINT64_VALUE,	(setBoolT)&CKLBUIScore::setValue,		(getBoolT)&CKLBUIScore::getValue,		0	},
 	{	"align",	UINTEGER,	(setBoolT)&CKLBUIScore::setAlign,		(getBoolT)&CKLBUIScore::getAlign,		0	},
 	{	"countclip",BOOLEANT,	(setBoolT)&CKLBUIScore::setCountClip,	(getBoolT)&CKLBUIScore::getCountClip,	0	},
 
@@ -241,6 +243,7 @@ CKLBUIScore::initCore(u32 order, s32 order_offset, float x, float y,
 	setInitPos(x, y);
 	m_order         = order;
 	m_orderOffset   = order_offset;
+	column = column > 18 ? 18 : (column < 1 ? 1 : column);
 	m_stepX         = (int)stepX;
 	m_stepY         = (int)stepY;
 	m_column        = column;
@@ -250,6 +253,7 @@ CKLBUIScore::initCore(u32 order, s32 order_offset, float x, float y,
 	m_bCountClip    = countclip;
 	m_dotStepX		= 0;
 	m_dotStepY		= 0;
+	m_commaStepX = m_commaStepY = 0;
 	m_value         = 0xFFFFFFFF;
 	m_bUseFloat     = false;
 	m_fValue        = 0.0f;
@@ -319,12 +323,13 @@ CKLBUIScore::execute(u32 deltaT)
 	if (m_bUseFloat) {
 		m_pScoreNode->setScoreFloat(m_fValue, m_fPrec, true);
 		if (!m_bFillZero) {
+			// Alignment counts the scaled integer, not the zeroes added by the
+			// digit renderer. Float mode reserves the dot advance even at q=0.
 			column = countColumn(m_pScoreNode->getScore());
-			if (column <= m_fPrec) column = m_fPrec + 1;
-			fDot = m_fPrec != 0;
+			fDot = 1;
 		}
 	} else {
-		int value = m_value;
+		u64 value = m_value;
 		if(m_bCountClip && value >= m_maxvalue) value = m_maxvalue - 1;
 		m_pScoreNode->setScore(value, true);
 		column = countColumn(value);	// 桁数をカウント
@@ -341,6 +346,9 @@ CKLBUIScore::execute(u32 deltaT)
 		int dotStepX = (m_dotStepX * fDot);
 		int dotStepY = (m_dotStepY * fDot);
         if(column > max_cols) { column = max_cols; }
+		const int commas = (column - 1) / 3;
+		dotStepX -= commas * m_commaStepX;
+		dotStepY -= commas * m_commaStepY;
 		switch(m_align)
 		{
 		default:
@@ -371,7 +379,7 @@ CKLBUIScore::dieUI()
 
 // 表示の必要がある桁数を数える
 int
-CKLBUIScore::countColumn(u32 value)
+CKLBUIScore::countColumn(u64 value)
 {
 	int cnt = 0;
 	do {
@@ -438,9 +446,9 @@ CKLBUIScore::commandUI(CLuaState& lua, int argc, int cmd)
 				break;
 			}
 			//LL4.1传进来了nil，做个兼容
-			int value = 0;
+			u64 value = 0;
 			if (lua.isNum(3)) {
-				value = lua.getInt(3);
+				value = (u64)(s64)lua.getDouble(3);
 			}
 			if(m_bCountClip && value >= m_maxvalue) value = m_maxvalue - 1;
 			setValue(value);
@@ -453,7 +461,7 @@ CKLBUIScore::commandUI(CLuaState& lua, int argc, int cmd)
 				ret = 1;
 				break;
 			}
-			float value = lua.getFloat(3);
+			double value = lua.getDouble(3);
 			int pos = lua.getInt(4);
 			if(m_bCountClip && value >= m_maxvalue) value = m_maxvalue - 1;
 			setValueFloat(value, pos);
@@ -461,7 +469,7 @@ CKLBUIScore::commandUI(CLuaState& lua, int argc, int cmd)
 		break;
 	case UI_SCORE_SETDOT:
 		{
-			if(argc != 5) {
+			if(argc < 5) {
 				lua.retNil();
 				ret = 1;
 				break;
@@ -470,10 +478,24 @@ CKLBUIScore::commandUI(CLuaState& lua, int argc, int cmd)
 			setDot(lua.getString(3), lua.getInt(4), lua.getInt(5));
 		}
 		break;
+	case UI_SCORE_COMMA:
+		{
+			if (argc < 5) { lua.retNil(); return 1; }
+			CKLBImageAsset* image = loadDotImage(lua.getString(3));
+			if (!image) break;
+			m_commaStepX = lua.getInt(4);
+			m_commaStepY = lua.getInt(5);
+			// The reserved width uses N/3, not the visible (digits-1)/3.
+			const int reserve = m_column > 3 ? m_column / 3 : 0;
+			m_width = m_stepX * m_column + reserve * m_commaStepX;
+			m_height = m_stepY * m_column + reserve * m_commaStepY;
+			m_pScoreNode->setComma(image, m_commaStepX, m_commaStepY,
+				argc >= 7 ? lua.getInt(6) : 0, argc >= 7 ? lua.getInt(7) : 0);
+		}
+		break;
 	case UI_SCORE_GET:
-		{	
-			int value = getValue();
-			lua.retInt(value);
+		{
+			lua.retDouble((double)getValue());
 			ret = 1;
 		}
 		break;

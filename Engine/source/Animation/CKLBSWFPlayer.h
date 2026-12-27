@@ -128,6 +128,7 @@ public:
 	void			setPlay				(bool play) {
 		if (play != m_playMode) {
 			m_playMode = play;
+			m_countFrames = play;
 			if (play) {
 				m_isPlaying			= m_isPlayingBackup;
 			} else {
@@ -152,6 +153,9 @@ public:
 	inline
 	void			setListener			(CKLBObject* listener) { MsgRegister(listener); }
 
+	// TOTAL counts playback ticks across natural loops, not frames in the asset.
+	s32				getFrameTotal		() const { return (s32)m_frameTotal; }
+	u16				getFrameCurrent		() const { return m_uiFrame == 0xffff ? 0 : m_uiFrame; }
 	inline
 	u16				getFrameRate		()	{ return m_msPerFrame; }
 	void			setFrameRate		(u16 milliSecPerFrame) {
@@ -171,6 +175,7 @@ protected:
 	CKLBSWFMovie*	m_flashRoot;
 
 	float			m_volume;
+	u32				m_frameTotal;
 	u32				m_renderOffset;
 	u32				m_localTime;
 	u32				m_movieStartCode;	// Movie definition index IN MOVIE DATA STREAM ( NOT INDEX OF MOVIE ITSELF IN ARRAY )
@@ -183,6 +188,7 @@ protected:
 	u16				m_updateFrame;
 	u8				m_isPlaying;
 	u8				m_isPlayingBackup;
+	bool			m_countFrames;	// Timeline STOP does not pause the tick counter.
 	CKLBImageAsset**	m_aBitmapLoaded;
 	s32*			m_convTable;
 	const char**	m_nameTable;

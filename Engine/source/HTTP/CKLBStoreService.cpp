@@ -32,20 +32,36 @@ enum {
   STORESERVICE_FINISH_TRANSACTION
 };
 
+// Lua status codes in SIF 9.11 are independent of this port's OS event numbers.
+// Keep the original spelling of the two purchase globals for script compatibility.
+enum {
+    STORE_PURCHASHING = 6,
+    STORE_PURCHACHED = 7,
+    STORE_DEFERRED = 8,
+    STORE_FAILED = 9,
+    STORE_CANCELED = 10,
+    STORE_RESTORE = 11,
+    STORE_RESTORE_FAILED = 12,
+    STORE_RESTORE_COMPLETED = 13,
+    STORE_GET_PRODUCTS = 14,
+    STORE_GET_PRODUCTS_FAILED = 15
+};
+
 static IFactory::DEFCMD cmd[] = {
     { "STORESERVICE_BUY_ITEMS",		STORESERVICE_BUY_ITEMS 	},
     { "STORESERVICE_FINISH_TRANSACTION", STORESERVICE_FINISH_TRANSACTION },
     { "STORESERVICE_GET_PRODUCTS",	STORESERVICE_GET_PRODUCTS 	},
     
-    { "STORE_FAILED",               IClientRequest::E_STORE_FAILED },
-    { "STORE_PURCHASHING",          IClientRequest::E_STORE_PURCHASHING },
-    { "STORE_PURCHACHED",           IClientRequest::E_STORE_PURCHASHED },
-    { "STORE_RESTORE",              IClientRequest::E_STORE_RESTORE },
-    { "STORE_RESTORE_COMPLETED",    IClientRequest::E_STORE_RESTORE_COMPLETED },
-    { "STORE_RESTORE_FAILED",       IClientRequest::E_STORE_RESTORE_FAILED },
-    { "STORE_GET_PRODUCTS" ,        IClientRequest::E_STORE_GET_PRODUCTS },
-    { "STORE_GET_PRODUCTS_FAILED" , IClientRequest::E_STORE_GET_PRODUCTS_FAILED },
-    { "STORE_CANCELED" ,            IClientRequest::E_STORE_CANCELED },
+    { "STORE_FAILED",               STORE_FAILED },
+    { "STORE_PURCHASHING",          STORE_PURCHASHING },
+    { "STORE_PURCHACHED",           STORE_PURCHACHED },
+    { "STORE_DEFERRED",             STORE_DEFERRED },
+    { "STORE_RESTORE",              STORE_RESTORE },
+    { "STORE_RESTORE_COMPLETED",    STORE_RESTORE_COMPLETED },
+    { "STORE_RESTORE_FAILED",       STORE_RESTORE_FAILED },
+    { "STORE_GET_PRODUCTS",         STORE_GET_PRODUCTS },
+    { "STORE_GET_PRODUCTS_FAILED",  STORE_GET_PRODUCTS_FAILED },
+    { "STORE_CANCELED",             STORE_CANCELED },
 	{0, 0}
 };
 
@@ -182,6 +198,9 @@ CKLBStoreService::execute(u32 /*deltaT*/)
     while(0 != (item = osq.getItem(0))) {
         switch(item->type)
         {
+        case IClientRequest::E_STORE_DEFERRED:
+            execCallback(STORE_DEFERRED, static_cast<const char*>(item->data1));
+            break;
         case IClientRequest::E_STORE_FAILED:            cbStoreFailed(item);           	break;
         case IClientRequest::E_STORE_PURCHASHED:        cbStorePurchashed(item);       	break;
         case IClientRequest::E_STORE_PURCHASHING:       cbStorePurchashing(item);      	break;
@@ -214,7 +233,7 @@ int
 CKLBStoreService::cbStoreFailed(const OSCTRL * item)
 {
     const char * itemId = (const char *)item->data1;
-	execCallback(IClientRequest::E_STORE_FAILED, itemId);
+	execCallback(STORE_FAILED, itemId, static_cast<const char*>(item->data2));
     
     return 0;
 }
@@ -224,7 +243,7 @@ CKLBStoreService::cbStorePurchashed(const OSCTRL * item)
 {
     const char * itemId  = (const char *)item->data1;
 	const char * receipt = (const char *)item->data2;
-	execCallback(IClientRequest::E_STORE_PURCHASHED, itemId, receipt);
+	execCallback(STORE_PURCHACHED, itemId, receipt);
 
     return 0;
 }
@@ -233,7 +252,7 @@ int
 CKLBStoreService::cbStorePurchashing(const OSCTRL * item)
 {
     const char * itemId = (const char *)item->data1;
-	execCallback(IClientRequest::E_STORE_PURCHASHING, itemId);
+	execCallback(STORE_PURCHASHING, itemId);
     
     return 0;
 }
@@ -241,7 +260,7 @@ int
 CKLBStoreService::cbStoreRestore(const OSCTRL * item)
 {
     const char * itemId = (const char *)item->data1;
-	execCallback(IClientRequest::E_STORE_RESTORE, itemId);
+	execCallback(STORE_RESTORE, itemId);
     
     return 0;
 }
@@ -249,7 +268,7 @@ CKLBStoreService::cbStoreRestore(const OSCTRL * item)
 int
 CKLBStoreService::cbStoreRestoreCompleted(const OSCTRL * /*item*/)
 {
-	execCallback(IClientRequest::E_STORE_RESTORE_COMPLETED, "");
+	execCallback(STORE_RESTORE_COMPLETED);
     
     return 0;
 }
@@ -257,7 +276,7 @@ CKLBStoreService::cbStoreRestoreCompleted(const OSCTRL * /*item*/)
 int
 CKLBStoreService::cbStoreRestoreFailed(const OSCTRL * /*item*/)
 {
-    execCallback(IClientRequest::E_STORE_RESTORE_FAILED, "");
+    execCallback(STORE_RESTORE_FAILED);
     return 0;
 }
 
@@ -266,17 +285,16 @@ CKLBStoreService::cbStoreGetProducts(const OSCTRL * item)
 {
     if (item) {
         const char* products = static_cast<const char*>(item->data1);
-        execCallback(IClientRequest::E_STORE_GET_PRODUCTS, "", products);
+        execCallback(STORE_GET_PRODUCTS, "", products);
     }
     
     return 0;
 }
 
 int
-CKLBStoreService::cbStoreGetProductsFailed(const OSCTRL * item)
+CKLBStoreService::cbStoreGetProductsFailed(const OSCTRL * /*item*/)
 {
-  const char * itemId = (const char *)item->data1;
-  execCallback(IClientRequest::E_STORE_GET_PRODUCTS_FAILED, itemId);
+  execCallback(STORE_GET_PRODUCTS_FAILED);
 
   return 0;
 }
@@ -285,7 +303,7 @@ int
 CKLBStoreService::cbStoreCancelled(const OSCTRL * item)
 {
   const char * itemId = (const char *)item->data1;
-  execCallback(IClientRequest::E_STORE_CANCELED, itemId);
+  execCallback(STORE_CANCELED, itemId, static_cast<const char*>(item->data2));
 
   return 0;
 }

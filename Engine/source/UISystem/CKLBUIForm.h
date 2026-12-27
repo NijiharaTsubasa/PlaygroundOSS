@@ -31,10 +31,23 @@
 * CKLBUIForm is designed to manage forms in the Game.
 * It allows to manage a whole form (composed of several sub elements) very easily.
 */
+
 class CKLBUIForm : public CKLBUITask
 {
 	friend class CKLBTaskFactory<CKLBUIForm>;
 private:
+	friend class CKLBCompositeAsset;
+	struct DesignRect {
+		const char* name; // Owned by the composite asset held by m_handle.
+		CKLBNode* parent;
+		float x, y, width, height;
+	};
+	DesignRect m_designRects[20];
+	u16 m_designRectCount;
+	s16 m_layoutWidth, m_layoutHeight;
+	bool m_withSize;
+	bool initScriptAlternate(CLuaState& lua);
+
 	CKLBUIForm();
 	virtual ~CKLBUIForm();
 

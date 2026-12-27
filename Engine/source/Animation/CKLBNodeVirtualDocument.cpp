@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 #include "CKLBNodeVirtualDocument.h"
+#include "FontRasterizer.h"
 
 #include "CKLBTexturePacker.h"
 TexturePacker& mgrPacker = TexturePacker::getInstance();
@@ -705,6 +706,15 @@ struct ParsedLine {
 	}
 };
 
+static int weightCode(const char* p) {
+	if (*p != '{' || p[1] != 'b' || !p[2] || p[3] != '}') return -1;
+	const char c = p[2];
+	if (c >= '0' && c <= '9') return (c - '0') * 255 / 9;
+	if (c >= 'X' && c <= 'Z') return 0x8000 | (c - 'X' + 1);
+	if (c >= 'x' && c <= 'z') return 0x8000 | ((c - 'x' + 1) * 17);
+	return -1;
+}
+
 // Offsets are UTF-8 byte positions. Unknown and incomplete escapes stay literal.
 struct ParsedText {
 	std::vector<ParsedLine> lines;
@@ -712,17 +722,12 @@ struct ParsedText {
 	explicit ParsedText(const char* p) : lines(1), extra(0) {
 		int code = 0;
 		while (p && *p) {
-			if (*p == '{' && p[1] == 'b' && p[2] && p[3] == '}') {
-				const char c = p[2];
-				int value = -1;
-				if (c >= '0' && c <= '9') value = (c - '0') * 255 / 9;
-				if (c >= 'X' && c <= 'Z') value = 0x8000 | (c - 'X' + 1);
-				if (c >= 'x' && c <= 'z') { value = 0x8000 | ((c - 'x' + 1) * 17); extra = 1; }
-				if (value >= 0) {
-					lines.back().change(code = value);
-					p += 4;
-					continue;
-				}
+			const int value = weightCode(p);
+			if (value >= 0) {
+				if (p[2] >= 'x') extra = 1;
+				lines.back().change(code = value);
+				p += 4;
+				continue;
 			}
 			// Splitting CRLF on LF can leave a CR before the label's padding.
 			// Keep the padding, but don't count a phantom line for alignment.
@@ -1467,6 +1472,43 @@ void CKLBNodeVirtualDocument::drawTileImage(s16 x0, s16 y0, u16 width, u16 heigh
 }
 
 // Text measurement and draw command generation.
+const char* CKLBNodeVirtualDocument::labelCut(const char* text, const char* suffix, void* face, u32 width) {
+	// 9.11 measures the source before VDoc splits it into lines. Ignore weight
+	// escapes when measuring glyphs but retain offsets into the original UTF-8.
+	if (!face || !text || !suffix) return NULL;
+	enum { MAX_POSITIONS = 500 };
+	u32 advances[MAX_POSITIONS];
+	const char* ends[MAX_POSITIONS];
+	u32 count = 0;
+	std::string glyphs;
+	const char* p = text;
+	for (int pos = 0; *p && pos < MAX_POSITIONS; ) {
+		if (weightCode(p) >= 0) {
+			p += 4;
+			pos += 4;
+			if (count) ends[count-1] = p;
+			continue;
+		}
+		const char* start = p++;
+		while ((*p & 0xc0) == 0x80) ++p;
+		glyphs.append(start, p - start);
+		ends[count++] = p;
+		++pos;
+	}
+	FontRasterizer* font = static_cast<FontRasterizer*>(face);
+	if (!count || !font->getTextAdvances(glyphs.c_str(), advances, count)) return NULL;
+	u32 n = count;
+	while (n && advances[n-1] >= (width << 6)) --n;
+	if (n == count) return NULL;
+	STextInfo metrics = {};
+	font->getTextInfo(suffix, &metrics);
+	// Both tests are strict. The original uses unsigned 26.6 arithmetic,
+	// including when the suffix itself is wider than the available box.
+	const u32 limit = (width - (u32)metrics.width) << 6;
+	while (n && advances[n-1] >= limit) --n;
+	return n ? ends[n-1] : text;
+}
+
 u16 CKLBNodeVirtualDocument::measureLabel(const char* text, void* face, STextInfo& info, int& extraHeight) {
 	ParsedText parsed(text);
 	extraHeight = parsed.extra;
@@ -1498,7 +1540,7 @@ void CKLBNodeVirtualDocument::setFont(u8 index, const char* name, u16 pixels) {
 }
 
 void CKLBNodeVirtualDocument::drawText(s16 x, s16 y, const char* text, u32 color, u8 index,
-	u8 align, s16 width, int spacing, u32 shadow, s8 dx, s8 dy, float blur) {
+	u8 align, s16 width, int spacing, u32 shadow, s8 dx, s8 dy, float blur, ShadowPasses passes) {
 	if (!text || !*text || index >= 5 || !font[index] || !font[index]->handle) return;
 	ParsedText parsed(text);
 	IPlatformRequest& platform = CPFInterface::getInstance().platform();
@@ -1538,7 +1580,8 @@ void CKLBNodeVirtualDocument::drawText(s16 x, s16 y, const char* text, u32 color
 		if (!line) break;
 		line->ascent = (int)info.ascent;
 		line->dx = dx; line->dy = dy; line->shadow = shadow;
-		line->blur64 = blur64; line->passes = blur > 2.5f ? 2 : 1;
+		line->blur64 = blur64;
+		line->passes = (passes == AUTO_SHADOW_PASSES && blur > 2.5f) ? 2 : 1;
 		SDrawCommand& cmd = m_commandArray[m_CurrentCommand++];
 		cmd.command = DRAWTEXT; cmd.ptr = line; cmd.color = color;
 		cmd.x0 = left; cmd.x1 = left + int(info.width) + extraX;

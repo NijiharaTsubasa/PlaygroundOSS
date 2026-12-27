@@ -117,6 +117,7 @@ private:
 
 	u32					m_order;
 	u32					m_vCount;
+	bool				m_centered;
 
 	static PROP_V2		ms_propItems[];
 

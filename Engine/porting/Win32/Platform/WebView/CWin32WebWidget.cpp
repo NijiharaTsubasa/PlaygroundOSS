@@ -261,7 +261,37 @@ struct CWin32WebWidget::State : std::enable_shared_from_this<State> {
     }
     HRESULT attach(ICoreWebView2Controller* c);
     HRESULT start();
+
+    // Every controller uses the same Playground profile. Keep only weak
+    // references: closing a widget must still release its browser immediately.
+    static std::vector<std::weak_ptr<State>> views;
+    static bool clearPending;
+    static void prune() {
+        views.erase(std::remove_if(views.begin(), views.end(),
+            [](const std::weak_ptr<State>& view) { return view.expired(); }), views.end());
+    }
+    HRESULT deleteCookies() {
+        ComPtr<ICoreWebView2CookieManager> cookies;
+        WV_CHECK(web->get_CookieManager(&cookies));
+        return cookies ? cookies->DeleteAllCookies() : E_POINTER;
+    }
 };
+
+std::vector<std::weak_ptr<CWin32WebWidget::State>> CWin32WebWidget::State::views;
+bool CWin32WebWidget::State::clearPending = false;
+
+void CWin32WebWidget::clearCookies() {
+    State::clearPending = true;
+    State::prune();
+    for (const auto& view : State::views) {
+        auto s = view.lock();
+        if (s && !s->broken && SUCCEEDED(s->deleteCookies())) {
+            State::clearPending = false;
+            return; // One request covers all views in the profile.
+        }
+    }
+    if (!State::views.empty()) OutputDebugStringA("Playground: WebView2 cookie removal deferred.\n");
+}
 
 // No callback owns State or the widget. Close releases the controller's handlers.
 HRESULT CWin32WebWidget::State::attach(ICoreWebView2Controller* c) {
@@ -269,6 +299,14 @@ HRESULT CWin32WebWidget::State::attach(ICoreWebView2Controller* c) {
     ComPtr<ICoreWebView2> core;
     WV_CHECK(c->get_CoreWebView2(&core));
     WV_CHECK(core.As(&web));
+    // A Lua command can arrive before WebView2 finishes async creation.
+    // Submit it before the first navigation, never against a system browser.
+    if (clearPending) {
+        WV_CHECK(deleteCookies());
+        clearPending = false;
+    }
+    prune();
+    views.emplace_back(shared_from_this());
     ComPtr<ICoreWebView2Settings> settings;
     WV_CHECK(web->get_Settings(&settings));
     WV_CHECK(settings->put_AreHostObjectsAllowed(FALSE));

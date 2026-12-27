@@ -33,6 +33,8 @@ import android.os.Build;
 import android.util.Log;
 import android.view.Gravity;
 import android.webkit.WebView;
+import android.webkit.CookieManager;
+import android.webkit.CookieSyncManager;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -45,6 +47,7 @@ import java.util.UUID;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.io.UnsupportedEncodingException;
+import java.nio.charset.Charset;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -775,6 +778,35 @@ public class PFInterface {
         return versionName;
     }
     
+    // The engine supports API 9 and is compiled against API 17. The legacy
+    // clipboard and cookie APIs remain available on newer Android versions.
+    @SuppressWarnings("deprecation")
+    public static void copyToClipboard(final byte[] utf8) {
+        final GameEngineActivity activity = getInstance().m_context;
+        if (activity == null) return;
+        activity.runOnUiThread(new Runnable() {
+            public void run() {
+                android.text.ClipboardManager clipboard = (android.text.ClipboardManager)
+                        activity.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (clipboard != null) clipboard.setText(new String(utf8, Charset.forName("UTF-8")));
+            }
+        });
+    }
+
+    @SuppressWarnings("deprecation")
+    public static void clearWebViewCookies() {
+        final GameEngineActivity activity = getInstance().m_context;
+        if (activity == null) return;
+        activity.runOnUiThread(new Runnable() {
+            public void run() {
+                // Before API 21 the sync manager must exist even if no WebView has opened yet.
+                if (Build.VERSION.SDK_INT < 21) CookieSyncManager.createInstance(activity.getApplicationContext());
+                CookieManager.getInstance().removeAllCookie();
+                if (Build.VERSION.SDK_INT < 21) CookieSyncManager.getInstance().sync();
+            }
+        });
+    }
+
     public static void forbidSleep(boolean isForbidden) {
     	GameEngineActivity engineActivity = getInstance().m_context;
     	if (engineActivity != null) {

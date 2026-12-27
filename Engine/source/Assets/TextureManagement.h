@@ -208,6 +208,15 @@ public:
 
 	void	setLoadingMode(E_TEXTURELOADINGMODE mode);
 	static void enableBorderPatch(bool enable);
+	// Keep Image3D loads from extending the atlas edge without changing the global option.
+	class Image3DLoadScope {
+	public:
+		Image3DLoadScope();
+		~Image3DLoadScope();
+	private:
+		Image3DLoadScope(const Image3DLoadScope&);
+		Image3DLoadScope& operator=(const Image3DLoadScope&);
+	};
 	static void patchBorder(u8* pixels, int width, int height, int bytesPerPixel, const float* uv);
 	u8*		createSoftTexture	(	s32 width, 
 									s32 height, 

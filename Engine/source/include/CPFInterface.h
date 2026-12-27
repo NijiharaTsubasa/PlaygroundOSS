@@ -121,6 +121,8 @@ public:
 		E_SOUND_MULTIPROCESS_MUSIC_CUT,     // ゲームサウンドが再生される際に、iPodミュージックを停止
 		E_SOUND_MULTIPROCESS_SOUND_CUT,     // iPodミュージックが再生されている際に、ゲーム中のサウンドを全カット
 		E_SOUND_MULTIPROCESS_SOUND_BGM_CUT, // iPodミュージックが再生されている際に、ゲーム中のBGMサウンドを全カット
+
+		E_STORE_DEFERRED, // Appended to preserve existing platform event numbers.
 	};
 
 	static const u32 KEY_BACK = 0x00000001;
@@ -588,7 +590,9 @@ public:
 		APP_MAIL,
 		APP_BROWSER,
 		APP_UPDATE,		// アプリケーションのアップデートが可能なアプリ(iOSならAppStore)
-		APP_ATT,		// (const char* callback, int request): true if the platform will deliver the status.
+		APP_MAP = 3,
+		APP_SETTINGS = 4,
+		APP_ATT = 7,		// (const char* callback, int request): true if the platform will deliver the status.
 	};
 
 	//! OSアプリケーションの起動
@@ -660,6 +664,12 @@ public:
 
 	// Android 9.11 leaves this slot empty; only forbidSleep controls KEEP_SCREEN_ON.
 	virtual void setIdleTimerActivity(bool /*active*/) {}
+
+	virtual void setDecompressBGM(bool /*enabled*/) {}
+
+	// UTF-8 input is borrowed only for this call. Cookie removal may be asynchronous.
+	virtual void copyToClipboard(const char* /*text*/) {}
+	virtual void clearWebViewCookies() {}
 };
 
 #ifdef DEBUG

@@ -14,15 +14,20 @@
    limitations under the License.
 */
 #include "CKLBUISimpleItem.h"
+#include "CKLBDataHandler.h"
+#include "CKLBRendering.h"
+#include "TextureManagement.h"
 #include "CKLBUtility.h"
 
 // Command Values
 enum {
 	UI_SIMPLE_ = 0,
+	UI_SIMPLEITEM_SET_MASK = 1,
 };
 
 static IFactory::DEFCMD cmd[] = {
 	{ "UI_SIMPLE_", UI_SIMPLE_ },
+	{ "UI_SIMPLEITEM_SET_MASK", UI_SIMPLEITEM_SET_MASK },
 	{0, 0}
 };
 static CKLBTaskFactory<CKLBUISimpleItem> factory("UI_SimpleItem", CLS_KLBUISIMPLEITEM, cmd);
@@ -49,8 +54,10 @@ enum {
 
 CKLBUISimpleItem::CKLBUISimpleItem() 
 : CKLBUITask()
-, m_pNode   (NULL)
-, m_asset   (NULL) 
+, m_asset(NULL)
+, m_handle(0)
+, m_maskHandle(0)
+, m_pNode(NULL)
 {
 	setNotAlwaysActive();
 	m_newScriptModel = true;
@@ -128,6 +135,37 @@ CKLBUISimpleItem::initUI(CLuaState& lua)
 	return initCore(lua.getInt(ARG_ORDER),x,y,lua.getString(ARG_ASSET));
 } 
 
+bool
+CKLBUISimpleItem::setMaskAsset(const char* asset)
+{
+	u32 handle = 0;
+	CKLBImageAsset* image = NULL;
+	if (asset) {
+		if (!*asset) return false;
+		CKLBAsset* loaded = CKLBUtility::loadAssetScript(asset, &handle);
+		if (!loaded || loaded->getAssetType() != ASSET_IMAGE) {
+			if (handle) CKLBDataHandler::releaseHandle(handle);
+			return false;
+		}
+		image = static_cast<CKLBImageAsset*>(loaded);
+	}
+	// The sprite borrows its mask's UVs. Keep the old asset alive until the swap succeeds.
+	CKLBSprite* sprite = static_cast<CKLBSprite*>(m_pNode->getRender());
+	if (sprite) sprite->setMask(image);
+	if (m_maskHandle) CKLBDataHandler::releaseHandle(m_maskHandle);
+	m_maskHandle = handle;
+	return true;
+}
+
+int
+CKLBUISimpleItem::commandUI(CLuaState& lua, int argc, int cmd)
+{
+	bool result = cmd == UI_SIMPLEITEM_SET_MASK && argc == 3
+		&& setMaskAsset(lua.isNil(3) ? NULL : lua.getString(3));
+	lua.retBool(result);
+	return 1;
+}
+
 void
 CKLBUISimpleItem::execute(u32 /*deltaT*/)
 {
@@ -138,4 +176,5 @@ void
 CKLBUISimpleItem::dieUI()
 {
 	CKLBUtility::deleteNode(m_pNode, m_handle);
+	if (m_maskHandle) CKLBDataHandler::releaseHandle(m_maskHandle);
 }

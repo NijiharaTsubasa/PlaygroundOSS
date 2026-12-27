@@ -82,8 +82,8 @@ public:
 
 	int commandUI   (CLuaState& lua, int argc, int cmd);
 
-	inline u32	getValue()				{ return m_value;		}
-	inline void setValue(u32 value)     {
+	inline u64	getValue()				{ return m_value;		}
+	inline void setValue(u64 value)     {
 		if (m_bUseFloat || value != m_value) {
 			m_bUseFloat = false;
 			m_value = value;
@@ -92,7 +92,7 @@ public:
 	}
 
 	inline u32 getValueFloat()			{ return m_value;		}
-	inline void setValueFloat(float value, u32 prec)	{
+	inline void setValueFloat(double value, u32 prec)	{
 		if (!m_bUseFloat || (value != m_fValue) || (prec != m_fPrec)) {
 			m_bUseFloat = true;
 			m_fValue = value;
@@ -194,11 +194,13 @@ bool init(CKLBUITask * pParent, CKLBNode * pNode,
 					const char ** tex_table, float stepX, float stepY, int column, 
 					bool fillzero, bool anim_flag, u32 align, bool countclip);
 
-	int countColumn(u32 value);
+	int countColumn(u64 value);
 	CKLBImageAsset* loadDotImage(const char* dotAsset);
 
-	u32		m_value;
-	float	m_fValue;
+	u64		m_value;
+	double	m_fValue;
+	s32		m_commaStepX;
+	s32		m_commaStepY;
 	s32		m_dotStepX;
 	s32		m_dotStepY;
 	u32		m_order;
@@ -222,7 +224,7 @@ bool init(CKLBUITask * pParent, CKLBNode * pNode,
 	int					m_width;
 	int					m_height;
 
-	int					m_maxvalue;
+	u64					m_maxvalue;
 	
 	static PROP_V2 		ms_propItems[];
 };

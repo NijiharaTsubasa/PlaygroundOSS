@@ -25,6 +25,7 @@ enum {
 	UI_VARITEM_SET_UV,				// UV値を画像内ピクセル位置とピクセルサイズで指定する
 	UI_VARITEM_RESET_UV,			// UV値をデフォルトに戻す
 	UI_VARITEM_SET_MASK,			// Assign a Mask to multivar item.
+	UI_VARITEM_SETCENTER,
 };
 
 static IFactory::DEFCMD cmd[] = {
@@ -32,6 +33,7 @@ static IFactory::DEFCMD cmd[] = {
 	{ "UI_VARITEM_SET_UV",			UI_VARITEM_SET_UV       },
 	{ "UI_VARITEM_RESET_UV",		UI_VARITEM_RESET_UV     },
 	{ "UI_VARITEM_SET_MASK",		UI_VARITEM_SET_MASK     },
+	{ "UI_VARITEM_SETCENTER",		UI_VARITEM_SETCENTER    },
 	{ 0, 0}
 };
 static CKLBTaskFactory<CKLBUIVariableItem> factory("UI_VariableItem", CLS_KLBUIVARIABLEITEM,cmd);
@@ -46,6 +48,7 @@ CKLBUIVariableItem::CKLBUIVariableItem()
 , m_Maskhandle	(0)
 , m_org_height	(0.0f)
 , m_org_width	(0.0f)
+, m_centered	(false)
 {
 	setNotAlwaysActive();
 	m_newScriptModel = true;
@@ -240,27 +243,24 @@ CKLBUIVariableItem::setAsset(const char * asset, bool useOriginalSize)
 
 bool
 CKLBUIVariableItem::setMaskAsset(const char* asset) {
-	// 以前にロードしたassetは破棄する
-	if(m_pMaskTex && m_Maskhandle) {
-		CKLBDataHandler::releaseHandle(m_Maskhandle);
-	}
-
 	u32 handle = 0;
 	CKLBImageAsset * pTex = NULL;
 	if(asset) {
-		pTex = (CKLBImageAsset *)CKLBUtility::loadAssetScript(asset, &handle);
-		if(!pTex) {
+		if (!*asset) return false;
+		CKLBAsset* loaded = CKLBUtility::loadAssetScript(asset, &handle);
+		if (!loaded || loaded->getAssetType() != ASSET_IMAGE) {
+			if (handle) CKLBDataHandler::releaseHandle(handle);
 			return false;
 		}
-	} else {
-		pTex = NULL;
+		pTex = static_cast<CKLBImageAsset*>(loaded);
 	}
 
 	if(m_pDynSprite) {
 		m_pDynSprite->setMask(pTex);
 	}
 
-	// 今回ロードしたassetを保持する
+	// Keep the borrowed UV buffer alive if the replacement fails to load.
+	if (m_Maskhandle) CKLBDataHandler::releaseHandle(m_Maskhandle);
 	m_pMaskTex   = pTex;
 	m_Maskhandle = handle;
 
@@ -311,11 +311,14 @@ CKLBUIVariableItem::createArrVert(float width, float height)
 		float* vertex = m_pTex->getXYBuffer();
 		float  cx	  = m_pTex->m_iCenterX;
 		float  cy	  = m_pTex->m_iCenterY;
+		// 9.11 uses the requested dimensions, even for the (-1, -1) size sentinel.
+		const float offsetX = m_centered ? width * 0.5f : 0.0f;
+		const float offsetY = m_centered ? height * 0.5f : 0.0f;
 
 		// Keep original vertex information alive.
 		for(u32 n = 0; n < m_pTex->getVertexCount(); n++) {
-			float x = (*vertex++ + cx) * ratioX;
-			float y = (*vertex++ + cy) * ratioY;
+			float x = (*vertex++ + cx) * ratioX - offsetX;
+			float y = (*vertex++ + cy) * ratioY - offsetY;
 			m_pDynSprite->setVertexXY(n, x , y);
 			m_pDynSprite->setVertexColor(m_pNode,n,0xffffffff);
 		}
@@ -454,6 +457,15 @@ CKLBUIVariableItem::commandUI(CLuaState& lua, int argc, int cmd)
 			lua.retBool(bResult);
 			ret = 1;
 		}
+		break;
+	case UI_VARITEM_SETCENTER:
+		{
+			const int mode = lua.getInt(3);
+			if (mode == 0 || mode == 1) m_centered = (mode == 1);
+			REFRESH_A;
+			// The original returns one stack value without pushing a success flag.
+		}
+		break;
 	}
 	return ret;
 }

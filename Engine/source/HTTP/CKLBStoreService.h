@@ -69,7 +69,7 @@ private:
     int cbStoreGetProductsFailed(const OSCTRL * item);
     int cbStoreCancelled(const OSCTRL * item);
     
-	inline void execCallback(IClientRequest::EVENT_TYPE status, const char * itemId = "", const char * data = "") {
+	inline void execCallback(u32 status, const char * itemId = "", const char * data = "") {
 		if(m_callback) CKLBScriptEnv::getInstance().call_storeEvent(m_callback, this, status, itemId, data);
 	}
  

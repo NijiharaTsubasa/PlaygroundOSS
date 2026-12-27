@@ -123,7 +123,7 @@ public:
 	inline float getStart()				{ return m_fStart;		}
 	inline void	 setStart(float start)	{
 		if (start != m_fStart) {
-			m_fStart = start;
+			m_fStart = clampProgress(start);
 			m_fNormValue = (m_fValue - m_fStart) / (m_fEnd - m_fStart); 
 			REFRESH_B;
 		}
@@ -132,7 +132,7 @@ public:
 	inline float getEnd()				{ return m_fEnd;		}
 	inline void	 setEnd(float end)		{
 		if (end != m_fEnd) {
-			m_fEnd = end;
+			m_fEnd = clampProgress(end);
 			m_fNormValue = (m_fValue - m_fStart) / (m_fEnd - m_fStart); 
 			REFRESH_B;
 		}
@@ -151,8 +151,8 @@ public:
 	inline float getValue()				{ return m_fValue;		}
 	inline void	 setValue(float value)	{
 		if (value != m_fValue) {
-			m_fValue = value;
-			m_fNormValue = (value - m_fStart) / (m_fEnd - m_fStart); 
+			m_fValue = clampProgress(value);
+			m_fNormValue = (m_fValue - m_fStart) / (m_fEnd - m_fStart);
 			REFRESH_B;
 		}
 	}
@@ -178,6 +178,12 @@ public:
 
 	u32 getClassID();
 private:
+	// 9.11 bounds each input after the change check, not the normalized rate.
+	static float clampProgress(float value) {
+		if (!(value >= 0.0f)) return 0.0f; // Negative or NaN.
+		return value > 1.0f ? 1.0f : value;
+	}
+
 	bool setImg(bool isEmpty, const char* imageName);
 
 	bool init(CKLBUITask * pParent, CKLBNode * pNode,

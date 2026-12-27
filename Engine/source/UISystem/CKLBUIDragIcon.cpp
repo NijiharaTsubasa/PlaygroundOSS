@@ -32,10 +32,12 @@ enum {
 enum {
 	DRAGICON_DRAG,
 	DRAGICON_RELEASE,
+	DRAGICON_TAP,
 };
 // 動作モード設定フラグ群
 enum {
 	F_DICON_BASEINVISIBLE = 0x00000001,
+	F_DICON_MODAL = 0x00000002,
 };
 static IFactory::DEFCMD cmd[] = {
 	{"UI_DRAGICON_ENABLE",		UI_DRAGICON_ENABLE},
@@ -43,8 +45,10 @@ static IFactory::DEFCMD cmd[] = {
 
 	{"DRAGICON_DRAG",			DRAGICON_DRAG},
 	{"DRAGICON_RELEASE",		DRAGICON_RELEASE},
+	{"DRAGICON_TAP",			DRAGICON_TAP},
 
 	{"F_DICON_BASEINVISIBLE",	F_DICON_BASEINVISIBLE },
+	{"F_DICON_MODAL",			F_DICON_MODAL},
 
 	{0, 0}
 };
@@ -52,7 +56,7 @@ static IFactory::DEFCMD cmd[] = {
 // Allowed Property Keys
 CKLBLuaPropTask::PROP_V2 CKLBUIDragIcon::ms_propItems[] = {
 	UI_BASE_PROP,
-	{	"order",			R_UINTEGER,	NULL,										(getBoolT)&CKLBUIDragIcon::getOrder,		0		},
+	{	"order",			UINTEGER,	(setBoolT)&CKLBUIDragIcon::setOrder,		(getBoolT)&CKLBUIDragIcon::getOrder,		0		},
 	{	"asset",			R_STRING,	NULL,										(getBoolT)&CKLBUIDragIcon::getAsset,		0		},
 	{	"drag",				R_STRING,	NULL,										(getBoolT)&CKLBUIDragIcon::getDrag,			0		},
 	{	"flags",			UINTEGER,	(setBoolT)&CKLBUIDragIcon::setFlags,		(getBoolT)&CKLBUIDragIcon::getFlags,		0		},
@@ -92,11 +96,17 @@ static CKLBTaskFactory<CKLBUIDragIcon> factory("UI_DragIcon", CLS_KLBUIDRAGICON,
 
 
 CKLBUIDragIcon::CKLBUIDragIcon()
-: CKLBUITask	()
-, m_modalStack	(false)
-, m_asset		(NULL)
-, m_dragAsset	(NULL)
+: CKLBUITask	(P_UIDRAG)
 , m_callBack	(NULL)
+, m_dragAsset	(NULL)
+, m_asset		(NULL)
+, m_pIconNode(NULL)
+, m_pDragNode(NULL)
+, m_iconHandle(0)
+, m_dragHandle(0)
+, m_iconVisible(true)
+, m_dragVisible(false)
+, m_modalStack(false)
 {
 	setNotAlwaysActive();
 	m_newScriptModel = true;
@@ -203,13 +213,12 @@ CKLBUIDragIcon::initCore(u32 order, float x, float y, AREA * tap_area,
 
 	// 引数をプロパティ初期値として登録
 	setInitPos(x, y);
-	m_order = order;
 	setStrC(m_asset, asset);
 
 	// ドラッグアイコン関係
 	setStrC(m_dragAsset, drag_asset);
-	int order_step  = drag_order_offset;
-	float alpha     = drag_alpha;
+	m_dragOrderOffset = drag_order_offset;
+	m_dragAlpha = drag_alpha;
 	m_center_x  = center_x;
 	m_center_y  = center_y;
 
@@ -223,30 +232,13 @@ CKLBUIDragIcon::initCore(u32 order, float x, float y, AREA * tap_area,
 	memcpy(&m_area, tap_area, sizeof(AREA));
 
 	// モーダルスタック情報を初期化
-	// UI_DragIcon 自体は決してモーダルにはならない。
-	// ただし、モーダルスタックの影響をうける。
+	// F_DICON_MODAL takes effect only while dragging.
 	m_modalStack.setModal(false);
 	m_modalStack.push();
 
-	// assetをロードして、アイコン用、ドラッグ用のNodeを作る
-	m_pIconNode = CKLBUtility::createNodeScript(asset, order, &m_iconHandle);
-	m_pDragNode = CKLBUtility::createNodeScript(drag_asset, order_step + order, &m_dragHandle);
-
-	// この段階でUIノードが出来上がっているので、位置とプライオリティを設定
-	// m_pIconNode->setTranslate(getNum(PR_X), getNum(PR_Y));
-	m_pIconNode->setPriority(order);
-
-	// 親nodeにつなぐ
-	getNode()->addNode(m_pIconNode);
-
-	// ドラッグアイコンは絶対位置で使用されなければならないため、
-	// root ノードに接続して、必要になるまで invisible にしておく
+	setOrder(order);
+	if (!m_pIconNode || !m_pDragNode) { return false; }
 	CKLBDrawResource& res = CKLBDrawResource::getInstance();
-	res.getRoot()->addNode(m_pDragNode);
-	SColorVector color;
-	color.m_vector[3] = alpha;
-	m_pDragNode->setColorMatrix(color);
-	m_pDragNode->setVisible(false);
 
 	// ドラッグ領域制限は初期状態で画面全域
 	m_clip.x        = 0;
@@ -264,6 +256,52 @@ CKLBUIDragIcon::initCore(u32 order, float x, float y, AREA * tap_area,
 	m_ofs_x = 0;
 	m_ofs_y = 0;
 	return true;
+}
+
+void
+CKLBUIDragIcon::setOrder(u32 order)
+{
+	if (m_pIconNode && order == m_order) { return; }
+
+	// Rebuild both subtrees at the new base order, retaining the previous
+	// pair until both replacements have loaded.
+	u32 iconHandle = 0, dragHandle = 0;
+	CKLBNode* icon = CKLBUtility::createNodeScript(m_asset, order, &iconHandle);
+	CKLBNode* drag = CKLBUtility::createNodeScript(m_dragAsset, order + m_dragOrderOffset, &dragHandle);
+	if (!icon || !drag) {
+		if (icon || iconHandle) { CKLBUtility::deleteNode(icon, iconHandle); }
+		if (drag || dragHandle) { CKLBUtility::deleteNode(drag, dragHandle); }
+		return;
+	}
+	if (m_pDragNode) {
+		drag->setTranslate(m_pDragNode->getTranslateX(), m_pDragNode->getTranslateY());
+		CKLBUtility::deleteNode(m_pIconNode, m_iconHandle);
+		CKLBUtility::deleteNode(m_pDragNode, m_dragHandle);
+	}
+	m_order = order;
+	m_pIconNode = icon;
+	m_pDragNode = drag;
+	m_iconHandle = iconHandle;
+	m_dragHandle = dragHandle;
+	getNode()->addNode(icon);
+	icon->setPriority(order);
+	icon->setVisible(m_iconVisible);
+
+	// The drag preview stays in screen space, independent of the parent.
+	CKLBDrawResource::getInstance().getRoot()->addNode(drag);
+	SColorVector color;
+	color.m_vector[3] = m_dragAlpha;
+	drag->setColorMatrix(color);
+	drag->setVisible(m_dragVisible);
+	drag->setScale(m_dragScaleX, m_dragScaleY);
+}
+
+void
+CKLBUIDragIcon::setDragModal(bool modal)
+{
+	m_modalStack.remove();
+	m_modalStack.setModal(modal);
+	m_modalStack.push();
 }
 
 void
@@ -302,7 +340,8 @@ CKLBUIDragIcon::execute(u32 /*deltaT*/)
 				if(is_tap(item->x, item->y)) {
 					m_state = S_DRAG;	// 状態をドラッグ中のstateに変更
 					m_tid = item->id;	// 操作に使われたポイントIDを記録する
-					m_pDragNode->setVisible(true);
+					m_dragVisible = true;
+					m_pDragNode->setVisible(m_dragVisible);
 
 					// scale が指定された場合、親アイコンは基礎Nodeに繋がっているためscaleが有効になるが、
 					// ドラッグ中のアイコンは独立Nodeであるためscaleが有効にならない。
@@ -312,11 +351,17 @@ CKLBUIDragIcon::execute(u32 /*deltaT*/)
 
 					int flags = m_flags;
 					if(flags & F_DICON_BASEINVISIBLE) {
-						m_pIconNode->setVisible(false);
+						m_iconVisible = false;
+						m_pIconNode->setVisible(m_iconVisible);
 					}
 
+					// TAP reports clipped coordinates but initially displays the preview at the raw touch.
+					s32 x, y;
+					drag_clip(item->x, item->y, &x, &y);
+					if (flags & F_DICON_MODAL) { setDragModal(true); }
 					m_pDragNode->setTranslate(item->x - m_center_x, item->y - m_center_y);
 					tpq.useItem(item, this);
+					CKLBScriptEnv::getInstance().call_eventDragIcon(m_callBack, this, DRAGICON_TAP, x, y);
 				}
 			}
 			break;
@@ -338,7 +383,6 @@ CKLBUIDragIcon::execute(u32 /*deltaT*/)
 			}
 			break;
 		case PAD_ITEM::RELEASE:
-		case PAD_ITEM::CANCEL:
 			{
 				// このタスクのステートがドラッグ中でない限り
 				// そのドラッグは他の用途のためのドラッグ操作。
@@ -348,11 +392,14 @@ CKLBUIDragIcon::execute(u32 /*deltaT*/)
 				s32 x, y;
 				drag_clip(item->x, item->y, &x, &y);
 
-				m_pDragNode->setVisible(false);
+				m_dragVisible = false;
+				m_pDragNode->setVisible(m_dragVisible);
 				int flags = m_flags;
 				if (flags & F_DICON_BASEINVISIBLE) {
-					m_pIconNode->setVisible(true);
+					m_iconVisible = true;
+					m_pIconNode->setVisible(m_iconVisible);
 				}
+				if (flags & F_DICON_MODAL) { setDragModal(false); }
 
 				// リリースされた座標をコールバックに通知する。
 				tpq.useItem(item, this);

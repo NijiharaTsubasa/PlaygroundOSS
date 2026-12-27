@@ -27,6 +27,7 @@
 #define USE_NEW_CURL_WRAPPER
 
 #ifdef USE_NEW_CURL_WRAPPER
+#include <atomic>
 class ConnectionEntry;
 
 /*!
@@ -72,6 +73,8 @@ public:
 
     // httpのstate取得 2013.2.13  追加
 	int getHttpState();
+	// Unlike httpRECV(), this also reports failed transfers, after file cleanup.
+	int getTransferResult() const { return m_threadStop.load() ? m_transferResult : -1; }
 
 	bool isMaintenance()										{ return this->m_maintenance; }
 	bool hasHeader(const char* header, const char** value);
@@ -95,6 +98,7 @@ private:
 	// HTTP Error Code
 	int			m_errorCode;
 	int			m_tmpErrorCode;
+	int			m_transferResult;
 	bool		m_bDataComplete;
 	bool		m_bDownload;
 	bool		m_bothFileAndMem;
@@ -111,7 +115,7 @@ private:
 	u8*			m_buffer;
 	void*		m_thread;
 public:
-	volatile u32 m_threadStop;
+	std::atomic<u32> m_threadStop;
 private:
 	bool		m_stopThread;
 

@@ -1602,6 +1602,33 @@ void CAndroidRequest::eventWakeup(void* lock)
 	}
 }
 
+void CAndroidRequest::copyToClipboard(const char* text)
+{
+	// Lua uses ordinary UTF-8, not the modified UTF-8 accepted by NewStringUTF.
+	JNIEnv* env = CJNI::getJNIEnv();
+	const size_t length = strlen(text);
+	if (!env || length > 0x7fffffff) return;
+	jclass cls = env->FindClass(JNI_LOAD_PATH);
+	if (!cls) return;
+	jmethodID copy = env->GetStaticMethodID(cls, "copyToClipboard", "([B)V");
+	if (copy) {
+		const jsize size = static_cast<jsize>(length);
+		jbyteArray bytes = env->NewByteArray(size);
+		if (bytes) {
+			env->SetByteArrayRegion(bytes, 0, size, reinterpret_cast<const jbyte*>(text));
+			if (!env->ExceptionCheck()) env->CallStaticVoidMethod(cls, copy, bytes);
+			env->DeleteLocalRef(bytes);
+		}
+	}
+	env->DeleteLocalRef(cls);
+}
+
+void CAndroidRequest::clearWebViewCookies()
+{
+	jvalue result;
+	callJavaMethod(result, "clearWebViewCookies", 'V', "");
+}
+
 void CAndroidRequest::forbidSleep(bool is_forbidden)
 {
 	jvalue value;

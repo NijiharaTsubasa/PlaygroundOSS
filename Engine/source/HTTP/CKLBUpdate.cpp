@@ -65,24 +65,21 @@ enum {
 };
 
 enum {
-	CKLBUPDATE_DOWNLOAD_FORBIDDEN,
-	CKLBUPDATE_DOWNLOAD_INVALID_SIZE,
-	CKLBUPDATE_DOWNLOAD_NODATA,
-	CKLBUPDATE_DOWNLOAD_ERROR,
-	CKLBUPDATE_UNZIP_ERROR
+	CKLBUPDATE_DOWNLOAD_FORBIDDEN = -1,
+	CKLBUPDATE_DOWNLOAD_INVALID_SIZE = -2,
+	CKLBUPDATE_DOWNLOAD_NODATA = -3,
+	CKLBUPDATE_DOWNLOAD_ERROR = -4,
+	CKLBUPDATE_UNZIP_ERROR = -5
 };
 
 
 static IFactory::DEFCMD cmd[] = {
-	{ 0, 0 }
-};
-
-static IFactory::DEFCMD cmd2[] = {
 	{ "CKLBUPDATE_DOWNLOAD_FORBIDDEN", CKLBUPDATE_DOWNLOAD_FORBIDDEN },
 	{ "CKLBUPDATE_DOWNLOAD_INVALID_SIZE", CKLBUPDATE_DOWNLOAD_INVALID_SIZE },
 	{ "CKLBUPDATE_DOWNLOAD_NODATA", CKLBUPDATE_DOWNLOAD_NODATA },
 	{ "CKLBUPDATE_DOWNLOAD_ERROR", CKLBUPDATE_DOWNLOAD_ERROR },
-	{ "CKLBUPDATE_UNZIP_ERROR", CKLBUPDATE_UNZIP_ERROR }
+	{ "CKLBUPDATE_UNZIP_ERROR", CKLBUPDATE_UNZIP_ERROR },
+	{ 0, 0 }
 };
 
 
@@ -111,9 +108,10 @@ enum {
 	ARG_ZIPUNZIP_CALLBACK,
 	ARG_ZIPFINISH_CALLBACK,
 	ARG_ZIPERROR_CALLBACK,
+	ARG_ZIPERROR_CALLBACK_WITH_CODE,
 
 	ARG_ZIPREQUIRE	= ARG_ZIPTMPNAME,
-	ARG_ZIPNUM		= ARG_ZIPERROR_CALLBACK
+	ARG_ZIPNUM		= ARG_ZIPERROR_CALLBACK_WITH_CODE
 };
 
 
@@ -154,18 +152,20 @@ CKLBUpdateZip::initScript(CLuaState& lua)
 	const char * callbackUnzip		= (argc >= ARG_ZIPUNZIP_CALLBACK)   ? lua.getString(ARG_ZIPUNZIP_CALLBACK)  : NULL;
 	const char * callbackFinish		= (argc >= ARG_ZIPFINISH_CALLBACK)  ? lua.getString(ARG_ZIPFINISH_CALLBACK) : NULL;
 	const char * callbackError		= (argc >= ARG_ZIPERROR_CALLBACK)   ? lua.getString(ARG_ZIPERROR_CALLBACK)  : NULL;
+	const char * callbackErrorWithCode = (argc >= ARG_ZIPERROR_CALLBACK_WITH_CODE) ? lua.getString(ARG_ZIPERROR_CALLBACK_WITH_CODE) : NULL;
 	
 	const char * tmp_name			= lua.getString(ARG_ZIPTMPNAME);
-	m_tmpPath						= CKLBUtility::copyString(tmp_name);
 
 	// Load "Update" info if any
 	if (lockExist()) {
+		m_tmpPath = CKLBUtility::copyString(tmp_name);
 		m_eStep = S_INIT_UNZIP;
 
 		m_zipEntry			= 0;
 		m_callbackZIP		= CKLBUtility::copyString(callbackUnzip);
 		m_callbackFinish	= CKLBUtility::copyString(callbackFinish);
 		m_callbackError		= callbackError ? CKLBUtility::copyString(callbackError) : NULL;
+		m_callbackErrorWithCode = callbackErrorWithCode ? CKLBUtility::copyString(callbackErrorWithCode) : NULL;
 
 		return regist(NULL, P_NORMAL);
 	} else {
@@ -186,6 +186,7 @@ CKLBUpdate::CKLBUpdate()
 , m_callbackZIP (NULL)
 , m_callbackFinish  (NULL)
 , m_callbackError   (NULL)
+, m_callbackErrorWithCode (NULL)
 , m_tmpPath     (NULL)
 , m_zipURL      (NULL)
 , m_zipSize     (0)
@@ -215,12 +216,9 @@ CKLBUpdate::lockExist()
 	IPlatformRequest& ptf = CPFInterface::getInstance().platform();
 	IReadStream* pStream = ptf.openReadStream(gUpdateFile,ptf.useEncryption());
 	// Does the file exist ?
-	if (pStream->getStatus() == IReadStream::NORMAL) {
-		delete pStream; // Do not use KLBDELETE : object created by porting layer.
-		return true;
-	} else {
-		return false;
-	}
+	const bool exists = pStream && pStream->getStatus() == IReadStream::NORMAL;
+	delete pStream; // Created by the platform, including failed opens.
+	return exists;
 }
 
 void 
@@ -313,6 +311,7 @@ CKLBUpdate::execute(u32 deltaT)
 	case S_UNZIP:		exec_unzip(deltaT);/* Now multithreaded←这一定是韩国人干的我说怎么一直崩溃 */		break;
 	case S_COMPLETE:	exec_complete(deltaT);		break;
 	case S_FINISHED:	exec_finish(deltaT);		break;
+	case S_FAILED:		kill();						break;
 	}
 }
 
@@ -354,16 +353,35 @@ void
 CKLBUpdate::exec_init_download(u32 /*deltaT*/)
 {
 	m_httpIF->reuse();
-	m_httpIF->setDownload(m_tmpPath);	// ダウンロードモードで使用する
-	m_httpIF->httpGET(m_zipURL, false);	// zip取得のrequestを投げる
+	if (!m_httpIF->setDownload(m_tmpPath) || !m_httpIF->httpGET(m_zipURL, false)) {
+		// No transfer took place: neither HTTP nor CURL returned a status.
+		failDownload(-1, -1, 0);
+		return;
+	}
 	m_eStep = S_DOWNLOAD;
 	m_maxProgress = -1.0f; // Force first callback when set to 0.0f
+}
+
+void CKLBUpdate::failDownload(int httpCode, int curlCode, s64 received)
+{
+	CKLBScriptEnv& env = CKLBScriptEnv::getInstance();
+	if (!m_callbackErrorWithCode) {
+		env.call_eventUpdateError(m_callbackError, this);
+		m_eStep = S_INIT_DL;
+		return;
+	}
+	int error = CKLBUPDATE_DOWNLOAD_ERROR;
+	if (httpCode == 200 && received != m_zipSize) error = CKLBUPDATE_DOWNLOAD_INVALID_SIZE;
+	else if (httpCode == 500 && curlCode == 2) error = CKLBUPDATE_DOWNLOAD_NODATA;
+	env.call_eventUpdateErrorWithCode(m_callbackErrorWithCode, this, error, httpCode, curlCode);
+	m_eStep = S_FAILED;
 }
 
 void
 CKLBUpdate::exec_download(u32 /*deltaT*/)
 {
-	bool bResult = m_httpIF->httpRECV();
+	const int curlCode = m_httpIF->getTransferResult();
+	const bool bResult = curlCode >= 0;
 	// Current downloaded size (may be inacurate)
 	s64 size			= m_httpIF->getDwnldSize();
 	// Completly download size (accurate but updated at the end)
@@ -371,7 +389,7 @@ CKLBUpdate::exec_download(u32 /*deltaT*/)
 
 	if(size != m_dlSize) {
 		m_dlSize = size;	// 読み込み済サイズを更新
-		if(m_callbackDL) {
+		if(m_callbackDL && m_zipSize > 0) {
 			float progress = (m_dlSize * 1000 / m_zipSize) / 1000.0f;
 			if (progress < 0.0f) {
 				progress = 0.0f;
@@ -398,12 +416,10 @@ CKLBUpdate::exec_download(u32 /*deltaT*/)
 		}
 	}
 
-	// 平成24年12月17日(月)
-	// RECVの結果がtrueの時、
-	// もしdownload sizeとそもそものzip sizeとの値が異なっている場合は正常に受信できていないので、
-	// ひとまずリトライするようにしてみる.
 	if(bResult) {
-		if (completeOnSize == m_zipSize) {
+		// The original HTTP adapter maps transport failures to status 500.
+		const int httpCode = curlCode ? 500 : m_httpIF->getHttpState();
+		if (!curlCode && httpCode == 200 && completeOnSize == m_zipSize) {
 			char buf[64];
 			CKLBUtility::numString64(buf, completeOnSize);
 			// Perform a 100% callback here because we know download IS complete.
@@ -411,24 +427,36 @@ CKLBUpdate::exec_download(u32 /*deltaT*/)
 			saveUpdate();
 			m_eStep = S_INIT_UNZIP;
 		} else {
-			CKLBScriptEnv::getInstance().call_eventUpdateError(m_callbackError, this);
-			CKLBScriptEnv::getInstance().call_eventUpdateErrorWithCode(m_callbackError, this, CKLBUPDATE_DOWNLOAD_ERROR, m_httpIF->getHttpState(), 0); //第三个参数没用到，先不写
-			DEBUG_PRINT("[update] download success but with invalid size. retry.");
-			m_eStep = S_INIT_DL;
+			failDownload(httpCode, curlCode, completeOnSize);
 		}
 	}
+}
+
+void CKLBUpdate::failUnzip(int detail)
+{
+	CKLBScriptEnv& env = CKLBScriptEnv::getInstance();
+	if (m_callbackErrorWithCode) {
+		env.call_eventUpdateErrorWithCode(m_callbackErrorWithCode, this, CKLBUPDATE_UNZIP_ERROR, detail, 0);
+	} else {
+		env.call_eventUpdateError(m_callbackError, this);
+	}
+	KLBDELETE(m_unzip);
+	m_unzip = NULL;
+	CPFInterface::getInstance().platform().removeTmpFile(gUpdateFile);
+	CPFInterface::getInstance().platform().removeTmpFile(m_tmpPath);
+	m_eStep = S_FAILED;
 }
 
 void
 CKLBUpdate::exec_init_unzip(u32 /*deltaT*/)
 {
 	const char * fullpath = CPFInterface::getInstance().platform().getFullPath(m_tmpPath);
-	m_unzip = KLBNEWC(CUpdateUnZip, (fullpath));
+	if (fullpath) m_unzip = KLBNEWC(CUpdateUnZip, (fullpath));
+	delete [] fullpath;
+	CKLBScriptEnv::getInstance().call_eventUpdateZIP(m_callbackZIP, this, 0, 1);
 
-	if (!m_unzip->getStatus()) {	// invalid zip file
-		CKLBScriptEnv::getInstance().call_eventUpdateError(m_callbackError, this);
-		DEBUG_PRINT("[update] invalid zip file");
-		// do not change m_eStep, thus it will retry again as the download step do
+	if (!m_unzip || !m_unzip->getStatus()) {
+		failUnzip(-1);
 		return;
 	}
 
@@ -445,9 +473,17 @@ CKLBUpdate::exec_unzip(u32 /*deltaT*/)
 	bool bResult = true;
 	if(m_extracting) {
 		if(m_unzip->isFinishExtract()) {
+			if (m_unzip->getError()) {
+				failUnzip(m_unzip->getError());
+				return;
+			}
 			// 戻り値が true であれば読み込みが終わっている
 			m_extracting = false;
 			bResult = m_unzip->gotoNextFile();	// 次のファイルへ
+			if (m_unzip->getError()) {
+				failUnzip(m_unzip->getError());
+				return;
+			}
 
 			// 現在展開済みのファイル数を得る
 			int finished = m_unzip->getFinishedEntry();
@@ -465,10 +501,11 @@ CKLBUpdate::exec_unzip(u32 /*deltaT*/)
 	}
 	// 次のファイルがあり、なおかつ展開処理が終了していれば次のファイルの読み込みを開始する
 	if(bResult && !m_extracting) {
-		if(m_unzip->readCurrentFileInfo()) {
-			m_unzip->extractCurrentFile("file://external/");
-			m_extracting = true;
+		if (!m_unzip->readCurrentFileInfo() || !m_unzip->extractCurrentFile("file://external/")) {
+			failUnzip(m_unzip->getError());
+			return;
 		}
+		m_extracting = true;
 	}
 }
 

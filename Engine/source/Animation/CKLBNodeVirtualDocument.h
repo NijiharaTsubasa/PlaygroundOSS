@@ -120,10 +120,13 @@ public:
 	void	fillRect		(s16 x0, s16 y0, u16 width, u16 height, u32 color, bool fill = false);
 	void	drawImage		(s16 x0, s16 y0, CKLBImageAsset* img, u8 alpha);
 	void	drawTileImage	(s16 x0, s16 y0, u16 width, u16 height, CKLBImageAsset* img, u8 alpha);
+	enum ShadowPasses { AUTO_SHADOW_PASSES, SINGLE_SHADOW_PASS };
 	void	drawText		(s16 x0, s16 y0, const char* string, u32 color, u8 fontIndex,
 							 u8 align_mode = 0, s16 align_width = 0, int spacing = 0,
-                             u32 shadow = 0, s8 dx = 0, s8 dy = 0, float blur = 0);
+                             u32 shadow = 0, s8 dx = 0, s8 dy = 0, float blur = 0,
+                             ShadowPasses passes = AUTO_SHADOW_PASSES);
 	static u16 measureLabel(const char* text, void* face, STextInfo& info, int& extraHeight);
+	static const char* labelCut(const char* text, const char* suffix, void* face, u32 width);
 	void setFit(u8 mode) { m_fit = mode; }
 	float getContentWidth() const { return m_contentWidth; }
 	void setMarqueeOffset(s32 offset) {

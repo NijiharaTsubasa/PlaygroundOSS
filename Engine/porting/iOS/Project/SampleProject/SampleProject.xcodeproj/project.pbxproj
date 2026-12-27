@@ -64,6 +64,9 @@
 		35609490163649A40076AAC6 /* CKLBActivityIndicatorNode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3560948C163649A40076AAC6 /* CKLBActivityIndicatorNode.cpp */; };
 		35609491163649A40076AAC6 /* CKLBUIActivityIndicator.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3560948E163649A40076AAC6 /* CKLBUIActivityIndicator.cpp */; };
 		357DCC7D161C45380097CA96 /* CKLBUIClip.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 357DCC7B161C45380097CA96 /* CKLBUIClip.cpp */; };
+		D8FBFCB0634B1A73A0E8FFA2 /* CKLBUIClippedMap.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B3EF046548C8D66FC5D8F59D /* CKLBUIClippedMap.cpp */; };
+		BA4AE58F3A288EA5AE4004F7 /* CKLBUIImage3D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4FB3DD6FDD2A56899AC7460C /* CKLBUIImage3D.cpp */; };
+		7753B1AAD3426AEA342585AD /* CKLBUIPolygon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 23CBB0AFAFE0773E10EFE795 /* CKLBUIPolygon.cpp */; };
 		35887018161EF3D400A762C8 /* NSData+Base64.m in Sources */ = {isa = PBXBuildFile; fileRef = 35887017161EF3D400A762C8 /* NSData+Base64.m */; };
 		358D828F1603119400F42F62 /* msg_pack_parser.c in Sources */ = {isa = PBXBuildFile; fileRef = 358D828E1603119400F42F62 /* msg_pack_parser.c */; };
 		35916A34163FDFF1003E24D1 /* CiOSTmpFile.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 35916A33163FDFF0003E24D1 /* CiOSTmpFile.cpp */; };
@@ -174,6 +177,8 @@
 		8E8760E9152018D900B36A2C /* CKLBSWFPlayer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8E8760171520154000B36A2C /* CKLBSWFPlayer.cpp */; };
 		8E8760EA152018DD00B36A2C /* CKLBSystem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8E8760191520154000B36A2C /* CKLBSystem.cpp */; };
 		8E8760EC152018EC00B36A2C /* CKLBDrawTask.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8E8760021520152900B36A2C /* CKLBDrawTask.cpp */; };
+		7B367DDC8BEEAC4FF20FA57C /* CKLBAdManager.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9FC4E50BF6EAC260E3530B88 /* CKLBAdManager.cpp */; };
+		E317152E8DAB3232C2517617 /* CKLBLocationManager.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AD0C3A56884561A9F22D8169 /* CKLBLocationManager.cpp */; };
 		8E8760ED152018F000B36A2C /* CKLBLuaScript.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8E8760041520152900B36A2C /* CKLBLuaScript.cpp */; };
 		8E8760EE152018F400B36A2C /* CKLBTouchEventUI.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8E8760061520152900B36A2C /* CKLBTouchEventUI.cpp */; };
 		8E8760EF152018F800B36A2C /* CKLBTouchPad.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8E8760081520152900B36A2C /* CKLBTouchPad.cpp */; };
@@ -453,7 +458,13 @@
 		3560948E163649A40076AAC6 /* CKLBUIActivityIndicator.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = CKLBUIActivityIndicator.cpp; sourceTree = "<group>"; };
 		3560948F163649A40076AAC6 /* CKLBUIActivityIndicator.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CKLBUIActivityIndicator.h; sourceTree = "<group>"; };
 		357DCC7B161C45380097CA96 /* CKLBUIClip.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = CKLBUIClip.cpp; sourceTree = "<group>"; };
+		B3EF046548C8D66FC5D8F59D /* CKLBUIClippedMap.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = CKLBUIClippedMap.cpp; sourceTree = "<group>"; };
+		4FB3DD6FDD2A56899AC7460C /* CKLBUIImage3D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = CKLBUIImage3D.cpp; sourceTree = "<group>"; };
+		23CBB0AFAFE0773E10EFE795 /* CKLBUIPolygon.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = CKLBUIPolygon.cpp; sourceTree = "<group>"; };
 		357DCC7C161C45380097CA96 /* CKLBUIClip.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CKLBUIClip.h; sourceTree = "<group>"; };
+		02F830D52B6E0C2A22DA9BAE /* CKLBUIClippedMap.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CKLBUIClippedMap.h; sourceTree = "<group>"; };
+		E5DAB3FCBD2B61F7CB392CFE /* CKLBUIImage3D.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CKLBUIImage3D.h; sourceTree = "<group>"; };
+		1A7A115683BA09CF925ABA02 /* CKLBUIPolygon.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CKLBUIPolygon.h; sourceTree = "<group>"; };
 		35887017161EF3D400A762C8 /* NSData+Base64.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = "NSData+Base64.m"; path = "../../NSData+Base64.m"; sourceTree = "<group>"; };
 		3588701A161EF3FB00A762C8 /* NSData+Base64.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = "NSData+Base64.h"; path = "../porting/iOS/include/NSData+Base64.h"; sourceTree = "<group>"; };
 		358D828E1603119400F42F62 /* msg_pack_parser.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = msg_pack_parser.c; sourceTree = "<group>"; };
@@ -672,7 +683,11 @@
 		8E875FDF152014F200B36A2C /* lzio.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = lzio.c; sourceTree = "<group>"; };
 		8E875FE0152014F200B36A2C /* lzio.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = lzio.h; sourceTree = "<group>"; };
 		8E8760021520152900B36A2C /* CKLBDrawTask.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = CKLBDrawTask.cpp; sourceTree = "<group>"; };
+		9FC4E50BF6EAC260E3530B88 /* CKLBAdManager.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = CKLBAdManager.cpp; sourceTree = "<group>"; };
+		AD0C3A56884561A9F22D8169 /* CKLBLocationManager.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = CKLBLocationManager.cpp; sourceTree = "<group>"; };
 		8E8760031520152900B36A2C /* CKLBDrawTask.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CKLBDrawTask.h; sourceTree = "<group>"; };
+		E2A28E4330A3794AA0A6BB2D /* CKLBAdManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CKLBAdManager.h; sourceTree = "<group>"; };
+		DF162D7BD8D0038A1B6ABFF7 /* CKLBLocationManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CKLBLocationManager.h; sourceTree = "<group>"; };
 		8E8760041520152900B36A2C /* CKLBLuaScript.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = CKLBLuaScript.cpp; sourceTree = "<group>"; };
 		8E8760051520152900B36A2C /* CKLBLuaScript.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CKLBLuaScript.h; sourceTree = "<group>"; };
 		8E8760061520152900B36A2C /* CKLBTouchEventUI.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = CKLBTouchEventUI.cpp; sourceTree = "<group>"; };
@@ -747,6 +762,7 @@
 		8E8760971520160A00B36A2C /* BaseType.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = BaseType.h; sourceTree = "<group>"; };
 		8E8760981520160A00B36A2C /* FileSystem.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = FileSystem.h; sourceTree = "<group>"; };
 		8E8760991520161E00B36A2C /* CPFInterface.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CPFInterface.h; path = ../source/include/CPFInterface.h; sourceTree = "<group>"; };
+		D5E61AAEB09E6CC83403F686 /* FontRasterizer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = FontRasterizer.h; path = ../source/include/FontRasterizer.h; sourceTree = "<group>"; };
 		8E87609A1520161E00B36A2C /* mem.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = mem.h; path = ../source/include/mem.h; sourceTree = "<group>"; };
 		8E87609B1520161E00B36A2C /* RenderingFramework.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = RenderingFramework.h; path = ../source/include/RenderingFramework.h; sourceTree = "<group>"; };
 		8E87609C1520161E00B36A2C /* unistd.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = unistd.h; path = ../source/include/unistd.h; sourceTree = "<group>"; };
@@ -1453,7 +1469,13 @@
 				3560948E163649A40076AAC6 /* CKLBUIActivityIndicator.cpp */,
 				3560948F163649A40076AAC6 /* CKLBUIActivityIndicator.h */,
 				357DCC7B161C45380097CA96 /* CKLBUIClip.cpp */,
+				B3EF046548C8D66FC5D8F59D /* CKLBUIClippedMap.cpp */,
+				4FB3DD6FDD2A56899AC7460C /* CKLBUIImage3D.cpp */,
+				23CBB0AFAFE0773E10EFE795 /* CKLBUIPolygon.cpp */,
 				357DCC7C161C45380097CA96 /* CKLBUIClip.h */,
+				02F830D52B6E0C2A22DA9BAE /* CKLBUIClippedMap.h */,
+				E5DAB3FCBD2B61F7CB392CFE /* CKLBUIImage3D.h */,
+				1A7A115683BA09CF925ABA02 /* CKLBUIPolygon.h */,
 				8EE0FEA615EE2B4000DFA4FE /* ScrollMgr */,
 				8EC1F5DA16144F1900E590DB /* CKLBDragCallbackIF.cpp */,
 				8EC1F5DB16144F1900E590DB /* CKLBDragCallbackIF.h */,
@@ -1661,7 +1683,11 @@
 				8EAB185C15777A4D0030D0BE /* CKLBDebugMenu.cpp */,
 				8EAB185D15777A4D0030D0BE /* CKLBDebugMenu.h */,
 				8E8760021520152900B36A2C /* CKLBDrawTask.cpp */,
+				9FC4E50BF6EAC260E3530B88 /* CKLBAdManager.cpp */,
+				AD0C3A56884561A9F22D8169 /* CKLBLocationManager.cpp */,
 				8E8760031520152900B36A2C /* CKLBDrawTask.h */,
+				E2A28E4330A3794AA0A6BB2D /* CKLBAdManager.h */,
+				DF162D7BD8D0038A1B6ABFF7 /* CKLBLocationManager.h */,
 				8E8760041520152900B36A2C /* CKLBLuaScript.cpp */,
 				8E8760051520152900B36A2C /* CKLBLuaScript.h */,
 				8E8760061520152900B36A2C /* CKLBTouchEventUI.cpp */,
@@ -1831,6 +1857,7 @@
 				8ECC28A0156B4D5E0022D683 /* OSWidget.h */,
 				8E251D0F1524191E00D4A56E /* assert_klb.h */,
 				8E8760991520161E00B36A2C /* CPFInterface.h */,
+				D5E61AAEB09E6CC83403F686 /* FontRasterizer.h */,
 				8E87609A1520161E00B36A2C /* mem.h */,
 				8E87609B1520161E00B36A2C /* RenderingFramework.h */,
 				8E87609C1520161E00B36A2C /* unistd.h */,
@@ -2101,6 +2128,8 @@
 				8E8760E9152018D900B36A2C /* CKLBSWFPlayer.cpp in Sources */,
 				8E8760EA152018DD00B36A2C /* CKLBSystem.cpp in Sources */,
 				8E8760EC152018EC00B36A2C /* CKLBDrawTask.cpp in Sources */,
+				7B367DDC8BEEAC4FF20FA57C /* CKLBAdManager.cpp in Sources */,
+				E317152E8DAB3232C2517617 /* CKLBLocationManager.cpp in Sources */,
 				8E8760ED152018F000B36A2C /* CKLBLuaScript.cpp in Sources */,
 				8E8760EE152018F400B36A2C /* CKLBTouchEventUI.cpp in Sources */,
 				8E8760EF152018F800B36A2C /* CKLBTouchPad.cpp in Sources */,
@@ -2234,6 +2263,9 @@
 				8EC1F5DC16144F1900E590DB /* CKLBDragCallbackIF.cpp in Sources */,
 				35E358D916154B470092EB1E /* CKLBLifeCtrlTask.cpp in Sources */,
 				357DCC7D161C45380097CA96 /* CKLBUIClip.cpp in Sources */,
+				D8FBFCB0634B1A73A0E8FFA2 /* CKLBUIClippedMap.cpp in Sources */,
+				BA4AE58F3A288EA5AE4004F7 /* CKLBUIImage3D.cpp in Sources */,
+				7753B1AAD3426AEA342585AD /* CKLBUIPolygon.cpp in Sources */,
 				35887018161EF3D400A762C8 /* NSData+Base64.m in Sources */,
 				35609490163649A40076AAC6 /* CKLBActivityIndicatorNode.cpp in Sources */,
 				35609491163649A40076AAC6 /* CKLBUIActivityIndicator.cpp in Sources */,

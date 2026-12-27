@@ -117,6 +117,7 @@ public:
 	s32		getState(void * handle);
 
 	void	setFadeParam(void * _handle, float _tgtVol, u32 _msec);
+	void setDecompressBGM(bool enabled) override { CWin32BassAudio::setDecompressBGM(enabled); }
 
 	//! サウンドとミュージックの並行処理タイプ設定
 	void setAudioMultiProcessType( s32 /*_processType*/ ) {}
@@ -203,6 +204,8 @@ public:
 
 	void forbidSleep(bool is_forbidden) override;
 	void setIdleTimerActivity(bool active) override;
+	void copyToClipboard(const char* text) override;
+	void clearWebViewCookies() override;
 
 private:
 	bool m_bNoDefaultFont;

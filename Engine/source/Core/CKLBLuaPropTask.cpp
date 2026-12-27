@@ -165,6 +165,10 @@ CKLBLuaPropTask::getPropertyByScript(lua_State * L)
 					lua_pushinteger(L, i); 
 				}
 				break;
+			case UINT64_VALUE:
+				// lua_Integer is 32-bit on Win32. The game uses Lua numbers here.
+				lua_pushnumber(L, (lua_Number)(*this.*prop->getter.ui64)());
+				break;
 			case R_NUMERIC:
 			case NUMERIC:
 				{
@@ -309,6 +313,9 @@ CKLBLuaPropTask::setPropertyByScript(lua_State * L)
 					setIntT fct = prop->setter.i;
 					(*this.*fct)(i);
 				}
+				break;
+			case UINT64_VALUE:
+				(*this.*prop->setter.ui64)((u64)(s64)lua_tonumber(L, -2));
 				break;
 			case NUMERIC:
 				{

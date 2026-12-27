@@ -18,17 +18,22 @@
 
 CKLBScoreNode::CKLBScoreNode()
 :CKLBNode		()
-,m_uiScore		(0xFFFFFFFF)
-,m_newAnimated	(false)
-,m_oldAnimated	(false)
-,m_bScoreChange	(true)
+,m_commaCount(0)
+,m_useComma(false)
 ,m_dotSprite	(NULL)
 ,m_dotNode		(NULL)
 ,m_widthDot		(0)
 ,m_heightDot	(0)
-,m_DotPosition	(0)
+,m_uiScore(0xffffffffU)
+,m_DotPosition	(0xfe)
 ,m_prevDotPosition	(0)
+,m_newAnimated	(false)
+,m_oldAnimated	(false)
+,m_bScoreChange	(true)
 {
+	memset(m_commaSprite, 0, sizeof(m_commaSprite));
+	memset(m_commaNode, 0, sizeof(m_commaNode));
+	m_commaWidth = m_commaHeight = m_commaX = m_commaY = 0;
 	m_deleteRender = false; // Force own management of sprite on destruction.
 	memset32(m_scoreOldNode, NULL, __SCORE_LEN_MAX__ * sizeof(void*));
 	memset32(m_scoreNewNode, NULL, __SCORE_LEN_MAX__ * sizeof(void*));
@@ -59,6 +64,13 @@ CKLBScoreNode::~CKLBScoreNode()
 		}
 	}
 
+	for (int i = 0; i < MAX_COMMAS; ++i) {
+		if (m_commaNode[i]) {
+			m_commaNode[i]->setRender(NULL);
+			KLBDELETE(m_commaNode[i]);
+		}
+		if (m_commaSprite[i]) pMgr.releaseCommand(m_commaSprite[i]);
+	}
 	if (m_dotNode) {
 		m_dotNode->setRender(NULL);
 		KLBDELETE(m_dotNode);
@@ -78,43 +90,38 @@ void CKLBScoreNode::setDot(	CKLBImageAsset* dotAsset, s32 width, s32 height ) {
 	m_dotNode->markUpMatrix();
 }
 
+void CKLBScoreNode::setComma(CKLBImageAsset* image, s32 width, s32 height, s32 offsetX, s32 offsetY) {
+	m_commaWidth = width;
+	m_commaHeight = height;
+	m_commaX = offsetX;
+	m_commaY = offsetY;
+	for (int i = 0; i < MAX_COMMAS; ++i) {
+		m_commaSprite[i]->switchImage(image);
+		m_commaNode[i]->markUpMatrixAndColor();
+	}
+	m_useComma = true;
+}
+
 void CKLBScoreNode::setDotActive(u32 position) {
 	m_prevDotPosition = position;
 }
 
-void CKLBScoreNode::setScore(u32 value, bool animFirstTime) {
+void CKLBScoreNode::setScore(u64 value, bool animFirstTime) {
 	setDotActive(255); // Outside of range.
 	setScoreInternal(value, animFirstTime);
 }
 
-void CKLBScoreNode::setScoreFloat(float value, u32 dotPosition, bool animFirstTime) {
-	static float s_multiplier[10] = {
-		1.0f,
-		10.0f,
-		100.0f,
-		1000.0f,
-		10000.0f,
-		100000.0f,
-		1000000.0f,
-		10000000.0f,
-		100000000.0f,
-		1000000000.0f,
+void CKLBScoreNode::setScoreFloat(double value, u32 dotPosition, bool animFirstTime) {
+	static const double multiplier[] = {
+		1., 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9,
+		1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17
 	};
-
-	if (dotPosition >= 9) {
-		dotPosition = 9;
-	}
-
-	value *= s_multiplier[dotPosition];
-	
-	dotPosition = m_scoreLength - dotPosition;
-
-	// Float to int
-	u32 score = (u32)value;
-	setScoreInternal(score, animFirstTime);
-	setDotActive(dotPosition);
+	if (dotPosition > 17) dotPosition = 17;
+	// The original adds a small conversion bias, not half a unit.
+	const double scaled = value * multiplier[dotPosition] + 0.01;
+	setScoreInternal(scaled >= 0 && scaled < 18446744073709551616.0 ? (u64)scaled : 0, animFirstTime);
+	setDotActive(m_scoreLength - dotPosition);
 }
-
 
 bool CKLBScoreNode::init(	u32						basePriority,
 							s32						oldNumberPriorityOffset,
@@ -127,7 +134,7 @@ bool CKLBScoreNode::init(	u32						basePriority,
 	bool res = true;
 	m_animAll		= animAll;	
 	m_default		= (fillWithZero     ) ? 0 : 10;
-	m_scoreLength	= (score_length > 9 ) ? 9 : (score_length < 1 ? 1 : score_length);
+	m_scoreLength	= (score_length > __SCORE_LEN_MAX__) ? __SCORE_LEN_MAX__ : (score_length < 1 ? 1 : score_length);
 	m_oldNumberPriorityOffset	= oldNumberPriorityOffset;
 	m_stepX			= stepX;
 	m_stepY			= stepY;
@@ -166,6 +173,12 @@ bool CKLBScoreNode::init(	u32						basePriority,
 
 	}
 
+	for (int i = 0; i < MAX_COMMAS; ++i) {
+		m_commaSprite[i] = pMgr.allocateCommandSprite(4,6);
+		m_commaNode[i] = KLBNEW(CKLBNode);
+		if (!m_commaSprite[i] || !m_commaNode[i]) return false;
+		this->addNode(m_commaNode[i]);
+	}
 	m_dotSprite = pMgr.allocateCommandSprite(4,6);
 	m_dotNode   = KLBNEW(CKLBNode);
 	this->addNode(m_dotNode);
@@ -181,7 +194,10 @@ void CKLBScoreNode::setPriority(u32 order)
 		((CKLBSprite*)m_scoreOldNode[n]->getRender())->changeOrder(pRdr, order + n + m_oldNumberPriorityOffset);
 		((CKLBSprite*)m_scoreNewNode[n]->getRender())->changeOrder(pRdr, order + n);
 	}
-	m_dotSprite->changeOrder(pRdr, order + (m_prevDotPosition < m_scoreLength ? m_prevDotPosition : 0) + m_oldNumberPriorityOffset);
+	for (int i = 0; i < MAX_COMMAS; ++i) {
+		m_commaSprite[i]->changeOrder(pRdr, order + m_oldNumberPriorityOffset);
+	}
+	m_dotSprite->changeOrder(pRdr, order + (m_prevDotPosition != 255 ? m_prevDotPosition : 0) + m_oldNumberPriorityOffset);
 }
 
 void CKLBScoreNode::setAnimationInternal(	bool	isNew,
@@ -265,7 +281,7 @@ void CKLBScoreNode::setExitAnimation	(s32 milliSecondsPlayTime, s32 timeShift, b
 	m_oldAnimated = (affected != 0);
 }
 
-void CKLBScoreNode::setScoreInternal	(u32 score, bool /*animFirstTime*/)
+void CKLBScoreNode::setScoreInternal	(u64 score, bool /*animFirstTime*/)
 {
 	if (score != m_uiScore) {	
 		m_uiScore       = score;
@@ -285,9 +301,13 @@ void CKLBScoreNode::update() {
 			reAssignAnim(0);
 			reAssignAnim(1);
 
+			m_commaCount = 0;
 			for (int n = 0; n < m_scoreLength; n++) {
-				float	fStepX			= (float)(n*m_stepX);
-				float	fStepY			= (float)(n*m_stepY);
+				float fStepX = (float)(n*m_stepX + m_commaCount*m_commaWidth);
+				float fStepY = (float)(n*m_stepY);
+				if (n + 1 < m_scoreLength && (m_scoreLength - 1 - n) % 3 == 0) {
+					m_commaNode[m_commaCount++]->setTranslate(fStepX + m_stepX + m_commaX, (float)(m_commaHeight + m_commaY));
+				}
 
 				m_scoreOldNode[n]->setTranslate(fStepX, fStepY);
 				m_scoreNewNode[n]->setTranslate(fStepX, fStepY);
@@ -317,57 +337,28 @@ void CKLBScoreNode::update() {
 	}
 
 	if (m_bScoreChange) {
-		u32 score = m_uiScore;
-		u8 newScore[10];
+		u64 score = m_uiScore;
+		u8 newScore[__SCORE_LEN_MAX__];
 		m_bScoreChange = false;
-		// Reset.
-		newScore[0 ] = 0;  //m_default; // 0fill���Ȃ��ꍇ�ł�A1���ڂ�0�͕\������B
-		newScore[1 ] = m_default;
-		newScore[2 ] = m_default;
-		newScore[3 ] = m_default;
-		newScore[4 ] = m_default;
-		newScore[5 ] = m_default;
-		newScore[6 ] = m_default;
-		newScore[7 ] = m_default;
-		newScore[8 ] = m_default;
-		newScore[9 ] = m_default;
-
-		// Convert int into units.
-		while (score >=1000000000) {	score -=1000000000;	newScore[9]++;	}
-		while (score >= 100000000) {	score -= 100000000;	newScore[8]++;	}
-		while (score >=  10000000) {	score -=  10000000;	newScore[7]++;	}
-		while (score >=   1000000) {	score -=   1000000;	newScore[6]++;	}
-		while (score >=    100000) {	score -=    100000;	newScore[5]++;	}
-		while (score >=     10000) {	score -=     10000;	newScore[4]++;	}
-		while (score >=      1000) {	score -=      1000;	newScore[3]++;	}
-		while (score >=       100) {	score -=       100;	newScore[2]++;	}
-		while (score >=        10) {	score -=        10;	newScore[1]++;	}
-		while (score >=         1) {	score -=         1;	newScore[0]++;	}
-
-		//
-		// Manage to handle that fill 0 with empty space works only for the BEGINNING of the score
-		// ie : 000010000 -> ____10000
-		//
-		if (m_default != 0) {
-			bool resetFill = false;
-			for (int n = m_scoreLength; n>=0; n--) {
-				if (newScore[n] != 10) {
-					resetFill = true;
-					if (newScore[n] > 10) {
-						newScore[n] -= 10;
-					}
-				} else {
-					if (n <= m_scoreLength - m_DotPosition) {
-						resetFill = true;
-					}
-					if (resetFill) {
-						newScore[n] = 0;
-					}
-				}
+		const int fraction = m_DotPosition < m_scoreLength ? m_scoreLength - m_DotPosition : 0;
+		for (int n = 0; n < m_scoreLength; ++n) {
+			newScore[n] = (u8)(score % 10);
+			score /= 10;
+		}
+		// Ignore digits outside the display before suppressing leading zeroes.
+		if (m_default) {
+			for (int n = m_scoreLength - 1; n > fraction && !newScore[n]; --n) newScore[n] = m_default;
+		}
+		if (m_useComma) {
+			// Fractional layouts keep the previous integer slots. The original
+			// starts at slot zero when no integer layout has run yet.
+			int k = m_commaCount ? m_commaCount - 1 : 0;
+			for (int digit = 3; digit < m_scoreLength && k >= 0; digit += 3, --k) {
+				CKLBSprite* sprite = newScore[digit] != 10 ? m_commaSprite[k] : NULL;
+				if (m_commaNode[k]->getRender() != sprite) m_commaNode[k]->setRender(sprite);
 			}
 		}
 
-		//
 		// Perform display switch.
 		//
 		for (int n = 0; n < m_scoreLength; n++) {
@@ -391,7 +382,7 @@ void CKLBScoreNode::update() {
 				}
 
 				// If old animation is needed.
-				if (m_oldAnimated) {
+				if (m_oldAnimated && m_oldScore[n] <= 10) {
 					//
 					// Put back in scene graph if animation is already complete.
 					//

@@ -68,6 +68,24 @@ public:
     inline const char * nowFile	() const { return m_nowFile; }
 
 	inline bool callNoArgs(const char* func) { return m_state->callback(func, ""); }
+	inline void callMapClick(const char* func, void* task, int x, int y, int hit) {
+		m_state->callback(func, "PIII", task, x, y, hit);
+	}
+	inline void callMapEdge(const char* func, void* task, int edges) {
+		m_state->callback(func, "PI", task, edges);
+	}
+	inline void callMapFocus(const char* func, void* task) {
+		m_state->callback(func, "P", task);
+	}
+	inline void callDownloadClient(const char* func, void* task, int a, int b, int c, double x, double y) {
+		m_state->callback(func, "PIIINN", task, a, b, c, x, y);
+	}
+	inline void callLocation(const char* func, int code, double latitude, double longitude, const char* message) {
+		m_state->callback(func, "INNS", code, latitude, longitude, message);
+	}
+	inline void callAd(const char* func, int status, const char* message) {
+		if (func) m_state->callback(func, "IS", status, message);
+	}
 	inline CLuaState&	getState() const { return *m_state; }
 
 	static void cmdLogging		(const char* msg);

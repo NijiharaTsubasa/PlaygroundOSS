@@ -26,6 +26,7 @@ enum {
 	UI_PROGRESS_SET_IMAGE,
 	UI_PROGRESS_MAX,
 	UI_PROGRESS_GET,
+	UI_PROGRESS_GETANIM,
 
 	UI_PROGRESS_FILTER_VISIBLE,
 	UI_PROGRESS_FILTER_COLOR,
@@ -38,6 +39,7 @@ static IFactory::DEFCMD cmd[] = {
 	{ "UI_PROGRESS_SET_IMAGE",	UI_PROGRESS_SET_IMAGE   },
 	{ "UI_PROGRESS_MAX",		UI_PROGRESS_MAX         },
 	{ "UI_PROGRESS_GET",		UI_PROGRESS_GET         },
+	{ "UI_PROGRESS_GETANIM",	UI_PROGRESS_GETANIM     },
 
 	{ "UI_PROGRESS_FILTER_VISIBLE",	UI_PROGRESS_FILTER_VISIBLE  },
 	{ "UI_PROGRESS_FILTER_COLOR",	UI_PROGRESS_FILTER_COLOR    },
@@ -360,6 +362,11 @@ CKLBUIProgressBar::commandUI(CLuaState& lua, int argc, int cmd)
 			lua.retDouble(val);
 			ret = 1;
 		}
+		break;
+	case UI_PROGRESS_GETANIM:
+		// The last border value, not the target value or the animation time.
+		lua.retDouble(m_lastValue);
+		ret = 1;
 		break;
 	case UI_PROGRESS_FILTER_VISIBLE:
 		{

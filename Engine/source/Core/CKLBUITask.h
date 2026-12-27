@@ -56,6 +56,7 @@ public:
 	virtual TASKTYPE getTaskType();
 
 	inline CKLBNode * getNode() { return m_pUINode; }
+	inline CKLBNode * getChildHost() { return m_childHost ? m_childHost : m_pUINode; }
 
 	inline void setOtherParent(CKLBTask * pTask) { m_pRegParent = pTask; }
 
@@ -186,6 +187,7 @@ protected:
 	};
 
 	CKLBSplineNode	*	m_pUINode;
+	CKLBNode* m_childHost; // Optional content node owned by a scrolling container.
 private:
 	bool setGenericProperty	();
 	bool setSplineAnim		(CLuaState& lua, int pos);

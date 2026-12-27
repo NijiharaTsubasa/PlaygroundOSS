@@ -20,7 +20,11 @@ private:
 	int totalPlayTime;
 	char* fileContent;
 	bool loop;
-	int loopCount;
+	static bool decompressBGM;
+	bool predecode;
+	bool started;
+	LONG loopDurationMs;
+	volatile LONG loopElapsedMs;
 	float baseVolume;
 	int fadeEndTime;
 	float fadeEndVolume;
@@ -61,6 +65,7 @@ public:
 	~CWin32BassAudio();
 	bool openAudio(const char* file, bool noLoop);
 	bool loadAudio();
+	static void setDecompressBGM(bool enabled) { decompressBGM = enabled; }
 	void play(int msec, float toVol, float fromVol);
 	void stop(int msec, float toVol);
 	void setVolume(float volume);
@@ -80,4 +85,3 @@ public:
 	static void init(HWND hWnd);
 	static void free();
 };
-

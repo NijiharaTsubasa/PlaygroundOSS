@@ -82,6 +82,8 @@ protected:
 	void exec_unzip			(u32 deltaT);
 	void exec_complete		(u32 deltaT);
 	void exec_finish		(u32 deltaT);
+	void failDownload(int httpCode, int curlCode, s64 received);
+	void failUnzip(int detail);
 
 	bool isUpdating			();
 	void cleanUpdate		(const char* tmpFile);
@@ -101,6 +103,7 @@ protected:
 		S_UNZIP,		// ZIP展開中
 		S_COMPLETE,		// Ensure that zip is fully unzipped
 		S_FINISHED,		// 完了
+		S_FAILED,
 	};
 
 	const char			*	m_callbackDL;

@@ -27,7 +27,8 @@ enum {
 	UI_SWF_STOP,
 	UI_SWF_GOTOFRAME,
 	UI_SWF_REACHFRAME,
-	UI_SWF_GETFRAME,
+	UI_SWF_GETFRAMETOTAL,
+	UI_SWF_GETFRAMECURRENT,
 	UI_SWF_SETFRAMERATE,
 	UI_SWF_SETFRAMERATE_SCALE,
 	UI_SWF_SETIMAGE,
@@ -42,7 +43,8 @@ static IFactory::DEFCMD cmd[] = {
 	{"UI_SWF_STOP",			UI_SWF_STOP},
 	{"UI_SWF_GOTOFRAME",	UI_SWF_GOTOFRAME},
 	{"UI_SWF_REACHFRAME",	UI_SWF_REACHFRAME},
-//	{"UI_SWF_GETFRAME",		UI_SWF_GETFRAME},
+	{"UI_SWF_GETFRAMETOTAL", UI_SWF_GETFRAMETOTAL},
+	{"UI_SWF_GETFRAMECURRENT", UI_SWF_GETFRAMECURRENT},
 	{"UI_SWF_SETFRAMERATE",	UI_SWF_SETFRAMERATE},
 	{"UI_SWF_SETFRAMERATE_SCALE", UI_SWF_SETFRAMERATE_SCALE },
 //	{"UI_SWF_SETIMAGE",		UI_SWF_SETIMAGE},
@@ -296,12 +298,8 @@ CKLBUISWFPlayer::commandUI(CLuaState& lua, int argc, int cmd)
 		}
 		break;
 	case UI_SWF_GOTOFRAME:
-		{
-			const char * label = lua.getString(3);
-			//u16 fnum;
-			gotoFrame(label);
-		}
-		break;
+		lua.retBoolean(gotoFrame(lua.getString(3)));
+		return 1;
 	case UI_SWF_REACHFRAME:
 		{
 			const char * label		= lua.getString(3);
@@ -310,10 +308,12 @@ CKLBUISWFPlayer::commandUI(CLuaState& lua, int argc, int cmd)
 			reachFrame(label, luafunc);
 		}
 		break;
-	case UI_SWF_GETFRAME:
-		{
-		}
-		break;
+	case UI_SWF_GETFRAMETOTAL:
+		lua.retInt(m_pSWFNode->getFrameTotal());
+		return 1;
+	case UI_SWF_GETFRAMECURRENT:
+		lua.retInt(m_pSWFNode->getFrameCurrent());
+		return 1;
 	case UI_SWF_SETFRAMERATE:
 		{
 			if(argc != 3) {

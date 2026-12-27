@@ -116,6 +116,8 @@
 		327C0D00179A3F76007B7F42 /* CSoundAnalysis.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0CFD179A3F76007B7F42 /* CSoundAnalysis.cpp */; };
 		327C0D03179A408E007B7F42 /* CKLBScriptEnv_forLUA.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D02179A408E007B7F42 /* CKLBScriptEnv_forLUA.cpp */; };
 		327C0D10179A41AE007B7F42 /* CKLBDrawTask.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D04179A41AE007B7F42 /* CKLBDrawTask.cpp */; };
+		AF76D257D8F3EA8C968202D4 /* CKLBAdManager.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1A500D67B9E954A4E5289AB5 /* CKLBAdManager.cpp */; };
+		87E1C0BE2403448085C9A3A4 /* CKLBLocationManager.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3CBB20015C80682A3FA967D2 /* CKLBLocationManager.cpp */; };
 		327C0D11179A41AE007B7F42 /* CKLBDebugMenu.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D05179A41AE007B7F42 /* CKLBDebugMenu.cpp */; };
 		327C0D12179A41AE007B7F42 /* CKLBTouchPad.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D07179A41AE007B7F42 /* CKLBTouchPad.cpp */; };
 		327C0D13179A41AE007B7F42 /* CKLBTouchEventUI.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D09179A41AE007B7F42 /* CKLBTouchEventUI.cpp */; };
@@ -139,6 +141,9 @@
 		327C0D7D179A41BF007B7F42 /* CKLBUIWebArea.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D2C179A41BE007B7F42 /* CKLBUIWebArea.cpp */; };
 		327C0D7E179A41BF007B7F42 /* CKLBWebViewNode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D2D179A41BE007B7F42 /* CKLBWebViewNode.cpp */; };
 		327C0D7F179A41BF007B7F42 /* CKLBUIClip.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D2E179A41BE007B7F42 /* CKLBUIClip.cpp */; };
+		3657EFC85BE2096EBDC5558B /* CKLBUIClippedMap.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 23B26ABF06E366FE5CCD5C06 /* CKLBUIClippedMap.cpp */; };
+		D20B9D498026C7AFE2D636C8 /* CKLBUIImage3D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 72364EFB50676F81640E4EE8 /* CKLBUIImage3D.cpp */; };
+		0633F98F962F352622845114 /* CKLBUIPolygon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7865F3D41B20C82620BD4F5E /* CKLBUIPolygon.cpp */; };
 		327C0D80179A41BF007B7F42 /* CKLBUIMultiImgItem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D2F179A41BE007B7F42 /* CKLBUIMultiImgItem.cpp */; };
 		327C0D81179A41BF007B7F42 /* CKLBUISWFPlayer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D30179A41BE007B7F42 /* CKLBUISWFPlayer.cpp */; };
 		327C0D82179A41BF007B7F42 /* CKLBUISystem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D31179A41BE007B7F42 /* CKLBUISystem.cpp */; };
@@ -424,6 +429,8 @@
 		32D86BE1182F74A500210C28 /* CSoundAnalysis.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0CFD179A3F76007B7F42 /* CSoundAnalysis.cpp */; };
 		32D86BE2182F74A500210C28 /* CKLBDeviceKeyEvent.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 32127068182532090027C57E /* CKLBDeviceKeyEvent.cpp */; };
 		32D86BE3182F74A500210C28 /* CKLBDrawTask.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D04179A41AE007B7F42 /* CKLBDrawTask.cpp */; };
+		B62718D26B40D0ED5DD9D1AD /* CKLBAdManager.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1A500D67B9E954A4E5289AB5 /* CKLBAdManager.cpp */; };
+		0E5A71E99483FC87A25E9766 /* CKLBLocationManager.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3CBB20015C80682A3FA967D2 /* CKLBLocationManager.cpp */; };
 		32D86BE4182F74A500210C28 /* CKLBDebugMenu.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D05179A41AE007B7F42 /* CKLBDebugMenu.cpp */; };
 		32D86BE5182F74A500210C28 /* CKLBTouchPad.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D07179A41AE007B7F42 /* CKLBTouchPad.cpp */; };
 		32D86BE6182F74A500210C28 /* CKLBTouchEventUI.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D09179A41AE007B7F42 /* CKLBTouchEventUI.cpp */; };
@@ -447,6 +454,9 @@
 		32D86BF8182F74A600210C28 /* CKLBUIWebArea.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D2C179A41BE007B7F42 /* CKLBUIWebArea.cpp */; };
 		32D86BF9182F74A600210C28 /* CKLBWebViewNode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D2D179A41BE007B7F42 /* CKLBWebViewNode.cpp */; };
 		32D86BFA182F74A600210C28 /* CKLBUIClip.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D2E179A41BE007B7F42 /* CKLBUIClip.cpp */; };
+		73CB6261B0A5B2EB4A93F761 /* CKLBUIClippedMap.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 23B26ABF06E366FE5CCD5C06 /* CKLBUIClippedMap.cpp */; };
+		9601A089D12DDA3F9C733E1F /* CKLBUIImage3D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 72364EFB50676F81640E4EE8 /* CKLBUIImage3D.cpp */; };
+		623395287A7120B2C4F91974 /* CKLBUIPolygon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7865F3D41B20C82620BD4F5E /* CKLBUIPolygon.cpp */; };
 		32D86BFB182F74A600210C28 /* CKLBUIMultiImgItem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D2F179A41BE007B7F42 /* CKLBUIMultiImgItem.cpp */; };
 		32D86BFC182F74A600210C28 /* CKLBUISWFPlayer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D30179A41BE007B7F42 /* CKLBUISWFPlayer.cpp */; };
 		32D86BFD182F74A600210C28 /* CKLBUISystem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D31179A41BE007B7F42 /* CKLBUISystem.cpp */; };
@@ -546,6 +556,7 @@
 		32D86C5C182F75D600210C28 /* CoreAudio.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 327C0DBD179A423F007B7F42 /* CoreAudio.framework */; };
 		32D86C5D182F75FE00210C28 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 327C0B9E179A3945007B7F42 /* MainMenu.xib */; };
 		32D86C5E182F7FDF00210C28 /* CPFInterface.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0BB8179A3B52007B7F42 /* CPFInterface.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		BAE75742A3DC8DA2E9B72D82 /* FontRasterizer.h in Headers */ = {isa = PBXBuildFile; fileRef = 752E0A64A24A3C3926EDB1DA /* FontRasterizer.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		32D86C5F182F7FDF00210C28 /* RenderingFramework.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0BB9179A3B52007B7F42 /* RenderingFramework.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		32D86C60182F7FDF00210C28 /* encryptFile.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0BBA179A3B52007B7F42 /* encryptFile.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		32D86C61182F7FDF00210C28 /* KLBPlatformMetrics.h in Headers */ = {isa = PBXBuildFile; fileRef = 328401C4179A50F700B0CA20 /* KLBPlatformMetrics.h */; settings = {ATTRIBUTES = (Public, ); }; };
@@ -671,6 +682,8 @@
 		32D86CDA182F801700210C28 /* CKLBDebugMenu.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0D06179A41AE007B7F42 /* CKLBDebugMenu.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		32D86CDB182F801700210C28 /* CKLBTouchPad.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0D08179A41AE007B7F42 /* CKLBTouchPad.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		32D86CDC182F801700210C28 /* CKLBDrawTask.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0D0A179A41AE007B7F42 /* CKLBDrawTask.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		9A41C4C484B2ED0F23E1B39A /* CKLBAdManager.h in Headers */ = {isa = PBXBuildFile; fileRef = A0933BDC6FBA6AC1BEED12E8 /* CKLBAdManager.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		8E10D12ACF66EB77D67E8075 /* CKLBLocationManager.h in Headers */ = {isa = PBXBuildFile; fileRef = 83BCC4EF67B99F73A20ACEF1 /* CKLBLocationManager.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		32D86CDD182F801700210C28 /* CKLBOSCtrlEvent.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0D0C179A41AE007B7F42 /* CKLBOSCtrlEvent.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		32D86CDE182F801700210C28 /* CKLBLuaScript.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0D0E179A41AE007B7F42 /* CKLBLuaScript.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		32D86CDF182F801700210C28 /* CKLBTouchEventUI.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0D0F179A41AE007B7F42 /* CKLBTouchEventUI.h */; settings = {ATTRIBUTES = (Public, ); }; };
@@ -697,6 +710,9 @@
 		32D86CF4182F801700210C28 /* CKLBUIActivityIndicator.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0D4C179A41BE007B7F42 /* CKLBUIActivityIndicator.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		32D86CF5182F801700210C28 /* CKLBUICanvas.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0D4D179A41BE007B7F42 /* CKLBUICanvas.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		32D86CF6182F801700210C28 /* CKLBUIClip.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0D50179A41BE007B7F42 /* CKLBUIClip.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		19157B791CE4E12211827E68 /* CKLBUIClippedMap.h in Headers */ = {isa = PBXBuildFile; fileRef = C1688C27A8055B74F7FE4475 /* CKLBUIClippedMap.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		93114A04BFF11A117726846C /* CKLBUIImage3D.h in Headers */ = {isa = PBXBuildFile; fileRef = 3D4830A955794BA1D093FDC8 /* CKLBUIImage3D.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		D47C994082D1C03A942ADC8B /* CKLBUIPolygon.h in Headers */ = {isa = PBXBuildFile; fileRef = D1978238B0EC75EDD631BD14 /* CKLBUIPolygon.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		32D86CF7182F801700210C28 /* CKLBUIControl.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0D51179A41BE007B7F42 /* CKLBUIControl.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		32D86CF8182F801700210C28 /* CKLBUIDebugItem.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0D52179A41BE007B7F42 /* CKLBUIDebugItem.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		32D86CF9182F801700210C28 /* CKLBUIDragIcon.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0D53179A41BE007B7F42 /* CKLBUIDragIcon.h */; settings = {ATTRIBUTES = (Public, ); }; };
@@ -781,6 +797,7 @@
 		327C0B9C179A3945007B7F42 /* PlaygroundAppDelegate.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = PlaygroundAppDelegate.mm; sourceTree = "<group>"; };
 		327C0B9F179A3945007B7F42 /* en */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = en; path = en.lproj/MainMenu.xib; sourceTree = "<group>"; };
 		327C0BB8179A3B52007B7F42 /* CPFInterface.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CPFInterface.h; path = ../../../source/include/CPFInterface.h; sourceTree = "<group>"; };
+		752E0A64A24A3C3926EDB1DA /* FontRasterizer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = FontRasterizer.h; path = ../../../source/include/FontRasterizer.h; sourceTree = "<group>"; };
 		327C0BB9179A3B52007B7F42 /* RenderingFramework.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = RenderingFramework.h; path = ../../../source/include/RenderingFramework.h; sourceTree = "<group>"; };
 		327C0BBA179A3B52007B7F42 /* encryptFile.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = encryptFile.h; path = ../../../source/include/encryptFile.h; sourceTree = "<group>"; };
 		327C0BBB179A3B52007B7F42 /* KLBPlatformMetricsCommon.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = KLBPlatformMetricsCommon.h; path = ../../../source/include/KLBPlatformMetricsCommon.h; sourceTree = "<group>"; };
@@ -965,12 +982,16 @@
 		327C0CFE179A3F76007B7F42 /* CSoundAnalysisMP3.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CSoundAnalysisMP3.h; path = ../../../source/Sound/CSoundAnalysisMP3.h; sourceTree = "<group>"; };
 		327C0D02179A408E007B7F42 /* CKLBScriptEnv_forLUA.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBScriptEnv_forLUA.cpp; path = ../../../source/Scripting/CKLBScriptEnv_forLUA.cpp; sourceTree = "<group>"; };
 		327C0D04179A41AE007B7F42 /* CKLBDrawTask.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBDrawTask.cpp; path = ../../../source/SystemTask/CKLBDrawTask.cpp; sourceTree = "<group>"; };
+		1A500D67B9E954A4E5289AB5 /* CKLBAdManager.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBAdManager.cpp; path = ../../../source/SystemTask/CKLBAdManager.cpp; sourceTree = "<group>"; };
+		3CBB20015C80682A3FA967D2 /* CKLBLocationManager.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBLocationManager.cpp; path = ../../../source/SystemTask/CKLBLocationManager.cpp; sourceTree = "<group>"; };
 		327C0D05179A41AE007B7F42 /* CKLBDebugMenu.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBDebugMenu.cpp; path = ../../../source/SystemTask/CKLBDebugMenu.cpp; sourceTree = "<group>"; };
 		327C0D06179A41AE007B7F42 /* CKLBDebugMenu.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBDebugMenu.h; path = ../../../source/SystemTask/CKLBDebugMenu.h; sourceTree = "<group>"; };
 		327C0D07179A41AE007B7F42 /* CKLBTouchPad.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBTouchPad.cpp; path = ../../../source/SystemTask/CKLBTouchPad.cpp; sourceTree = "<group>"; };
 		327C0D08179A41AE007B7F42 /* CKLBTouchPad.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBTouchPad.h; path = ../../../source/SystemTask/CKLBTouchPad.h; sourceTree = "<group>"; };
 		327C0D09179A41AE007B7F42 /* CKLBTouchEventUI.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBTouchEventUI.cpp; path = ../../../source/SystemTask/CKLBTouchEventUI.cpp; sourceTree = "<group>"; };
 		327C0D0A179A41AE007B7F42 /* CKLBDrawTask.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBDrawTask.h; path = ../../../source/SystemTask/CKLBDrawTask.h; sourceTree = "<group>"; };
+		A0933BDC6FBA6AC1BEED12E8 /* CKLBAdManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBAdManager.h; path = ../../../source/SystemTask/CKLBAdManager.h; sourceTree = "<group>"; };
+		83BCC4EF67B99F73A20ACEF1 /* CKLBLocationManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBLocationManager.h; path = ../../../source/SystemTask/CKLBLocationManager.h; sourceTree = "<group>"; };
 		327C0D0B179A41AE007B7F42 /* CKLBOSCtrlEvent.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBOSCtrlEvent.cpp; path = ../../../source/SystemTask/CKLBOSCtrlEvent.cpp; sourceTree = "<group>"; };
 		327C0D0C179A41AE007B7F42 /* CKLBOSCtrlEvent.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBOSCtrlEvent.h; path = ../../../source/SystemTask/CKLBOSCtrlEvent.h; sourceTree = "<group>"; };
 		327C0D0D179A41AE007B7F42 /* CKLBLuaScript.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBLuaScript.cpp; path = ../../../source/SystemTask/CKLBLuaScript.cpp; sourceTree = "<group>"; };
@@ -1001,6 +1022,9 @@
 		327C0D2C179A41BE007B7F42 /* CKLBUIWebArea.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBUIWebArea.cpp; path = ../../../source/UISystem/CKLBUIWebArea.cpp; sourceTree = "<group>"; };
 		327C0D2D179A41BE007B7F42 /* CKLBWebViewNode.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBWebViewNode.cpp; path = ../../../source/UISystem/CKLBWebViewNode.cpp; sourceTree = "<group>"; };
 		327C0D2E179A41BE007B7F42 /* CKLBUIClip.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBUIClip.cpp; path = ../../../source/UISystem/CKLBUIClip.cpp; sourceTree = "<group>"; };
+		23B26ABF06E366FE5CCD5C06 /* CKLBUIClippedMap.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBUIClippedMap.cpp; path = ../../../source/UISystem/CKLBUIClippedMap.cpp; sourceTree = "<group>"; };
+		72364EFB50676F81640E4EE8 /* CKLBUIImage3D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBUIImage3D.cpp; path = ../../../source/UISystem/CKLBUIImage3D.cpp; sourceTree = "<group>"; };
+		7865F3D41B20C82620BD4F5E /* CKLBUIPolygon.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBUIPolygon.cpp; path = ../../../source/UISystem/CKLBUIPolygon.cpp; sourceTree = "<group>"; };
 		327C0D2F179A41BE007B7F42 /* CKLBUIMultiImgItem.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBUIMultiImgItem.cpp; path = ../../../source/UISystem/CKLBUIMultiImgItem.cpp; sourceTree = "<group>"; };
 		327C0D30179A41BE007B7F42 /* CKLBUISWFPlayer.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBUISWFPlayer.cpp; path = ../../../source/UISystem/CKLBUISWFPlayer.cpp; sourceTree = "<group>"; };
 		327C0D31179A41BE007B7F42 /* CKLBUISystem.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBUISystem.cpp; path = ../../../source/UISystem/CKLBUISystem.cpp; sourceTree = "<group>"; };
@@ -1033,6 +1057,9 @@
 		327C0D4C179A41BE007B7F42 /* CKLBUIActivityIndicator.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBUIActivityIndicator.h; path = ../../../source/UISystem/CKLBUIActivityIndicator.h; sourceTree = "<group>"; };
 		327C0D4D179A41BE007B7F42 /* CKLBUICanvas.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBUICanvas.h; path = ../../../source/UISystem/CKLBUICanvas.h; sourceTree = "<group>"; };
 		327C0D50179A41BE007B7F42 /* CKLBUIClip.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBUIClip.h; path = ../../../source/UISystem/CKLBUIClip.h; sourceTree = "<group>"; };
+		C1688C27A8055B74F7FE4475 /* CKLBUIClippedMap.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBUIClippedMap.h; path = ../../../source/UISystem/CKLBUIClippedMap.h; sourceTree = "<group>"; };
+		3D4830A955794BA1D093FDC8 /* CKLBUIImage3D.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBUIImage3D.h; path = ../../../source/UISystem/CKLBUIImage3D.h; sourceTree = "<group>"; };
+		D1978238B0EC75EDD631BD14 /* CKLBUIPolygon.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBUIPolygon.h; path = ../../../source/UISystem/CKLBUIPolygon.h; sourceTree = "<group>"; };
 		327C0D51179A41BE007B7F42 /* CKLBUIControl.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBUIControl.h; path = ../../../source/UISystem/CKLBUIControl.h; sourceTree = "<group>"; };
 		327C0D52179A41BE007B7F42 /* CKLBUIDebugItem.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBUIDebugItem.h; path = ../../../source/UISystem/CKLBUIDebugItem.h; sourceTree = "<group>"; };
 		327C0D53179A41BE007B7F42 /* CKLBUIDragIcon.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBUIDragIcon.h; path = ../../../source/UISystem/CKLBUIDragIcon.h; sourceTree = "<group>"; };
@@ -1661,6 +1688,7 @@
 			isa = PBXGroup;
 			children = (
 				327C0BB8179A3B52007B7F42 /* CPFInterface.h */,
+				752E0A64A24A3C3926EDB1DA /* FontRasterizer.h */,
 				327C0BB9179A3B52007B7F42 /* RenderingFramework.h */,
 				327C0BBA179A3B52007B7F42 /* encryptFile.h */,
 				328401C4179A50F700B0CA20 /* KLBPlatformMetrics.h */,
@@ -1822,12 +1850,16 @@
 				32127068182532090027C57E /* CKLBDeviceKeyEvent.cpp */,
 				32127069182532090027C57E /* CKLBDeviceKeyEvent.h */,
 				327C0D04179A41AE007B7F42 /* CKLBDrawTask.cpp */,
+				1A500D67B9E954A4E5289AB5 /* CKLBAdManager.cpp */,
+				3CBB20015C80682A3FA967D2 /* CKLBLocationManager.cpp */,
 				327C0D05179A41AE007B7F42 /* CKLBDebugMenu.cpp */,
 				327C0D06179A41AE007B7F42 /* CKLBDebugMenu.h */,
 				327C0D07179A41AE007B7F42 /* CKLBTouchPad.cpp */,
 				327C0D08179A41AE007B7F42 /* CKLBTouchPad.h */,
 				327C0D09179A41AE007B7F42 /* CKLBTouchEventUI.cpp */,
 				327C0D0A179A41AE007B7F42 /* CKLBDrawTask.h */,
+				A0933BDC6FBA6AC1BEED12E8 /* CKLBAdManager.h */,
+				83BCC4EF67B99F73A20ACEF1 /* CKLBLocationManager.h */,
 				327C0D0B179A41AE007B7F42 /* CKLBOSCtrlEvent.cpp */,
 				327C0D0C179A41AE007B7F42 /* CKLBOSCtrlEvent.h */,
 				327C0D0D179A41AE007B7F42 /* CKLBLuaScript.cpp */,
@@ -1881,6 +1913,9 @@
 				327C0D2C179A41BE007B7F42 /* CKLBUIWebArea.cpp */,
 				327C0D2D179A41BE007B7F42 /* CKLBWebViewNode.cpp */,
 				327C0D2E179A41BE007B7F42 /* CKLBUIClip.cpp */,
+				23B26ABF06E366FE5CCD5C06 /* CKLBUIClippedMap.cpp */,
+				72364EFB50676F81640E4EE8 /* CKLBUIImage3D.cpp */,
+				7865F3D41B20C82620BD4F5E /* CKLBUIPolygon.cpp */,
 				327C0D2F179A41BE007B7F42 /* CKLBUIMultiImgItem.cpp */,
 				327C0D30179A41BE007B7F42 /* CKLBUISWFPlayer.cpp */,
 				327C0D31179A41BE007B7F42 /* CKLBUISystem.cpp */,
@@ -1913,6 +1948,9 @@
 				327C0D4C179A41BE007B7F42 /* CKLBUIActivityIndicator.h */,
 				327C0D4D179A41BE007B7F42 /* CKLBUICanvas.h */,
 				327C0D50179A41BE007B7F42 /* CKLBUIClip.h */,
+				C1688C27A8055B74F7FE4475 /* CKLBUIClippedMap.h */,
+				3D4830A955794BA1D093FDC8 /* CKLBUIImage3D.h */,
+				D1978238B0EC75EDD631BD14 /* CKLBUIPolygon.h */,
 				327C0D51179A41BE007B7F42 /* CKLBUIControl.h */,
 				327C0D52179A41BE007B7F42 /* CKLBUIDebugItem.h */,
 				327C0D53179A41BE007B7F42 /* CKLBUIDragIcon.h */,
@@ -2543,6 +2581,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				32D86C5E182F7FDF00210C28 /* CPFInterface.h in Headers */,
+				BAE75742A3DC8DA2E9B72D82 /* FontRasterizer.h in Headers */,
 				32D86C5F182F7FDF00210C28 /* RenderingFramework.h in Headers */,
 				32D86C60182F7FDF00210C28 /* encryptFile.h in Headers */,
 				32D86C61182F7FDF00210C28 /* KLBPlatformMetrics.h in Headers */,
@@ -2668,6 +2707,8 @@
 				32D86CDA182F801700210C28 /* CKLBDebugMenu.h in Headers */,
 				32D86CDB182F801700210C28 /* CKLBTouchPad.h in Headers */,
 				32D86CDC182F801700210C28 /* CKLBDrawTask.h in Headers */,
+				9A41C4C484B2ED0F23E1B39A /* CKLBAdManager.h in Headers */,
+				8E10D12ACF66EB77D67E8075 /* CKLBLocationManager.h in Headers */,
 				32D86CDD182F801700210C28 /* CKLBOSCtrlEvent.h in Headers */,
 				32D86CDE182F801700210C28 /* CKLBLuaScript.h in Headers */,
 				32D86CDF182F801700210C28 /* CKLBTouchEventUI.h in Headers */,
@@ -2694,6 +2735,9 @@
 				32D86CF4182F801700210C28 /* CKLBUIActivityIndicator.h in Headers */,
 				32D86CF5182F801700210C28 /* CKLBUICanvas.h in Headers */,
 				32D86CF6182F801700210C28 /* CKLBUIClip.h in Headers */,
+				19157B791CE4E12211827E68 /* CKLBUIClippedMap.h in Headers */,
+				93114A04BFF11A117726846C /* CKLBUIImage3D.h in Headers */,
+				D47C994082D1C03A942ADC8B /* CKLBUIPolygon.h in Headers */,
 				32D86CF7182F801700210C28 /* CKLBUIControl.h in Headers */,
 				32D86CF8182F801700210C28 /* CKLBUIDebugItem.h in Headers */,
 				32D86CF9182F801700210C28 /* CKLBUIDragIcon.h in Headers */,
@@ -2959,6 +3003,8 @@
 				327C0D00179A3F76007B7F42 /* CSoundAnalysis.cpp in Sources */,
 				327C0D03179A408E007B7F42 /* CKLBScriptEnv_forLUA.cpp in Sources */,
 				327C0D10179A41AE007B7F42 /* CKLBDrawTask.cpp in Sources */,
+				AF76D257D8F3EA8C968202D4 /* CKLBAdManager.cpp in Sources */,
+				87E1C0BE2403448085C9A3A4 /* CKLBLocationManager.cpp in Sources */,
 				327C0D11179A41AE007B7F42 /* CKLBDebugMenu.cpp in Sources */,
 				327C0D12179A41AE007B7F42 /* CKLBTouchPad.cpp in Sources */,
 				327C0D13179A41AE007B7F42 /* CKLBTouchEventUI.cpp in Sources */,
@@ -2982,6 +3028,9 @@
 				327C0D7D179A41BF007B7F42 /* CKLBUIWebArea.cpp in Sources */,
 				327C0D7E179A41BF007B7F42 /* CKLBWebViewNode.cpp in Sources */,
 				327C0D7F179A41BF007B7F42 /* CKLBUIClip.cpp in Sources */,
+				3657EFC85BE2096EBDC5558B /* CKLBUIClippedMap.cpp in Sources */,
+				D20B9D498026C7AFE2D636C8 /* CKLBUIImage3D.cpp in Sources */,
+				0633F98F962F352622845114 /* CKLBUIPolygon.cpp in Sources */,
 				327C0D80179A41BF007B7F42 /* CKLBUIMultiImgItem.cpp in Sources */,
 				327C0D81179A41BF007B7F42 /* CKLBUISWFPlayer.cpp in Sources */,
 				327C0D82179A41BF007B7F42 /* CKLBUISystem.cpp in Sources */,
@@ -3329,6 +3378,8 @@
 				32D86BE1182F74A500210C28 /* CSoundAnalysis.cpp in Sources */,
 				32D86BE2182F74A500210C28 /* CKLBDeviceKeyEvent.cpp in Sources */,
 				32D86BE3182F74A500210C28 /* CKLBDrawTask.cpp in Sources */,
+				B62718D26B40D0ED5DD9D1AD /* CKLBAdManager.cpp in Sources */,
+				0E5A71E99483FC87A25E9766 /* CKLBLocationManager.cpp in Sources */,
 				32D86BE4182F74A500210C28 /* CKLBDebugMenu.cpp in Sources */,
 				32D86BE5182F74A500210C28 /* CKLBTouchPad.cpp in Sources */,
 				32D86BE6182F74A500210C28 /* CKLBTouchEventUI.cpp in Sources */,
@@ -3352,6 +3403,9 @@
 				32D86BF8182F74A600210C28 /* CKLBUIWebArea.cpp in Sources */,
 				32D86BF9182F74A600210C28 /* CKLBWebViewNode.cpp in Sources */,
 				32D86BFA182F74A600210C28 /* CKLBUIClip.cpp in Sources */,
+				73CB6261B0A5B2EB4A93F761 /* CKLBUIClippedMap.cpp in Sources */,
+				9601A089D12DDA3F9C733E1F /* CKLBUIImage3D.cpp in Sources */,
+				623395287A7120B2C4F91974 /* CKLBUIPolygon.cpp in Sources */,
 				32D86BFB182F74A600210C28 /* CKLBUIMultiImgItem.cpp in Sources */,
 				32D86BFC182F74A600210C28 /* CKLBUISWFPlayer.cpp in Sources */,
 				32D86BFD182F74A600210C28 /* CKLBUISystem.cpp in Sources */,

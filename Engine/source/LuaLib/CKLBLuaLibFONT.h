@@ -50,6 +50,7 @@ public:
 private:
 
 	static int remove_all_font	();
+	static FONTOBJ* findFont(const void* handle);
 
 	static int luaFontLoad		(lua_State * L);
 	static int luaFontCreate	(lua_State * L);

@@ -67,9 +67,12 @@ IFactory::IFactory () {}
 IFactory::~IFactory() {}
 
 void
-IFactory::addLink(const char * luaFuncName, int (*luaFunc)(lua_State * L), DEFCMD * arrCmdItem, u32 classID) {
+IFactory::addLink(const char * luaFuncName, int (*luaFunc)(lua_State * L), DEFCMD * arrCmdItem, u32 classID,
+                  const char* alternateName, lua_CFunction alternateFunc) {
     m_funcName      = luaFuncName;
     m_luaFunc       = luaFunc;
+    m_alternateName = alternateName;
+    m_alternateFunc = alternateFunc;
     m_arrCmdItem    = arrCmdItem;
     m_classID       = classID;
     m_pNext         = m_begin;
@@ -114,6 +117,11 @@ IFactory::registLuaFunctions(lua_State *L)
 		// 生成用関数を指定の名称で登録する。
         lua_register(L, pFactory->m_funcName, pFactory->m_luaFunc);
 		pfif.logging("  [task] %s", pFactory->m_funcName);
+		// An alternate constructor shares the task's ClassID and command table.
+		if (pFactory->m_alternateName) {
+			lua_register(L, pFactory->m_alternateName, pFactory->m_alternateFunc);
+			pfif.logging("  [constructor] %s", pFactory->m_alternateName);
+		}
 
 		// 指定されたコマンド値を、指定された名称で登録する
 		for(const DEFCMD * pCmd = pFactory->m_arrCmdItem; pCmd && pCmd->name ; pCmd++) {

@@ -1,8 +1,14 @@
 #include "CWin32BassAudio.h"
 #include "CSoundAnalysis.h"
 #include "CWin32Platform.h"
+#include <new>
 
-CWin32BassAudio::CWin32BassAudio() : opened(false), loaded(false), path(NULL), totalPlayTime(0), loop(false), postFadeCallback(nothing), loopCount(0), baseVolume(1.0f), fadeEndTime(0), fadeEndVolume(0.0f)
+bool CWin32BassAudio::decompressBGM = false;
+
+CWin32BassAudio::CWin32BassAudio()
+	: sample(0), channel(0), opened(false), loaded(false), path(NULL), totalPlayTime(0), fileContent(NULL)
+	, loop(false), predecode(false), started(false), loopDurationMs(0), loopElapsedMs(0)
+	, baseVolume(1.0f), fadeEndTime(0), fadeEndVolume(0.0f), postFadeCallback(nothing)
 {
 	
 }
@@ -21,7 +27,10 @@ bool CWin32BassAudio::openAudio(const char* file, bool noLoop) {
 	opened = path ? true : false;
 	loaded = false;
 	loop = !noLoop;
-	loopCount = 0;
+	// Lua switches this on only around SND_Open, not around SND_Play.
+	predecode = loop && decompressBGM;
+	started = false;
+	loopElapsedMs = 0;
 	totalPlayTime = 0;
 	baseVolume = 1.0f;
 	fadeEndTime = 0;
@@ -32,7 +41,42 @@ bool CWin32BassAudio::openAudio(const char* file, bool noLoop) {
 			totalPlayTime = (u32)analysisData.m_totalTime;
 		}
 	}
+	if (opened && predecode && !loadAudio()) closeAudio();
 	return opened;
+}
+
+// Keep decoded tracks on the BGM stream mixer: samples have a separate master
+// gain, and this version of BASS has no seekable raw PCM memory stream API.
+static HSTREAM decodedMusic(char*& bytes, int length) {
+	const HSAMPLE decoded = BASS_SampleLoad(TRUE, bytes, 0, length, 1, 0);
+	if (!decoded) return 0;
+	BASS_SAMPLE info = {};
+	HSTREAM stream = 0;
+	if (BASS_SampleGetInfo(decoded, &info) && info.length && info.length <= 0xffffffffu - 44) {
+		const WORD bits = (info.flags & BASS_SAMPLE_8BITS) ? 8 : 16;
+		const WORD block = static_cast<WORD>(info.chans * (bits / 8));
+		const DWORD header[11] = {
+			0x46464952, info.length + 36, 0x45564157, 0x20746d66, 16,
+			1 | (info.chans << 16), info.freq, info.freq * block,
+			block | (DWORD(bits) << 16), 0x61746164, info.length
+		};
+		char* pcm = new(std::nothrow) char[sizeof(header) + info.length];
+		if (pcm && BASS_SampleGetData(decoded, pcm + sizeof(header))) {
+			memcpy(pcm, header, sizeof(header));
+			stream = BASS_StreamCreateFile(TRUE, pcm, 0, sizeof(header) + info.length, BASS_SAMPLE_LOOP);
+		}
+		if (stream) {
+			delete[] bytes;
+			bytes = pcm;
+		} else delete[] pcm;
+	}
+	BASS_SampleFree(decoded);
+	return stream;
+}
+
+void CALLBACK BASS_AUDIO_LOOP_CALLBACK(HSYNC handle, DWORD channel, DWORD data, void *user) {
+	CWin32BassAudio* audio = (CWin32BassAudio*)user;
+	InterlockedExchangeAdd(&audio->loopElapsedMs, audio->loopDurationMs);
 }
 
 bool CWin32BassAudio::loadAudio() {
@@ -43,6 +87,7 @@ bool CWin32BassAudio::loadAudio() {
 		return true;
 	}
 	FILE* fp = fopen(path, "rb");
+	if (!fp) return false;
 	fseek(fp, 0, SEEK_END);
 	int length = ftell(fp);
 	fseek(fp, 0, SEEK_SET);
@@ -58,14 +103,20 @@ bool CWin32BassAudio::loadAudio() {
 		fseek(fp, result, SEEK_SET);
 		length -= result;
 	}
-	fileContent = new char[length];
-	fread(fileContent, length, 1, fp);
+	fileContent = length > 0 ? new(std::nothrow) char[length] : NULL;
+	if (!fileContent || fread(fileContent, length, 1, fp) != 1) {
+		fclose(fp);
+		delete[] fileContent;
+		fileContent = NULL;
+		return false;
+	}
 	fclose(fp);
 	if (CPFInterface::getInstance().platform().useEncryption()) {
 		dec.decryptBlck(fileContent, length);
 	}
 	if (loop) { //BGM
-		sample = BASS_StreamCreateFile(true, fileContent, 0, length, BASS_SAMPLE_LOOP);
+		sample = predecode ? decodedMusic(fileContent, length) : 0;
+		if (!sample) sample = BASS_StreamCreateFile(true, fileContent, 0, length, BASS_SAMPLE_LOOP);
 		channel = sample;
 	}
 	else { //SE
@@ -76,6 +127,12 @@ bool CWin32BassAudio::loadAudio() {
 		loaded = false;
 		delete[] fileContent;
 		return false;
+	}
+	if (loop) {
+		// One end sync per stream: replay must not accumulate duplicate callbacks.
+		const QWORD bytes = BASS_ChannelGetLength(channel, BASS_POS_BYTE);
+		loopDurationMs = bytes == QWORD(-1) ? totalPlayTime : LONG(BASS_ChannelBytes2Seconds(channel, bytes) * 1000.0 + 0.5);
+		BASS_ChannelSetSync(channel, BASS_SYNC_END | BASS_SYNC_MIXTIME, 0, BASS_AUDIO_LOOP_CALLBACK, this);
 	}
 	loaded = true;
 	return true;
@@ -97,11 +154,6 @@ void CALLBACK BASS_AUDIO_FADE_CALLBACK(HSYNC handle, DWORD channel, DWORD data, 
 	audio->fadeEndTime = 0;
 }
 
-void CALLBACK BASS_AUDIO_LOOP_CALLBACK(HSYNC handle, DWORD channel, DWORD data, void *user) {
-	CWin32BassAudio* audio = (CWin32BassAudio*)user;
-	audio->loopCount++;
-}
-
 void CWin32BassAudio::play(int msec, float toVol, float fromVol) {
 	if (!opened) { return; }
 	if (!loaded) { loadAudio(); }
@@ -117,16 +169,15 @@ void CWin32BassAudio::play(int msec, float toVol, float fromVol) {
 	if (!loop) {
 		channel = BASS_SampleGetChannel(sample, false);
 	}
+	loopElapsedMs = 0;
 	BASS_ChannelSetAttribute(channel, BASS_ATTRIB_VOL, msec ? volume(fromVol) : volume(toVol));
-	BASS_ChannelPlay(channel, !loop);
+	started = BASS_ChannelPlay(channel, !loop) != FALSE;
 	fadeEndVolume = volume2(toVol);
 	if (msec) {
 		setFadeTime(msec);
 		BASS_ChannelSlideAttribute(channel, BASS_ATTRIB_VOL, volume(toVol), msec);
 	}
-	loopCount = 0;
 	BASS_ChannelSetSync(channel, BASS_SYNC_SLIDE, 0, BASS_AUDIO_FADE_CALLBACK, this);
-	BASS_ChannelSetSync(channel, BASS_SYNC_END|BASS_SYNC_MIXTIME, 0, BASS_AUDIO_LOOP_CALLBACK, this);
 }
 
 void CWin32BassAudio::stop(int msec, float toVol) {
@@ -221,12 +272,14 @@ void CWin32BassAudio::seek(int msec) {
 s32 CWin32BassAudio::tell() {
 	if (!opened) { return 0; }
 	if (!loaded) { return 0; }
-	return 1000 * (loopCount * totalPlayTime + BASS_ChannelBytes2Seconds(channel, BASS_ChannelGetPosition(channel, BASS_POS_BYTE)));
+	const QWORD pos = BASS_ChannelGetPosition(channel, BASS_POS_BYTE);
+	if (pos == QWORD(-1)) return 0;
+	return loopElapsedMs + s32(1000 * BASS_ChannelBytes2Seconds(channel, pos));
 }
 
 s32 CWin32BassAudio::getState() {
 	if (!opened) { return IClientRequest::E_SOUND_STATE_INVALID_HANDLE; }
-	if (!loaded) { return IClientRequest::E_SOUND_STATE_INVALID_HANDLE; }
+	if (!started) return 0; // OpenSLNew: an open asset has no playback voice yet.
 	switch (BASS_ChannelIsActive(channel)) {
 	case BASS_ACTIVE_PLAYING: return IClientRequest::E_SOUND_STATE_PLAY;
 	case BASS_ACTIVE_PAUSED: return IClientRequest::E_SOUND_STATE_PAUSE;

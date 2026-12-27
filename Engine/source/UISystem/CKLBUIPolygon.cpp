@@ -1,58 +1,8 @@
-// Filled paths used alongside UI_Polyline2 by the LIVE performance meter.
-class CKLBUIPolygon : public CKLBUITask {
-public:
-	CKLBUIPolygon() : m_order(0), m_sprite(NULL), m_image(NULL), m_handle(0), m_scale(1), m_hole(false) {
-		setNotAlwaysActive();
-		m_newScriptModel = true;
-	}
-	u32 getClassID() { return CLS_KLBUIPOLYGON; }
-	u32 getOrder() { return m_order; }
-	void setOrder(u32 order) { m_order = order; getNode()->setPriority(order); }
-	void execute(u32) {}
-	void dieUI() { if (m_handle) CKLBDataHandler::releaseHandle(m_handle); }
-	bool initUI(CLuaState& lua);
-	int commandUI(CLuaState& lua, int argc, int command);
-private:
-	struct Point {
-		float x, y;
-		u32 color;
-	};
-	typedef std::vector<Point> Ring;
-	typedef std::vector<Ring> Path;
-	struct Edge {
-		Point a, b;
-		Point at(float x) const {
-			if (x == a.x) return a;
-			if (x == b.x) return b;
-			float t = (x-a.x)/(b.x-a.x);
-			Point p = { x, a.y + t*(b.y-a.y), 0 };
-			for (int i=0; i<4; ++i) {
-				int c = ((const u8*)&a.color)[i], d = ((const u8*)&b.color)[i];
-				((u8*)&p.color)[i] = (u8)(c + t*(d-c) + 0.5f);
-			}
-			return p;
-		}
-	};
-	static PROP_V2 ms_propItems[];
-	u32 m_order;
-	CKLBDynSprite* m_sprite;
-	CKLBImageAsset* m_image;
-	u32 m_handle;
-	float m_scale;
-	bool m_hole;
-	Path m_current;
-	std::vector<Path> m_paths;
-	static u32 color(u32 rgb, u8 alpha) {
-		u32 value;
-		u8* c = (u8*)&value;
-		c[0] = rgb >> 16; c[1] = rgb >> 8; c[2] = rgb; c[3] = alpha;
-		return value;
-	}
-	static bool tessellate(const Path& path, Ring& vertices);
-	bool build(u32 tint);
-	bool setTexture(const char* name, float scale);
-	void updateUV();
-};
+﻿#include "CKLBUIPolygon.h"
+#include "CKLBDataHandler.h"
+#include "CKLBUtility.h"
+#include "TextureManagement.h"
+#include <algorithm>
 
 enum { UI_POLYGON_NEWPATH, UI_POLYGON_NEWHOLE, UI_POLYGON_ADDPOINT, UI_POLYGON_ENDHOLE,
 	UI_POLYGON_PUSHPATH, UI_POLYGON_BUILD, UI_POLYGON_SETTEXTURE };
@@ -67,6 +17,50 @@ CKLBLuaPropTask::PROP_V2 CKLBUIPolygon::ms_propItems[] = {
 	UI_BASE_PROP,
 	{ "order", UINTEGER, (setBoolT)&CKLBUIPolygon::setOrder, (getBoolT)&CKLBUIPolygon::getOrder, 0 }
 };
+
+CKLBUIPolygon::CKLBUIPolygon()
+: CKLBUITask(P_UIAFTER), m_order(0), m_sprite(NULL), m_image(NULL), m_handle(0), m_scale(1), m_hole(false) {
+	setNotAlwaysActive();
+	m_newScriptModel = true;
+}
+
+u32 CKLBUIPolygon::getClassID() {
+	return CLS_KLBUIPOLYGON;
+}
+
+u32 CKLBUIPolygon::getOrder() {
+	return m_order;
+}
+
+void CKLBUIPolygon::setOrder(u32 order) {
+	m_order = order;
+	getNode()->setPriority(order);
+}
+
+void CKLBUIPolygon::execute(u32) {}
+
+void CKLBUIPolygon::dieUI() {
+	if (m_handle) CKLBDataHandler::releaseHandle(m_handle);
+}
+
+CKLBUIPolygon::Point CKLBUIPolygon::Edge::at(float x) const {
+	if (x == a.x) return a;
+	if (x == b.x) return b;
+	float t = (x-a.x)/(b.x-a.x);
+	Point p = { x, a.y + t*(b.y-a.y), 0 };
+	for (int i=0; i<4; ++i) {
+		int c = ((const u8*)&a.color)[i], d = ((const u8*)&b.color)[i];
+		((u8*)&p.color)[i] = (u8)(c + t*(d-c) + 0.5f);
+	}
+	return p;
+}
+
+u32 CKLBUIPolygon::color(u32 rgb, u8 alpha) {
+	u32 value;
+	u8* c = (u8*)&value;
+	c[0] = rgb >> 16; c[1] = rgb >> 8; c[2] = rgb; c[3] = alpha;
+	return value;
+}
 
 bool CKLBUIPolygon::initUI(CLuaState& lua) {
 	if (lua.numArgs() != 2 || !setupPropertyList((const char**)ms_propItems, SizeOfArray(ms_propItems))) return false;

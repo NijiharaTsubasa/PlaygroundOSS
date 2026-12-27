@@ -125,7 +125,7 @@ CKLBAssetManager::allocateAssetSlot(CKLBAbstractAsset* pAsset)
 	u16 freeIndex = m_freeList;
 	if (freeIndex != NULL_IDX) {
 		m_freeList							= m_assetRecord[freeIndex].m_next;
-		m_assetRecord[m_freeList].m_prev	= NULL_IDX;	// Not necessary but cleaner.
+		if (m_freeList != NULL_IDX) m_assetRecord[m_freeList].m_prev = NULL_IDX;
 
 		m_assetRecord[freeIndex].m_pAsset	= pAsset;
 		m_assetRecord[freeIndex].m_isFree	= false;

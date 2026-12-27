@@ -69,13 +69,14 @@ public:
 
 	inline const char* getMovieName()	{ return m_movieName;	}
 
-	inline void gotoFrame(const char* label) {
+	inline bool gotoFrame(const char* label) {
 		u16 fnum;
 		m_pSWFNode->findCodeFrame((char *)label, &fnum);
 		m_pSWFNode->gotoFrame(fnum);
 		if (fnum == NULL_IDX) {
 				DEBUG_PRINT("[SCRIPT] Flash GOTOFRAME %s not found.", label);
 		}
+		return fnum != NULL_IDX;
 	}
 
 	inline u16	getFrameRate()			{ return 1000/m_pSWFNode->getFrameRate();		}

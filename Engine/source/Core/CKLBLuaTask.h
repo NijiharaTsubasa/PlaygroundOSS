@@ -92,7 +92,8 @@ public:
 	} DEFCMD;
 
 protected:
-    void addLink(const char * luaFuncName, int (*func)(lua_State * L), DEFCMD * arrCmdItem, u32 classID);
+    void addLink(const char * luaFuncName, int (*func)(lua_State * L), DEFCMD * arrCmdItem, u32 classID,
+                 const char* alternateName = NULL, lua_CFunction alternateFunc = NULL);
 
 private:
     static IFactory *	m_begin;
@@ -101,6 +102,8 @@ private:
 	const DEFCMD	*	m_arrCmdItem;
 	u32					m_classID;
 	int (*m_luaFunc)(lua_State * L);
+	const char* m_alternateName;
+	lua_CFunction m_alternateFunc;
 };
 
 template <class T>
@@ -110,9 +113,21 @@ public:
 	CKLBTaskFactory(const char * luaFuncName, u32 classID, DEFCMD * arrCmdItem = 0) {
 		addLink(luaFuncName, CKLBTaskFactory<T>::createFactory, arrCmdItem, classID);
 	}
+	CKLBTaskFactory(const char* luaFuncName, u32 classID, DEFCMD* arrCmdItem, const char* alternateName) {
+		addLink(luaFuncName, createFactory, arrCmdItem, classID, alternateName, createAlternate);
+	}
     ~CKLBTaskFactory() {}
 
     static int createFactory(lua_State * L) {
+        return create(L, &T::initScript);
+    }
+
+private:
+    static int createAlternate(lua_State * L) {
+        return create(L, &T::initScriptAlternate);
+    }
+
+    static int create(lua_State * L, bool (T::*init)(CLuaState&)) {
         CLuaState lua(L);
 #ifdef INTERNAL_BENCH
 		s64 startCreate = CPFInterface::getInstance().platform().nanotime();
@@ -122,7 +137,7 @@ public:
         bool bResult = false;
         if(pTask) {
 			CKLBTaskMgr::getInstance().setCurrentTask(pTask);
-		    bResult = pTask->initScript(lua);
+		    bResult = (pTask->*init)(lua);
 			CKLBTaskMgr::getInstance().setCurrentTask(NULL);
 #ifdef INTERNAL_BENCH
 		logTime('T', CPFInterface::getInstance().platform().nanotime() - startCreate, pTask->getClassID());

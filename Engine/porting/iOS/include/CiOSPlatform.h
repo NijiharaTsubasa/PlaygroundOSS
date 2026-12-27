@@ -199,6 +199,8 @@ public:
 
 	void	forbidSleep		(bool is_forbidden);
 	void	setIdleTimerActivity(bool active);
+	void copyToClipboard(const char* text);
+	void clearWebViewCookies();
 
 private:
 	void updateIdleTimer();

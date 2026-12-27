@@ -26,6 +26,8 @@
 #import <CommonCrypto/CommonDigest.h>
 #import <Security/Security.h>
 #import <StoreKit/StoreKit.h>
+#import <UIKit/UIPasteboard.h>
+#import <dispatch/dispatch.h>
 #import <sys/xattr.h>
 #import <sys/types.h>
 #import <sys/sysctl.h>
@@ -1290,6 +1292,28 @@ void CiOSPlatform::setIdleTimerActivity(bool active)
 {
     m_idleTimerActive = active;
     updateIdleTimer();
+}
+
+void CiOSPlatform::copyToClipboard(const char* text)
+{
+    NSString* value = [NSString stringWithUTF8String:text];
+    if (!value) return;
+    if ([NSThread isMainThread]) {
+        [UIPasteboard generalPasteboard].string = value;
+    } else {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [UIPasteboard generalPasteboard].string = value;
+        });
+    }
+}
+
+void CiOSPlatform::clearWebViewCookies()
+{
+    // CiOSWebView is a UIWebView: its cookie store is the app's NSHTTPCookieStorage.
+    NSHTTPCookieStorage* storage = [NSHTTPCookieStorage sharedHTTPCookieStorage];
+    for (NSHTTPCookie* cookie in [storage cookies]) {
+        [storage deleteCookie:cookie];
+    }
 }
 
 void CiOSPlatform::updateIdleTimer()

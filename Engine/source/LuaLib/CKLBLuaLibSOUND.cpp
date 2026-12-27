@@ -19,21 +19,32 @@
 
 CKLBLibRegistrator::LIBREGISTSTRUCT* CKLBLuaLibSOUND::ms_libRegStruct = CKLBLibRegistrator::getInstance()->add("LibSound", CLS_KLBSOUNDOBJ);
 
+// 9.11 Lua values are independent of this port's shared EVENT_TYPE enum.
+enum {
+	LUA_SOUND_PLAY = 16, LUA_SOUND_STOP, LUA_SOUND_PAUSE, LUA_SOUND_INVALID,
+	LUA_MUSIC_CUT, LUA_SOUND_CUT, LUA_BGM_CUT
+};
+
+// 9.11 accepts nil as a missing handle, but rejects other non-pointer values.
+static CKLBLuaLibSOUND::SOUND* soundArg(CLuaState& lua, int index) {
+	return lua.isNil(index) ? NULL : (CKLBLuaLibSOUND::SOUND*)lua.getPointer(index);
+}
+
 static ILuaFuncLib::DEFCONST luaConst[] = {
 	{ "SND_BUF_SMALL",	0 },
 	{ "SND_BUF_MEDIUM",	1 },
 	{ "SND_BUF_LARGE",	2 },
     
     // 再生状態lua定数
-    { "SND_STATE_PLAY", IClientRequest::E_SOUND_STATE_PLAY },
-    { "SND_STATE_PAUSE", IClientRequest::E_SOUND_STATE_PAUSE },
-    { "SND_STATE_STOP", IClientRequest::E_SOUND_STATE_STOP },
-    { "SND_STATE_INVALID_HANDLE", IClientRequest::E_SOUND_STATE_INVALID_HANDLE },
+    { "SND_STATE_PLAY", LUA_SOUND_PLAY },
+    { "SND_STATE_PAUSE", LUA_SOUND_PAUSE },
+    { "SND_STATE_STOP", LUA_SOUND_STOP },
+    { "SND_STATE_INVALID_HANDLE", LUA_SOUND_INVALID },
     
     // サウンドのミュージックとの並行処理タイプlua定数
-    { "SND_MULTIPROCESS_MUSIC_CUT",     IClientRequest::E_SOUND_MULTIPROCESS_MUSIC_CUT },
-    { "SND_MULTIPROCESS_SOUND_CUT",     IClientRequest::E_SOUND_MULTIPROCESS_SOUND_CUT },
-    { "SND_MULTIPROCESS_SOUND_BGM_CUT", IClientRequest::E_SOUND_MULTIPROCESS_SOUND_BGM_CUT },
+    { "SND_MULTIPROCESS_MUSIC_CUT",     LUA_MUSIC_CUT },
+    { "SND_MULTIPROCESS_SOUND_CUT",     LUA_SOUND_CUT },
+    { "SND_MULTIPROCESS_SOUND_BGM_CUT", LUA_BGM_CUT },
     
 	{ 0, 0 }
 };
@@ -111,6 +122,7 @@ CKLBLuaLibSOUND::addLibrary()
 	addFunction("SND_getLength", 	CKLBLuaLibSOUND::luaGetLength);
     addFunction("SND_State", 		CKLBLuaLibSOUND::luaSoundState);
     addFunction("SND_Fade", 		CKLBLuaLibSOUND::luaSoundSetFade);
+	addFunction("SND_DecompressBGM",    CKLBLuaLibSOUND::luaDecompressBGM);
     
 	addFunction("SND_VolumeBGM",	CKLBLuaLibSOUND::luaVolumeBGM);
 	addFunction("SND_VolumeSE",		CKLBLuaLibSOUND::luaVolumeSE);
@@ -200,7 +212,7 @@ CKLBLuaLibSOUND::luaGetLength(lua_State * L)
 	}
 	IPlatformRequest& pForm = CPFInterface::getInstance().platform();
     
-	SOUND * pSnd = (SOUND *)lua.getPointer(1);
+	SOUND * pSnd = soundArg(lua, 1);
 
 	s32 length = -1;
 	if(checkSoundExist(pSnd)) {
@@ -238,6 +250,17 @@ CKLBLuaLibSOUND::luaSoundOpen(lua_State * L)
 }
 
 int
+CKLBLuaLibSOUND::luaDecompressBGM(lua_State* L)
+{
+	CLuaState lua(L);
+	if (lua.numArgs() > 0) {
+		CPFInterface::getInstance().platform().setDecompressBGM(lua.getBool(1));
+	}
+	lua.retBoolean(lua.numArgs() > 0);
+	return 1;
+}
+
+int
 CKLBLuaLibSOUND::luaSetBufSize(lua_State *L)
 {
     CLuaState lua(L);
@@ -247,9 +270,9 @@ CKLBLuaLibSOUND::luaSetBufSize(lua_State *L)
         return 1;
     }
     IPlatformRequest& pForm = CPFInterface::getInstance().platform();
-    SOUND * pSnd = (SOUND *)lua.getPointer(1);
+    SOUND * pSnd = soundArg(lua, 1);
     int level = lua.getInt(2);
-    bool bResult = pForm.setBufSize(pSnd->hSND, level);
+    bool bResult = checkSoundExist(pSnd) && pForm.setBufSize(pSnd->hSND, level);
     lua.retBool(bResult);
     return 1;
 }
@@ -263,7 +286,7 @@ CKLBLuaLibSOUND::luaSoundClose(lua_State * L)
 	if(argc < 1) return 0;
 
 	for(int i = 1; i <= argc; i++) {
-		SOUND * pSnd = (SOUND *)lua.getPointer(i);
+		SOUND * pSnd = soundArg(lua, i);
 		removeSound(pSnd);
 		lua.retNil();
 	}
@@ -296,7 +319,7 @@ CKLBLuaLibSOUND::luaSoundPlay(lua_State * L)
 	}
 	IPlatformRequest& pForm = CPFInterface::getInstance().platform();
     
-	SOUND * pSnd = (SOUND *)lua.getPointer(1);
+	SOUND * pSnd = soundArg(lua, 1);
     u32 fade_msec = 0;
     float tgtVol = 1.0f;
 	float globalVol = 1.0f;
@@ -338,7 +361,7 @@ CKLBLuaLibSOUND::luaSoundStop(lua_State * L)
         tgtVol = (float)lua.getDouble(3);
     }
     
-	SOUND * pSnd = (SOUND *)lua.getPointer(1);
+	SOUND * pSnd = soundArg(lua, 1);
     if(checkSoundExist(pSnd)) pForm.stopAudio(pSnd->hSND, fade_msec, tgtVol);
 	lua.retBoolean(true);
 	return 1;
@@ -354,7 +377,7 @@ CKLBLuaLibSOUND::luaSoundVolume(lua_State *L)
         return 1;
     }
     IPlatformRequest& pForm = CPFInterface::getInstance().platform();
-    SOUND * pSnd = (SOUND *)lua.getPointer(1);
+    SOUND * pSnd = soundArg(lua, 1);
     float volume = lua.getFloat(2);
     if(checkSoundExist(pSnd)) pForm.setAudioVolume(pSnd->hSND, volume);
     lua.retBoolean(true);
@@ -371,7 +394,7 @@ CKLBLuaLibSOUND::luaSoundPan(lua_State *L)
         return 1;
     }
     IPlatformRequest& pForm = CPFInterface::getInstance().platform();
-    SOUND * pSnd = (SOUND *)lua.getPointer(1);
+    SOUND * pSnd = soundArg(lua, 1);
     float pan = lua.getFloat(2);
     if(checkSoundExist(pSnd)) pForm.setAudioPan(pSnd->hSND, pan);
     lua.retBoolean(true);
@@ -465,7 +488,7 @@ CKLBLuaLibSOUND::luaSoundPause(lua_State * L)
 	}
     IPlatformRequest& pForm = CPFInterface::getInstance().platform();
     
-    SOUND * pSnd = (SOUND *)lua.getPointer(1);
+    SOUND * pSnd = soundArg(lua, 1);
     u32 fade_msec = 0;
     float tgtVol = 0.0f;
     if( argc > 1 ) {
@@ -491,7 +514,7 @@ CKLBLuaLibSOUND::luaSoundResume(lua_State * L)
 	}
     IPlatformRequest& pForm = CPFInterface::getInstance().platform();
     
-    SOUND * pSnd = (SOUND *)lua.getPointer(1);
+    SOUND * pSnd = soundArg(lua, 1);
     u32 fade_msec = 0;
     float tgtVol = 1.0f;
     if( argc > 1 ) {
@@ -516,7 +539,7 @@ CKLBLuaLibSOUND::luaSoundSeek(lua_State * L)
         return 1;
     }
     IPlatformRequest& pForm = CPFInterface::getInstance().platform();
-    SOUND * pSnd = (SOUND *)lua.getPointer(1);
+    SOUND * pSnd = soundArg(lua, 1);
     s32 millisec = (s32)lua.getDouble(2);
     if(checkSoundExist(pSnd)) pForm.seekAudio(pSnd->hSND, millisec);
     lua.retBoolean(true);
@@ -533,7 +556,7 @@ CKLBLuaLibSOUND::luaSoundTell(lua_State * L)
         return 1;
     }
     IPlatformRequest& pForm = CPFInterface::getInstance().platform();
-    SOUND * pSnd = (SOUND *)lua.getPointer(1);
+    SOUND * pSnd = soundArg(lua, 1);
     s32 millisec = 0;
     if(checkSoundExist(pSnd)) millisec = pForm.tellAudio(pSnd->hSND);
 	lua.retInt(millisec);
@@ -555,7 +578,7 @@ CKLBLuaLibSOUND::luaSoundState(lua_State * L)
         return 1;
     }
     IPlatformRequest& pForm = CPFInterface::getInstance().platform();
-    SOUND * pSnd = (SOUND *)lua.getPointer(1);
+    SOUND * pSnd = soundArg(lua, 1);
     s32 state = 0;
     if( checkSoundExist(pSnd) ) {
         // ハンドルが見つかったのでステータスを返す
@@ -564,7 +587,13 @@ CKLBLuaLibSOUND::luaSoundState(lua_State * L)
         // ハンドルが見つからない
         state = IClientRequest::E_SOUND_STATE_INVALID_HANDLE;
     }
-    lua.retInt((int)state);
+    switch (state) {
+    case 0: lua.retInt(0); break;
+    case IClientRequest::E_SOUND_STATE_PLAY:  lua.retInt(LUA_SOUND_PLAY); break;
+    case IClientRequest::E_SOUND_STATE_STOP:  lua.retInt(LUA_SOUND_STOP); break;
+    case IClientRequest::E_SOUND_STATE_PAUSE: lua.retInt(LUA_SOUND_PAUSE); break;
+    default: lua.retInt(LUA_SOUND_INVALID); break;
+    }
     return 1;
 }
 
@@ -584,7 +613,7 @@ CKLBLuaLibSOUND::luaSoundSetFade(lua_State * L)
         return 1;
     }
     IPlatformRequest& pForm = CPFInterface::getInstance().platform();
-    SOUND * pSnd = (SOUND *)lua.getPointer(1);
+    SOUND * pSnd = soundArg(lua, 1);
     s32 millisec = (s32)lua.getDouble(2);
     float tgtVol = (float)lua.getDouble(3);
     
@@ -610,6 +639,12 @@ CKLBLuaLibSOUND::luaSoundSetMultiProcessType(lua_State * L)
     
     IPlatformRequest& pForm = CPFInterface::getInstance().platform();
     s32 type = (s32)lua.getInt(1);
+    switch (type) {
+    case LUA_MUSIC_CUT: type = IClientRequest::E_SOUND_MULTIPROCESS_MUSIC_CUT; break;
+    case LUA_SOUND_CUT: type = IClientRequest::E_SOUND_MULTIPROCESS_SOUND_CUT; break;
+    case LUA_BGM_CUT:   type = IClientRequest::E_SOUND_MULTIPROCESS_SOUND_BGM_CUT; break;
+    default: lua.retBoolean(true); return 1; // 9.11 ignores unknown policy IDs.
+    }
     pForm.setAudioMultiProcessType(type);
     
     lua.retBoolean(true);
@@ -637,8 +672,6 @@ int CKLBLuaLibSOUND::luaSoundPauseOnInterruption(lua_State * L)
     lua.retBoolean(true);
     return 1;
 }
-
-
 
 
 

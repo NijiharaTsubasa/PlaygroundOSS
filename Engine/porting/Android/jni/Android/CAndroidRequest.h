@@ -122,6 +122,8 @@ public:
     IWidget * createControl(IWidget::CONTROL type, int id, const char * caption, int x, int y, int width, int height, ...);
     void destroyControl(IWidget * pControl);
     bool callApplication(APP_TYPE type, ...);
+    void copyToClipboard(const char* text);
+    void clearWebViewCookies();
 
     void * createThread(s32 (*thread_func)(void * hThread, void * data), void * data);
     void exitThread(void * hThread, s32 status);

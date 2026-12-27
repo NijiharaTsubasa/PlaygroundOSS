@@ -829,8 +829,18 @@ void CKLBRenderingManager::addToRendering(CKLBRenderCommand* pRender, u32 index)
 	}
 }
 
-// Dirty Hack for now : 250 sprites with mask in ONE call max.
-float	m_maskUVPtr[10000];
+// GL1 and GL2 index this scratch stream from zero on every draw call.
+// Mask UVs are tightly packed float pairs, independent of the XY[Z]UV stride.
+static const u32 maskVertexCapacity = 1u << 16; // Entire u16 index range.
+static float m_maskUVPtr[2 * maskVertexCapacity];
+
+static inline void copyMaskUV(u16 first, const float* uv, u16 count) {
+	if (u32(first) + count > maskVertexCapacity) {
+		klb_assertAlways("Mask batch exceeds the 16-bit vertex index range");
+		return;
+	}
+	memcpy32(m_maskUVPtr + 2u * first, uv, 2u * count * sizeof(float));
+}
 
 CTextureUsage* g_textureMask = NULL;
 bool g_useTextureLast = false;
@@ -1214,7 +1224,6 @@ void CKLBRenderingManager::drawOverdraw() {
 	m_memCopySize		= 0;	// Internal Move
 	m_drawCall			= 0;	// DONE
 #endif
-	float* ptrUVMask	= m_maskUVPtr;
 
 #ifndef OPENGL2
 	dglActiveTexture(GL_TEXTURE1);
@@ -1265,7 +1274,6 @@ void CKLBRenderingManager::drawOverdraw() {
 						emitDrawCall		(&indexCount, &offsetIndex, &offsetVertex, offsetVertexHead, bTex ? pLastTexture : NULL ,pLastTextureMask);
 						m_pBatchBlend		= blend;
 						colorIndex++;
-						ptrUVMask			= m_maskUVPtr;
 						indexVCount  = 0; // Reset index counter.
 						pLastTexture		= pSpr->m_pTexture;
 						pLastTextureMask	= pSpr->m_pMaskTexture;
@@ -1275,7 +1283,8 @@ void CKLBRenderingManager::drawOverdraw() {
 						((CKLBSprite3D*)pCommand)->draw();
 					} else {
 						u16 sprIndexCount	= pSpr->m_uiIndexCount;
-						u16 skipSize		= pSpr->m_uiVertexCount * strideVertex;
+						u32 skipSize		= u32(pSpr->m_uiVertexCount) * strideVertex;
+						if (pLastTextureMask) copyMaskUV(indexVCount, pSpr->m_pVertexMaskUV, pSpr->m_uiVertexCount);
 
 						bufferShift |= (pCommand->m_uiStatus & FLAG_BUFFERSHIFT);
 						// Copy chunk of complete vertex. 
@@ -1288,11 +1297,6 @@ void CKLBRenderingManager::drawOverdraw() {
 							{
 								u32 col = colorIndex % COLOR_COUNT;
 								for (u32 n=0; n < pSpr->m_uiVertexCount; n++) {  pDstColBuffer[n] = *((u32*)&g_colors[col*4]); }
-							}
-
-							if (pLastTextureMask) {
-								memcpy32(ptrUVMask, pSpr->m_pVertexMaskUV,	(skipSize *sizeof(float)) >> 1);
-								ptrUVMask += skipSize >> 1;
 							}
 
 							// Index buffer recompute
@@ -1330,10 +1334,6 @@ void CKLBRenderingManager::drawOverdraw() {
 							// --- Geometry or color update : triangle do not change ---
 							if (pCommand->m_uiStatus & (FLAG_XYUPDATE | FLAG_UVUPDATE)) {
 								memcpy32(pDstVertexBuffer, pSpr->m_pVertex, skipSize * sizeof(float));
-								if (pLastTextureMask) {
-									memcpy32(ptrUVMask, pSpr->m_pVertexMaskUV,	(skipSize *sizeof(float)) >> 1);
-									ptrUVMask += skipSize >> 1;
-								}
 							}
 
 							{
@@ -1363,7 +1363,6 @@ void CKLBRenderingManager::drawOverdraw() {
 			} else {
 				emitDrawCall	(&indexCount, &offsetIndex, &offsetVertex, offsetVertexHead, bTex ? pLastTexture : NULL, pLastTextureMask);
 				colorIndex++;
-				ptrUVMask	= m_maskUVPtr;
 				indexVCount = 0;
 				
 				// Support render state change.
@@ -1416,7 +1415,7 @@ void CKLBRenderingManager::drawOverdraw() {
 		}
 		emitDrawCall		(&indexCount, &offsetIndex, &offsetVertex, offsetVertexHead, bTex ? pLastTexture : NULL , pLastTextureMask);
 		colorIndex++;
-		ptrUVMask	= m_maskUVPtr;
+		indexVCount = 0;
 	} while ((stackDepth -= 2) >= 0);
 }
 
@@ -1478,7 +1477,6 @@ void CKLBRenderingManager::draw() {
 	m_memCopySize		= 0;	// Internal Move
 	m_drawCall			= 0;	// DONE
 #endif
-	float* ptrUVMask	= m_maskUVPtr;
 
 #ifndef OPENGL2
 	dglActiveTexture(GL_TEXTURE1);
@@ -1520,7 +1518,6 @@ void CKLBRenderingManager::draw() {
 					#endif
 						emitDrawCall		(&indexCount, &offsetIndex, &offsetVertex, offsetVertexHead, pLastTexture,pLastTextureMask);
 						m_pBatchBlend		= blend;
-						ptrUVMask			= m_maskUVPtr;
 						indexVCount  = 0; // Reset index counter.
 						pLastTexture		= pSpr->m_pTexture;
 						pLastTextureMask	= pSpr->m_pMaskTexture;
@@ -1530,7 +1527,8 @@ void CKLBRenderingManager::draw() {
 						((CKLBSprite3D*)pCommand)->draw();
 					} else {
 						u16 sprIndexCount	= pSpr->m_uiIndexCount;
-						u16 skipSize		= pSpr->m_uiVertexCount * strideVertex;
+						u32 skipSize		= u32(pSpr->m_uiVertexCount) * strideVertex;
+						if (pLastTextureMask) copyMaskUV(indexVCount, pSpr->m_pVertexMaskUV, pSpr->m_uiVertexCount);
 
 						bufferShift |= (pCommand->m_uiStatus & FLAG_BUFFERSHIFT);
 						// Copy chunk of complete vertex. 
@@ -1545,10 +1543,6 @@ void CKLBRenderingManager::draw() {
 							// Modify color only on shift.
 							memcpy32(pDstColBuffer,		pSpr->m_pColors,	pSpr->m_uiVertexCount * sizeof(u32  ));
 
-							if (pLastTextureMask) {
-								memcpy32(ptrUVMask, pSpr->m_pVertexMaskUV,	(skipSize *sizeof(float)) >> 1);
-								ptrUVMask += skipSize >> 1;
-							}
 	#ifdef DEBUG_PERFORMANCE
 							m_memCopySize	+= (skipSize + pSpr->m_uiVertexCount);	// X,Y,U,V,Color
 	#endif
@@ -1591,10 +1585,6 @@ void CKLBRenderingManager::draw() {
 							// --- Geometry or color update : triangle do not change ---
 							if (pCommand->m_uiStatus & (FLAG_XYUPDATE | FLAG_UVUPDATE)) {
 								memcpy32(pDstVertexBuffer, pSpr->m_pVertex, skipSize * sizeof(float));
-								if (pLastTextureMask) {
-									memcpy32(ptrUVMask, pSpr->m_pVertexMaskUV,	(skipSize *sizeof(float)) >> 1);
-									ptrUVMask += skipSize >> 1;
-								}
 
 	#ifdef DEBUG_PERFORMANCE
 								m_memCopySize	+= skipSize;	// Number of float XYUV
@@ -1641,7 +1631,6 @@ void CKLBRenderingManager::draw() {
 					m_renderStateChange++;
 				#endif
 				emitDrawCall	(&indexCount, &offsetIndex, &offsetVertex, offsetVertexHead, pLastTexture, pLastTextureMask);
-				ptrUVMask	= m_maskUVPtr;
 				indexVCount = 0;
 				
 				// Support render state change.
@@ -1693,7 +1682,7 @@ void CKLBRenderingManager::draw() {
 			}
 		}
 		emitDrawCall		(&indexCount, &offsetIndex, &offsetVertex, offsetVertexHead, pLastTexture, pLastTextureMask);
-		ptrUVMask	= m_maskUVPtr;
+		indexVCount = 0;
 	} while ((stackDepth -= 2) >= 0);
 #ifdef DEBUG_PERFORMANCE
 	m_drawTime			= CPFInterface::getInstance().platform().nanotime() - m_drawTime;

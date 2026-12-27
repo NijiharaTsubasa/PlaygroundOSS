@@ -185,11 +185,15 @@ public:
 		ASSET_DOT,
 		ANCHOR,
     ANCHOR_X,
-    ANCHOR_Y
+    ANCHOR_Y,
+		DOCK_FIELD
 	};
 private:
 	bool init();
-	bool createSubTreeRecursive(u16 groupID, CKLBUITask* pParentTask, CKLBNode* parent, CKLBInnerDef* templateDef, u32 priorityOffset, float parentWidth, float parentHeight);
+	struct LayoutBox {
+		float x, y, width, height;
+	};
+	bool createSubTreeRecursive(u16 groupID, CKLBUITask* pParentTask, CKLBNode* parent, CKLBInnerDef* templateDef, u32 priorityOffset, const LayoutBox& box, class CKLBUIForm* form);
 
 	void setupNode(CKLBInnerDef* templateDef, CKLBNode* node);
 	void setupTask(CKLBInnerDef* templateDef, CKLBUITask* tsk);
@@ -219,7 +223,7 @@ private:
 	#define MAX_STACK_DEPTH				(32)
 	float*			m_currArraySpline;
 	IDataSource*	m_pSource;
-	IDataRecord		m_record;
+	IDataRecord		m_record = NULL;
 	CKLBInnerDef*	m_pCurrInnerDef;
 	CKLBAnimInfo*	m_pCurrAnim;
 	CKLBInnerDef*	m_pParent;
@@ -362,8 +366,8 @@ public:
 	s16 clipy;
 	s16 clipw;
 	s16 cliph;
-	s16	width;
-	s16 height;
+	s32 width;
+	s32 height;
 	u16	splineMask;
 	u16	splineCount;
 	u16	splineLength;
@@ -373,6 +377,8 @@ public:
 
 	u8	flag[4];
 	u8	anchor;
+	u8	dock;
+	u8	widthUnit, heightUnit;
 	u8	fit;
 	bool	visible;
 };

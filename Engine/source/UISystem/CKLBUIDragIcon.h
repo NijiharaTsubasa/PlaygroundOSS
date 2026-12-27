@@ -55,6 +55,7 @@ public:
 	void dieUI  ();
 
 	int commandUI(CLuaState& lua, int argc, int cmd);
+	void setOrder(u32 order);
 
 	inline void setEnable(bool enable) {
 		if(m_enable != enable) {
@@ -148,6 +149,11 @@ private:
 
 	u32						m_iconHandle;
 	u32						m_dragHandle;
+	s32 m_dragOrderOffset;
+	float m_dragAlpha;
+	bool m_iconVisible;
+	bool m_dragVisible;
+	void setDragModal(bool modal);
 
 	CKLBModalStack			m_modalStack;	// モーダルスタック
 

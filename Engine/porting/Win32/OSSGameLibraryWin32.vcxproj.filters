@@ -180,6 +180,9 @@
     <ClInclude Include="..\..\source\include\CPFInterface.h">
       <Filter>Source Files\Core</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\source\include\FontRasterizer.h">
+      <Filter>Source Files\Core</Filter>
+    </ClInclude>
     <ClInclude Include="Platform\CSockReadStream.h">
       <Filter>Platform</Filter>
     </ClInclude>
@@ -214,6 +217,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\source\SystemTask\CKLBDrawTask.h">
+      <Filter>SystemTask</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\source\SystemTask\CKLBAdManager.h">
+      <Filter>SystemTask</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\source\SystemTask\CKLBLocationManager.h">
       <Filter>SystemTask</Filter>
     </ClInclude>
     <ClInclude Include="..\..\source\SystemTask\CKLBLuaScript.h">
@@ -453,6 +462,15 @@
     <ClInclude Include="..\..\source\UISystem\CKLBUIClip.h">
       <Filter>Source Files\UISystem\Task</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\source\UISystem\CKLBUIClippedMap.h">
+      <Filter>Source Files\UISystem\Task</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\source\UISystem\CKLBUIImage3D.h">
+      <Filter>Source Files\UISystem\Task</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\source\UISystem\CKLBUIPolygon.h">
+      <Filter>Source Files\UISystem\Task</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\source\UISystem\CKLBUIControl.h">
       <Filter>Source Files\UISystem\Task</Filter>
     </ClInclude>
@@ -688,6 +706,12 @@
       <Filter>Source Files\Network\Element</Filter>
     </ClInclude>
     <ClInclude Include="..\..\source\HTTP\CKLBNetAPI.h">
+      <Filter>Source Files\Network</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\source\HTTP\CKLBDownloadClient.h">
+      <Filter>Source Files\Network</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\source\HTTP\CKLBDownloadQueue.h">
       <Filter>Source Files\Network</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\CommonDefine.h">
@@ -1361,6 +1385,12 @@
     <ClCompile Include="..\..\source\SystemTask\CKLBDrawTask.cpp">
       <Filter>SystemTask</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\source\SystemTask\CKLBAdManager.cpp">
+      <Filter>SystemTask</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\source\SystemTask\CKLBLocationManager.cpp">
+      <Filter>SystemTask</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\libs\JSonParser\yajl_buf.c">
       <Filter>libs\JSonParser</Filter>
     </ClCompile>
@@ -1500,6 +1530,15 @@
       <Filter>Source Files\UISystem\Task</Filter>
     </ClCompile>
     <ClCompile Include="..\..\source\UISystem\CKLBUIClip.cpp">
+      <Filter>Source Files\UISystem\Task</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\source\UISystem\CKLBUIClippedMap.cpp">
+      <Filter>Source Files\UISystem\Task</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\source\UISystem\CKLBUIImage3D.cpp">
+      <Filter>Source Files\UISystem\Task</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\source\UISystem\CKLBUIPolygon.cpp">
       <Filter>Source Files\UISystem\Task</Filter>
     </ClCompile>
     <ClCompile Include="..\..\source\UISystem\CKLBUIControl.cpp">
@@ -2013,6 +2052,12 @@
       <Filter>libs\Lua</Filter>
     </ClCompile>
     <ClCompile Include="..\..\source\HTTP\CKLBNetAPI.cpp">
+      <Filter>Source Files\Network</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\source\HTTP\CKLBDownloadClient.cpp">
+      <Filter>Source Files\Network</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\source\HTTP\CKLBDownloadQueue.cpp">
       <Filter>Source Files\Network</Filter>
     </ClCompile>
     <ClCompile Include="..\..\source\LuaLib\CKLBLuaLibMisc.cpp">

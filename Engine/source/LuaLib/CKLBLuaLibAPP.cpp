@@ -13,6 +13,7 @@
    See the License for the specific language governing permissions and
    limitations under the License.
 */
+#include "CPFInterface.h"
 #include "CKLBLuaLibAPP.h"
 #include "CommonDefine.h"
 #include <time.h>
@@ -22,6 +23,8 @@ static ILuaFuncLib::DEFCONST luaConst[] = {
 	{ "APP_MAIL",		IPlatformRequest::APP_MAIL },		// 各環境のメールアプリ
 	{ "APP_BROWSER",	IPlatformRequest::APP_BROWSER },	// 各環境のブラウザアプリ
 	{ "APP_UPDATE",		IPlatformRequest::APP_UPDATE },		// 各環境のアップデートアプリ
+	{ "APP_MAP", IPlatformRequest::APP_MAP },
+	{ "APP_SETTINGS", IPlatformRequest::APP_SETTINGS },
 	{ "APP_ATT",		IPlatformRequest::APP_ATT },
 	{ 0, 0 }
 };
@@ -31,10 +34,18 @@ static CKLBLuaLibAPP libdef(luaConst);
 CKLBLuaLibAPP::CKLBLuaLibAPP(DEFCONST * arrConstDef) : ILuaFuncLib(arrConstDef) {}
 CKLBLuaLibAPP::~CKLBLuaLibAPP() {}
 
+static int luaClearCookies(lua_State* L) {
+	CPFInterface::getInstance().platform().clearWebViewCookies();
+	// 9.11 acknowledges the request, not completion of browser I/O.
+	lua_pushboolean(L, 1);
+	return 1;
+}
+
 // Lua関数の追加
 void
 CKLBLuaLibAPP::addLibrary()
 {
+	addFunction("APP_ClearCookies", luaClearCookies);
 	addFunction("APP_CallApplication",		CKLBLuaLibAPP::luaCallApplication);
 	addFunction("APP_GetPhysicalMem",		CKLBLuaLibAPP::luaGetPhysicalMem);
 	addFunction("APP_GetBundleID",			CKLBLuaLibAPP::luaGetBundleID);
@@ -134,7 +145,15 @@ CKLBLuaLibAPP::luaCallApplication(lua_State * L)
 			result = pForm.callApplication(type, search_key);
 		}
 		break;
+	case IPlatformRequest::APP_MAP:
+		if (argc == 3 && lua.isNum(2) && lua.isNum(3))
+			result = pForm.callApplication(type, lua.getDouble(2), lua.getDouble(3));
+		break;
+	case IPlatformRequest::APP_SETTINGS:
+		result = pForm.callApplication(type);
+		break;
 	case IPlatformRequest::APP_ATT:
+		if (argc != 3) break;
 		{
 			const char* callback = luaL_checkstring(L, 2);
 			luaL_checktype(L, 3, LUA_TBOOLEAN);

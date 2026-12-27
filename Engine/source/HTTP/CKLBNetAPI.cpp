@@ -26,18 +26,18 @@
 
 enum {
 	// Command Values定義
-	NETAPI_SEND,				// send JSON packet
-	NETAPI_CANCEL,				// selected session cancel.
-	NETAPI_BUSY,				// busy
-  NETAPI_LOGIN,
-  NETAPI_STARTUP,
-  NETAPI_CANCEL_ALL
+	NETAPI_STARTUP,
+	NETAPI_LOGIN,
+	NETAPI_LOGOUT,
+	NETAPI_SEND,
+	NETAPI_CANCEL,
+	NETAPI_CANCEL_ALL
 };
 
 static IFactory::DEFCMD cmd[] = {
 	{"NETAPI_SEND",					NETAPI_SEND			},
   {"NETAPI_CANCEL",				NETAPI_CANCEL		},
-	{"NETAPI_BUSY",					NETAPI_BUSY			},
+	{"NETAPI_LOGOUT",				NETAPI_LOGOUT		},
   { "NETAPI_LOGIN",					NETAPI_LOGIN },
   { "NETAPI_STARTUP",					NETAPI_STARTUP },
 { "NETAPI_CANCEL_ALL",					NETAPI_CANCEL_ALL },
@@ -53,6 +53,7 @@ static IFactory::DEFCMD cmd[] = {
 	{"NETAPIMSG_STARTUP_SUCCESS",	NETAPIMSG_STARTUP_SUCCESS	},
 	{"NETAPIMSG_STARTUP_FAILED",	NETAPIMSG_STARTUP_FAILED	},
 	{"NETAPIMSG_INVITE_FAILED",		NETAPIMSG_INVITE_FAILED		},
+	{"NETAPIMSG_INVITE_SUCCESS",	NETAPIMSG_INVITE_SUCCESS	},
 	{"NETAPIMSG_LOGIN_SUCCESS",		NETAPIMSG_LOGIN_SUCCESS		},
 	{"NETAPIMSG_LOGIN_FAILED",		NETAPIMSG_LOGIN_FAILED		},
 	{"NETAPIMSG_UNKNOWN",			NETAPIMSG_UNKNOWN			},
@@ -110,7 +111,7 @@ CKLBNetAPI::execute(u32 deltaT)
 	if (m_canceled) {
     m_authorize->cancel();
 
-		lua_callback(NETAPIMSG_CONNECTION_CANCELED, -1, NULL, m_nonce);
+		lua_callback(NETAPIMSG_SESSION_CANCELED, -1, NULL, m_nonce);
 
 		NetworkManager::releaseConnection(m_http);
 		m_http = NULL;
@@ -370,6 +371,9 @@ bool CKLBNetAPI::httpSend(const char* url, const char* send_json) {
   return false;
 }
 
+// SIF 9.11 compatibility, not a full port of the original request manager.
+// Keep the existing single-request transport and the argument forms used by
+// the game. A busy request must not be replaced by another login or startup.
 int
 CKLBNetAPI::commandScript(CLuaState& lua)
 {
@@ -384,6 +388,7 @@ CKLBNetAPI::commandScript(CLuaState& lua)
 	int ret = 1;
 	switch(cmd)
 	{
+	case NETAPI_LOGOUT: // 9.11 registers selector 2 but routes it to the default case.
 	default:
 		{
 			lua.retBoolean(false);
@@ -396,12 +401,9 @@ CKLBNetAPI::commandScript(CLuaState& lua)
       //5: 超时
       //6~7: xorpad
 
-      if (argc != 7) {
+      if (argc != 7 || m_http) {
         lua.retBoolean(false);
-      }
-      if (m_http) {
-        // Connection is still busy,you can not send
-        lua.retBoolean(false);
+        return 1;
       }
 
       const char* username = lua.getString(3);
@@ -428,12 +430,9 @@ CKLBNetAPI::commandScript(CLuaState& lua)
       //6: 超时
       //7~8: xorpad
 
-      if (argc != 8) {
+      if (argc != 8 || m_http) {
         lua.retBoolean(false);
-      }
-      if (m_http) {
-        // Connection is still busy,you can not send
-        lua.retBoolean(false);
+        return 1;
       }
 
       const char* username = lua.getString(3);
@@ -453,19 +452,16 @@ CKLBNetAPI::commandScript(CLuaState& lua)
     }
     break;
 	case NETAPI_CANCEL:
-  case NETAPI_CANCEL_ALL:
-		{
-			if (m_http != NULL) {
-				m_canceled = true;
-			}
-			lua.retBoolean(m_http != NULL);
+		if (argc == 3 && m_http && lua.getInt(3) == m_nonce) {
+			m_canceled = true;
+			lua.retBoolean(true);
+		} else {
+			lua.retBoolean(false);
 		}
 		break;
-	case NETAPI_BUSY:
-		{
-			// If object is alive, then it is busy.
-			lua.retBoolean(m_http != NULL);
-		}
+	case NETAPI_CANCEL_ALL:
+		if (argc == 2 && m_http) m_canceled = true;
+		lua.retBoolean(argc == 2);
 		break;
 	case NETAPI_SEND:
 		{

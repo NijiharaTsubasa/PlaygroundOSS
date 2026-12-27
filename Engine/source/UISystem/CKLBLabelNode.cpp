@@ -19,6 +19,7 @@
 
 #include "CKLBLanguageDatabase.h"
 #include <math.h>
+#include <string>
 
 const char * CKLBLabelNode::ms_default_font = NULL;
 
@@ -52,6 +53,9 @@ CKLBLabelNode::CKLBLabelNode(int fontsize, const char * fontname, const char * t
 ,m_color			(0xffffffff)
 ,m_textLen			(0)
 ,m_textBuf			(NULL)
+,m_ellipsis(NULL)
+,m_shadowColor(0), m_shadowX(0), m_shadowY(0), m_shadowBlur(0)
+,m_nativeFont(false), m_fontOption(3)
 ,m_align			(0)
 ,m_alignX			(0.0f)
 ,m_alignY			(0.0f)
@@ -78,6 +82,7 @@ CKLBLabelNode::~CKLBLabelNode() {
 
 	// Call Interface to release the input box
 	KLBDELETEA(m_textBuf);
+	KLBDELETEA(m_ellipsis);
 
 	KLBDELETEA(m_fontname);
 }
@@ -209,7 +214,41 @@ const char*	CKLBLabelNode::getText() {
 }
 
 void CKLBLabelNode::setUseTextSize(bool autoSize) {
+	if (autoSize == m_useTextSize) return;
 	m_useTextSize = autoSize;
+	if (m_lock) m_changed = true; else updateLabel();
+}
+
+void CKLBLabelNode::useNativeFont(bool enabled, int option) {
+	if (enabled == m_nativeFont && option == m_fontOption) return;
+	m_nativeFont = enabled;
+	m_fontOption = option;
+	if (m_lock) m_changed = true; else updateLabel();
+}
+
+void CKLBLabelNode::setShadow(u32 color, s8 dx, s8 dy, float blur) {
+	// The native node stores an absolute radius in 26.6 pixels.
+	const float magnitude = fabsf(blur);
+	const float radius = magnitude < 512.0f ? floorf(magnitude * 64.0f) / 64.0f : 0.0f;
+	if (color == m_shadowColor && dx == m_shadowX && dy == m_shadowY && radius == m_shadowBlur) return;
+	m_shadowColor = color;
+	m_shadowX = dx;
+	m_shadowY = dy;
+	m_shadowBlur = radius;
+	if (m_lock) m_changed = true; else updateLabel();
+}
+
+void CKLBLabelNode::setEllipsis(const char* suffix) {
+	if (suffix ? m_ellipsis && !strcmp(suffix, m_ellipsis) : !m_ellipsis) return;
+	char* copy = NULL;
+	if (suffix) {
+		copy = KLBNEWA(char, strlen(suffix) + 1);
+		if (!copy) return;
+		strcpy(copy, suffix);
+	}
+	KLBDELETEA(m_ellipsis);
+	m_ellipsis = copy;
+	if (m_lock) m_changed = true; else updateLabel();
 }
 
 void CKLBLabelNode::setFit(u8 fit) {
@@ -242,10 +281,22 @@ void CKLBLabelNode::updateLabel()
 
 
 	// 指定されている文字列とフォント、フォントサイズでの表示に必要な幅と高さを取得する。
-	void * pFont = pForm.getFont(m_fontsize, m_fontname);
+	SFontOptions options = { 1.0f, m_nativeFont, m_fontOption };
+	void * pFont = pForm.getFont(m_fontsize, m_fontname, NULL, &options);
+	m_pLabel->useNativeFont(m_nativeFont, m_fontOption);
 	STextInfo txinfo;
 	int extraHeight;
-	u16 commands = CKLBNodeVirtualDocument::measureLabel(m_textBuf, pFont, txinfo, extraHeight);
+	const char* text = m_textBuf;
+	std::string shortened;
+	if (!m_useTextSize && !m_fit && m_ellipsis) {
+		const char* cut = CKLBNodeVirtualDocument::labelCut(text, m_ellipsis, pFont, m_width);
+		if (cut) {
+			shortened.assign(text, cut - text);
+			shortened += m_ellipsis;
+			text = shortened.c_str();
+		}
+	}
+	u16 commands = CKLBNodeVirtualDocument::measureLabel(text, pFont, txinfo, extraHeight);
 	if (!m_pLabel->createDocument(commands, m_format)) {
 		pForm.deleteFont(pFont);
 		return;
@@ -270,6 +321,9 @@ void CKLBLabelNode::updateLabel()
 	}
 	m_pLabel->setScaleRotation(sx, sy, 0.0f);
 
+	const int pad = (int)ceilf(m_shadowBlur);
+	width += pad * 2 + (m_useTextSize ? abs((int)m_shadowX) : 0);
+	height += pad * 2 + (m_useTextSize ? abs((int)m_shadowY) : 0);
 	m_pLabel->setDocumentSize(width, height);
 
 	float x;
@@ -296,6 +350,8 @@ void CKLBLabelNode::updateLabel()
 		x = roundf(x * sx) / sx;
 		y = roundf(y * sy) / sy;
 	}
+	if (m_shadowX < pad) x -= pad - m_shadowX;
+	if (m_shadowY < pad) y -= pad - m_shadowY;
 	m_alignX = x;
 	m_alignY = y;
 
@@ -306,9 +362,8 @@ void CKLBLabelNode::updateLabel()
 	m_pLabel->clear(m_color & 0xffffff);
 
 	m_pLabel->lockDocument();
-	if (m_textBuf) {
-		m_pLabel->drawText(0, txinfo.top, m_textBuf, m_color, 0);
-	}
+	m_pLabel->drawText(0, txinfo.top, text, m_color, 0, 0, 0, 0,
+		m_shadowColor, m_shadowX, m_shadowY, m_shadowBlur, CKLBNodeVirtualDocument::SINGLE_SHADOW_PASS);
 	m_pLabel->unlockDocument();
 
 	// Optimize font cache by deleting after.

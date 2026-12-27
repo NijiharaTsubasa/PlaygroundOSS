@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <string>
+#include <vector>
 #include <windows.h>
 #include "FontRendering.h"
 
@@ -47,6 +48,24 @@ public:
         info.height = (float)m_metrics.tmHeight;
         info.ascent = info.top = (float)m_metrics.tmAscent;
         info.descent = info.bottom = -(float)m_metrics.tmDescent;
+    }
+
+    bool getTextAdvances(const char* text, u32* advances, u32 count) override {
+        const std::wstring line = toWide(text);
+        if (line.empty()) return count == 0;
+        std::vector<int> widths(line.size());
+        SIZE extent = {};
+        int fit = 0;
+        if (!m_metrics.tmHeight || !GetTextExtentExPointW(m_dc, line.c_str(), (int)line.size(),
+            INT_MAX, &fit, &widths[0], &extent) || fit != (int)line.size()) return false;
+        u32 n = 0;
+        for (size_t i = 0; i < line.size(); ++i) {
+            if (n == count) return false;
+            // The Win32 array is indexed by UTF-16 code unit, not codepoint.
+            if (line[i] >= 0xd800 && line[i] <= 0xdbff && i + 1 < line.size()) ++i;
+            advances[n++] = (u32)widths[i] << 6;
+        }
+        return n == count;
     }
 
     void renderText(s32 x, s32 y, const char* text, u8* buffer, u32 color, u32 width, u32 height,

@@ -27,16 +27,22 @@
 #include "CKLBIntervalTimer.h"
 #include "CKLBLifeCtrlTask.h"
 #include "CKLBPauseCtrl.h"
+#include "CKLBAdManager.h"
+#include "CKLBLocationManager.h"
 
 // Net Task
 #include "CKLBStoreService.h"
 #include "CKLBNetAPI.h"
+#include "CKLBDownloadClient.h"
 
 // UI Task
 #include "CKLBUIActivityIndicator.h"
 #include "CKLBUICanvas.h"
 #include "CKLBUICover.h"
 #include "CKLBUIClip.h"
+#include "CKLBUIClippedMap.h"
+#include "CKLBUIImage3D.h"
+#include "CKLBUIPolygon.h"
 #include "CKLBUIControl.h"
 #include "CKLBUIDebugItem.h"
 #include "CKLBUIDragIcon.h"
@@ -75,6 +81,8 @@ bool EngineTaskReference()
 	bResult = bResult && getFactoryFunc<CKLBIntervalTimer>();
 	bResult = bResult && getFactoryFunc<CKLBLifeCtrlTask>();
 	bResult = bResult && getFactoryFunc<CKLBPauseCtrl>();
+	bResult = bResult && getFactoryFunc<CKLBAdManager>();
+	bResult = bResult && getFactoryFunc<CKLBLocationManager>();
 	bResult = bResult && getFactoryFunc<CKLBAsyncLoader>();
 	bResult = bResult && getFactoryFunc<CKLBAsyncFilecopy>();
 
@@ -83,12 +91,16 @@ bool EngineTaskReference()
 	bResult = bResult && getFactoryFunc<CKLBUpdate>();
 	bResult = bResult && getFactoryFunc<CKLBUpdateZip>();
 	bResult = bResult && getFactoryFunc<CKLBNetAPI>();
+	bResult = bResult && getFactoryFunc<CKLBDownloadClient>();
 
 	// UI Task
 	bResult = bResult && getFactoryFunc<CKLBUIActivityIndicator>();
 	bResult = bResult && getFactoryFunc<CKLBUICanvas>();
 	bResult = bResult && getFactoryFunc<CKLBUICover>();
 	bResult = bResult && getFactoryFunc<CKLBUIClip>();
+	bResult = bResult && getFactoryFunc<CKLBUIClippedMap>();
+	bResult = bResult && getFactoryFunc<CKLBUIImage3D>();
+	bResult = bResult && getFactoryFunc<CKLBUIPolygon>();
 	bResult = bResult && getFactoryFunc<CKLBUIControl>();
 	bResult = bResult && getFactoryFunc<CKLBUIDebugItem>();
 	bResult = bResult && getFactoryFunc<CKLBUIDragIcon>();

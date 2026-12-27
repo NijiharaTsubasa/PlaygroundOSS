@@ -66,19 +66,8 @@ public:
 		}
 	}
 
-	inline void setText(const char* txt) {
-		if (txt) {
-			if ((!m_text) || (strcmp(txt,m_text)!=0)) {
-				setStrC(m_text, txt);
-				REFRESH_A;
-			}
-		} else {
-			if (m_text) {
-				setStrC(m_text, txt);
-				REFRESH_A;
-			}
-		}
-	}
+	inline void setText(const char* txt) { setTextEllipsis(txt, NULL); }
+	void setTextEllipsis(const char* text, const char* suffix);
 
 	inline const char* getText()		{ return m_text;	}
 
@@ -152,6 +141,12 @@ private:
 	u32			m_order;
 	const char* m_font;
 	const char* m_text;
+	const char* m_ellipsis;
+	u32 m_shadowColor;
+	s8 m_shadowX, m_shadowY;
+	float m_shadowBlur;
+	bool m_nativeFont;
+	int m_fontOption;
 	u8			m_alpha;
 	u8			m_fit;
 	u32			m_width, m_height;
@@ -166,4 +161,3 @@ private:
 
 
 #endif // CKLBUILabel_h
-

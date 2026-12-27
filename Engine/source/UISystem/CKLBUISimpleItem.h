@@ -32,10 +32,12 @@ private:
 	virtual ~CKLBUISimpleItem();
 	bool init(CKLBUITask* pParent, CKLBNode* pNode, u32 order, float x, float y, const char* asset);
 	bool initCore(u32 order, float x, float y, const char* asset);
+	bool setMaskAsset(const char* asset);
 public:
 	virtual u32 getClassID();
 	static CKLBUISimpleItem* create(CKLBUITask* pParent, CKLBNode* pNode, u32 order, float x, float y, const char* asset);
 	bool initUI (CLuaState& lua);
+	int commandUI(CLuaState& lua, int argc, int cmd);
 	void execute(u32 deltaT);
 	void dieUI  ();
 
@@ -53,6 +55,7 @@ private:
 	u32				m_order;
 	const char*		m_asset;
 	u32				m_handle;
+	u32				m_maskHandle;
 	CKLBNode	*	m_pNode;
 
 	static	PROP_V2		ms_propItems[];

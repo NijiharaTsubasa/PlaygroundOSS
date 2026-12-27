@@ -747,16 +747,22 @@ CKLBFormIF::updateLabelNode(CLuaState& lua, int argc, int base, int subcmd, CKLB
 		break;
 	case FORM_TEXT_SET:	// Trick : label & text command backward compatible.
 	case FORM_LBL_SET_TEXT:
+	case FORM_LBL_SET_TEXTELLIPSIS:
 		{
-			if(argc != base + 1) {
+			if(argc < base + 1) {
 				result = false;
 				break;
 			}
 			const char * text = lua.getString(base + 1);
+			const char * suffix = subcmd == FORM_LBL_SET_TEXTELLIPSIS && argc >= base + 2
+				? lua.getString(base + 2) : NULL;
 			if (pTask) {
-				((CKLBUILabel*)pTask)->setText(text);
+				((CKLBUILabel*)pTask)->setTextEllipsis(text, suffix);
 			} else {
-				pLabel->setText((char *)text);
+				pLabel->lock(true);
+				pLabel->setEllipsis(suffix);
+				pLabel->setText(text);
+				pLabel->lock(false);
 			}
 		}
 		break;
@@ -786,16 +792,14 @@ CKLBFormIF::updateLabelNode(CLuaState& lua, int argc, int base, int subcmd, CKLB
 			}
 			u32 color = lua.getInt(base + 1);
 
-			if (pTask) ((CKLBUILabel*)pTask)->setU24Color(color & 0xffffff);
-			else pLabel->setTextColor(color | 0xff000000);
+			if (pTask) ((CKLBUILabel*)pTask)->setColor(color | 0xff000000u);
+			else pLabel->setTextColor(color | 0xffu);
 		}
 		break;
 	case FORM_LBL_SET_FIT:
 		if (argc < base + 1) return false;
 		if (pTask) ((CKLBUILabel*)pTask)->setFit((u8)lua.getInt(base + 1));
 		else pLabel->setFit((u8)lua.getInt(base + 1));
-		lua.retBoolean(true);
-		ret = 1;
 		break;
 	}
 	return result;

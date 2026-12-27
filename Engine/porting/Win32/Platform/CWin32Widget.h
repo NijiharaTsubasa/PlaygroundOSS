@@ -133,6 +133,7 @@ public:
 	void cmd(int command, ...) override;
 	void addWhiteURL(const char *url);
 	bool pollEvent(int& type, const char *&text);
+	static void clearCookies();
 private:
 	void redraw() override;
 	struct State;

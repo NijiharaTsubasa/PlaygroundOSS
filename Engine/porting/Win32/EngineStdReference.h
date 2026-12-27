@@ -20,7 +20,9 @@
 
 template<class T>
 inline bool getFactoryFunc() {
-	return (0 != CKLBTaskFactory<T>::createFactory);
+	// Keep a real reference to the task object file even in optimized builds.
+	int (*volatile factory)(lua_State*) = &CKLBTaskFactory<T>::createFactory;
+	return factory != 0;
 }
 
 template<class T>

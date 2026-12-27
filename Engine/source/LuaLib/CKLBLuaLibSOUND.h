@@ -165,6 +165,7 @@ private:
 
 	static int luaGetLength		(lua_State * L);
 	static int luaSoundOpen		(lua_State * L);
+	static int luaDecompressBGM(lua_State* L);
     static int luaSetBufSize	(lua_State * L);
 	static int luaSoundClose	(lua_State * L);
 	static int luaSoundCloseAll	(lua_State * L);

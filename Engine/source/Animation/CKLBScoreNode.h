@@ -51,6 +51,7 @@ public:
 											bool					animAll);
 
 	void setDot							(	CKLBImageAsset*			dotAsset, s32 width, s32 height );
+	void setComma(CKLBImageAsset* image, s32 width, s32 height, s32 offsetX, s32 offsetY);
 
 	void setAnimationInternal			(	bool	isNew,
 											s32		milliSecondsPlayTime,
@@ -62,19 +63,25 @@ public:
 
 	void setEnterAnimation				(s32 milliSecondsPlayTime, s32 timeShift, bool onlyChange, u32 type, u32 affected, const float* arrayParam);
 	void setExitAnimation				(s32 milliSecondsPlayTime, s32 timeShift, bool onlyChange, u32 type, u32 affected, const float* arrayParam);
-	void setScore						(u32 value, bool animFirstTime);
-	void setScoreFloat					(float value, u32 dotPosition, bool animFirstTime);
+	void setScore						(u64 value, bool animFirstTime);
+	void setScoreFloat					(double value, u32 dotPosition, bool animFirstTime);
 	void update							();
-	inline u32		getScore			()	{ return m_uiScore; }
+	inline u64		getScore			()	{ return m_uiScore; }
 	virtual u32		getClassID			()	{ return CLS_KLBSCORENODE; }
 
 	virtual	void	setPriority			(u32 order);
 private:
 	void setDotActive					(u32 position);
-	void setScoreInternal				(u32 value, bool animFirstTime);
+	void setScoreInternal				(u64 value, bool animFirstTime);
 	void reAssignAnim					(u32 idx);
 
-	#define __SCORE_LEN_MAX__	(10)
+	#define __SCORE_LEN_MAX__	(18)
+	enum { MAX_COMMAS = __SCORE_LEN_MAX__ / 3 };
+	CKLBSprite* m_commaSprite[MAX_COMMAS];
+	CKLBNode* m_commaNode[MAX_COMMAS];
+	s32 m_commaWidth, m_commaHeight, m_commaX, m_commaY;
+	int m_commaCount;
+	bool m_useComma;
 	CKLBImageAsset*			m_font			[11];
 	CKLBSplineNode*			m_scoreOldNode	[__SCORE_LEN_MAX__];
 	CKLBSplineNode*			m_scoreNewNode	[__SCORE_LEN_MAX__];
@@ -97,7 +104,7 @@ private:
 
 	s32						m_stepX;
 	s32						m_stepY;
-	u32						m_uiScore;
+	u64						m_uiScore;
 	s32						m_oldNumberPriorityOffset;
 	u8						m_oldScore		[__SCORE_LEN_MAX__];
 	u8						m_default;

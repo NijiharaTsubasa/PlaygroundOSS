@@ -536,7 +536,7 @@ CKLBUIList::setItemMode(int mode, const char * dynamicCallback)
 static long long listItemID(CLuaState& lua, int index)
 {
 	// Preserve decimal string IDs beyond Lua's exact integer range.
-	if (lua.getType(index) == LUA_TSTRING) return strtoll(lua.getString(index), NULL, 10);
+	if (lua.getType(index) == LUA_TSTRING) return (long long)strtoull(lua.getString(index), NULL, 10);
 	return (long long)lua.getDouble(index);
 }
 

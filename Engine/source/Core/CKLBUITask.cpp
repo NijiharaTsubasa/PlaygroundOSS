@@ -34,6 +34,7 @@ const char	*	CKLBUITask::ms_propList[] = {
 
 CKLBUITask::CKLBUITask(TASK_PHASE phase)
 : CKLBLuaPropTask()
+, m_childHost   (NULL)
 , m_phase       (phase)
 , m_initX       (0.0f)
 , m_initY       (0.0f)
@@ -105,7 +106,7 @@ CKLBUITask::registUI(CKLBUITask * pParent, bool result, CKLBTask * pRegParent)
 	}
 
 	if(pParent) {
-		pParent->getNode()->addNode(m_pUINode);
+		pParent->getChildHost()->addNode(m_pUINode);
 	} else {
 		// 親タスクが指定されていない場合は、Root直下につなぐ。
 		CKLBDrawResource& res = CKLBDrawResource::getInstance();

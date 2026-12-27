@@ -3,7 +3,16 @@
 #include "CKLBScriptEnv.h"
 #include "CKLBOSCtrlEvent.h"
 
+#include <algorithm>
+#include <map>
+#include <string>
+
 static CKLBLuaLibMisc libdef(0);
+
+// SIF writes Firebase, Backtrace and AppsFlyer consent flags here and reads
+// AdvertisingIdentifier, not gameplay settings. The OSS build has no such
+// SDKs, so keep preferences in memory only (survive reboot, not process exit).
+static std::map<std::string, std::string> userDefaults;
 
 CKLBLuaLibMisc::CKLBLuaLibMisc(DEFCONST * arrConstDef) : ILuaFuncLib(arrConstDef) {}
 CKLBLuaLibMisc::~CKLBLuaLibMisc() {}
@@ -17,9 +26,9 @@ CKLBLuaLibMisc::addLibrary()
   addFunction("addExtMsg", CKLBLuaLibMisc::addExtMsg);
   addFunction("getGhostPlayerActivity", CKLBLuaLibMisc::getGhostPlayerActivity);
   addFunction("requestExtensionEvent", CKLBLuaLibMisc::requestExtensionEvent);
-  addFunction("AdManager", [](lua_State * L) {
-    // sysCommand accepts a null task as light userdata, not Lua nil.
-    lua_pushlightuserdata(L, NULL);
+  addFunction("getSMode", [](lua_State* L) {
+    // No native location provider yet; do not infer mock location from a Debug build.
+    lua_pushboolean(L, false);
     return 1;
   });
   addFunction("SBP_setUserDefaults", CKLBLuaLibMisc::setBoolUserDefault);
@@ -65,19 +74,22 @@ int CKLBLuaLibMisc::requestExtensionEvent(lua_State * L)
   return 0;
 }
 
-// The OSS build has no analytics, attribution or crash-reporting SDKs.
-// Permission notifications have no recipient; no advertising ID is available.
 int CKLBLuaLibMisc::setBoolUserDefault(lua_State * L)
 {
-  luaL_checkstring(L, 1);
+  if (lua_gettop(L) != 2) { lua_pushboolean(L, 0); return 1; }
+  const char* key = luaL_checkstring(L, 1);
   luaL_checktype(L, 2, LUA_TBOOLEAN);
-  return 0;
+  userDefaults[key] = lua_toboolean(L, 2) ? "TRUE" : "FALSE";
+  lua_pushboolean(L, 1);
+  return 1;
 }
 
 int CKLBLuaLibMisc::getStringUserDefault(lua_State * L)
 {
-  luaL_checkstring(L, 1);
-  lua_pushliteral(L, "");
+  if (lua_gettop(L) != 1) { lua_pushnil(L); return 1; }
+  const auto it = userDefaults.find(luaL_checkstring(L, 1));
+  if (it == userDefaults.end()) lua_pushliteral(L, "");
+  else lua_pushlstring(L, it->second.data(), (std::min)(size_t(64), it->second.size()));
   return 1;
 }
 
@@ -110,7 +122,7 @@ public:
     ~CKLBNotificationManager() {
         for (int i = 0; i < COUNT; ++i) KLBDELETEA(m_callbacks[i]);
     }
-    u32 getClassID() { return CLS_KLBNOTIFICATIONMANAGER; }
+    u32 getClassID() { return CLS_KLBNOTIFICATIONINSTANCE; }
     bool initScript(CLuaState& lua) {
         if (lua.numArgs() != COUNT) return false;
         for (int i = 0; i < COUNT; ++i) {

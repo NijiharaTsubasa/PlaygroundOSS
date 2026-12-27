@@ -50,6 +50,7 @@ s32 CKLBHTTPInterface::HTTPConnectionThread(void * /*hThread*/, void * data)
 
 void CKLBHTTPInterface::download() {
 	m_threadStop = 0;
+	m_transferResult = CURLE_FAILED_INIT;
 	m_pCurl      = curl_easy_init();
 	if(m_pCurl)
 	{
@@ -113,6 +114,7 @@ void CKLBHTTPInterface::download() {
     curl_easy_setopt(m_pCurl, CURLOPT_SSL_VERIFYHOST, 0L);
     curl_easy_setopt(m_pCurl, CURLOPT_SSL_VERIFYPEER, 0L);
 		CURLcode res = curl_easy_perform(m_pCurl);
+		m_transferResult = res;
 		if (res == CURLE_OK) {
 			curl_easy_getinfo (m_pCurl, CURLINFO_RESPONSE_CODE, &m_errorCode);
 			// WARNING : IN THAT ORDER, because of multithreading, flag set LAST, after everything else.
@@ -442,6 +444,7 @@ void CKLBHTTPInterface::reuse() {
 
 void CKLBHTTPInterface::init() {
 	m_errorCode         = -1;
+	m_transferResult    = -1;
 	m_bDataComplete	    = false;
 	m_bDownload         = false;
 	m_pTmpFile          = NULL;

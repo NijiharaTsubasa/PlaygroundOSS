@@ -51,6 +51,7 @@ public:
 	bool gotoNextFile		();
 
 	inline int getFinishedEntry() { return m_finished_entry; }
+	int getError() const { return m_error; }
 
 	// 展開処理
 	bool unCompress(const char * extract_root);
@@ -63,6 +64,8 @@ private:
 	bool	make_directory			(const char * dir_name);
 	bool	CreateDirectoryReflex	(const char * strPath);
 	bool	IsFileExist				(const char * strFilename);
+	void closeEntry();
+	bool fail(int error);
 
 	s32		ThreadExtract			(void * hThread, void * data);
 
@@ -85,6 +88,8 @@ private:
 	int				m_finished_entry;
 
 	bool			m_bReady;
+	bool			m_entryOpen;
+	int				m_error;
 
 	enum {
 		BUF_SIZE = 8192
