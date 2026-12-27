@@ -18,13 +18,16 @@
 #include "CKLBScriptEnv.h"
 #include "CKLBOSCtrlEvent.h"
 #include "CKLBNetAPIKeyChain.h"
-;
+#ifdef _WIN32
+#include "CWin32Widget.h"
+#endif
 enum {
 	UI_WEBVIEW_SETURL,
 	UI_WEBVIEW_GETURL,
     UI_WEBVIEW_SCALESPAGETOFIT,
     UI_WEBVIEW_SETBGCOLOR,      // 背景色の設定
 	UI_WEBVIEW_RESETCALLBACK,
+	UI_WEBVIEW_SET_WHITE_URL,
     
     WEBVIEW_LOCALLINK = 0,
     WEBVIEW_DIDSTARTLOAD,
@@ -38,6 +41,9 @@ static IFactory::DEFCMD cmd[] = {
     {"UI_WEBVIEW_SCALESPAGETOFIT",	UI_WEBVIEW_SCALESPAGETOFIT  },
     {"UI_WEBVIEW_SETBGCOLOR",		UI_WEBVIEW_SETBGCOLOR       },
 	{"UI_WEBVIEW_RESETCALLBACK",	UI_WEBVIEW_RESETCALLBACK    },
+#ifdef _WIN32
+	{"UI_WEBVIEW_SET_WHITE_URL", UI_WEBVIEW_SET_WHITE_URL},
+#endif
     
     {"WEBVIEW_LOCALLINK",       WEBVIEW_LOCALLINK       },
     {"WEBVIEW_DIDSTARTLOAD",    WEBVIEW_DIDSTARTLOAD    },
@@ -78,9 +84,11 @@ enum {
 
 CKLBUIWebArea::CKLBUIWebArea() 
 : CKLBUITask    ()
+, m_text        (NULL)
+, m_width       (0)
+, m_height      (0)
 , m_pWebView    (NULL)
 , m_cmdCallback (NULL)
-, m_text        (NULL)
 {
 	m_newScriptModel = true;
 }
@@ -192,9 +200,17 @@ CKLBUIWebArea::execute(u32 /* deltaT */)
 	}
 
     // WebView がイベントを起こしていたら処理する
+    IWidget * pWidget = m_pWebView->getWidget();
+#ifdef _WIN32
+    // Keep each payload with its widget until this frame, never call Lua from COM.
+    int event;
+    const char *payload;
+    while (pWidget && static_cast<CWin32WebWidget*>(pWidget)->pollEvent(event, payload)) {
+        if (m_cmdCallback) CKLBScriptEnv::getInstance().call_webTask(m_cmdCallback, this, event, payload);
+    }
+#else
     CKLBOSCtrlQueue& osctrl = CKLBOSCtrlQueue::getInstance();
     const OSCTRL * item;
-    IWidget * pWidget = m_pWebView->getWidget();
     
     osctrl.startItem();
     // CLuaState& lua = CKLBLuaEnv::getInstance().getState();
@@ -227,6 +243,7 @@ CKLBUIWebArea::execute(u32 /* deltaT */)
                 break;
         }
     }
+#endif
 }
 
 void
@@ -298,6 +315,15 @@ CKLBUIWebArea::commandUI(CLuaState& lua, int argc, int cmd)
             ret = 1;
         }
         break;
+#ifdef _WIN32
+	case UI_WEBVIEW_SET_WHITE_URL:
+		if (argc != 3 || !m_pWebView->getWidget()) {
+			lua.retBoolean(false);
+		} else {
+			static_cast<CWin32WebWidget*>(m_pWebView->getWidget())->addWhiteURL(lua.getString(3));
+		}
+		break;
+#endif
 	case UI_WEBVIEW_RESETCALLBACK:
 		{
 			if (argc != 3) {

@@ -1,0 +1,13 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Microsoft.Web.WebView2 1.0.2903.40, native Win32 subset bundled with the project. -->
+  <ItemDefinitionGroup>
+    <Lib>
+      <AdditionalDependencies>$(ProjectDir)WebView2\lib\x86\WebView2LoaderStatic.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Lib>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="Platform\WebView\CWin32WebWidget.cpp">
+      <AdditionalIncludeDirectories>$(ProjectDir)WebView2\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemGroup>
+</Project>

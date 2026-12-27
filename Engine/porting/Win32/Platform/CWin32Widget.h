@@ -118,6 +118,7 @@ private:
 class CWin32WebWidget : public CWin32Widget
 {
 	friend class CWin32Platform;
+	friend struct Win32WebViewTest;
 private:
 	CWin32WebWidget(CWin32Platform * pParent);
 	virtual ~CWin32WebWidget();
@@ -126,9 +127,17 @@ public:
 				int x, int y, int width, int height,
 				const char * token, const char * region, const char * client,
 				const char * consumerKey, const char * applicationId, const char * userID);
-
+	int getTextLength() override;
+	bool getText(char *buffer, int capacity) override;
+	bool setText(const char *url) override;
+	void cmd(int command, ...) override;
+	void addWhiteURL(const char *url);
+	bool pollEvent(int& type, const char *&text);
 private:
-	// void redraw();
+	void redraw() override;
+	struct State;
+	struct Owner;
+	Owner *m_browser;
 };
 
 class CWin32MovieWidget : public CWin32Widget

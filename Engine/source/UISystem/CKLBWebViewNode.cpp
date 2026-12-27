@@ -28,7 +28,7 @@ CKLBUIWebView::CKLBUIWebView(bool isPageJump, const char * initialURL,
 , m_height          (0)
 , m_tx              (0)
 , m_ty              (0)
-, m_bgcolor         (0xffffffff)
+, m_bgcolor         (0x00ffffff)
 , m_textLen         (0)
 , m_textBuf         (0)
 {
@@ -88,7 +88,9 @@ CKLBUIWebView::recomputeCustom()
 void 
 CKLBUIWebView::setBgColor(u32 bgalpha, u32 bgcolor)
 {
-    if (nativeInputItem && (bgcolor != m_bgcolor)) {
+    const u32 argb = (bgalpha << 24) | (bgcolor & 0xffffff);
+    if (nativeInputItem && (argb != m_bgcolor)) {
+		m_bgcolor = argb;
 		nativeInputItem->cmd(IWidget::WEB_BGCOLOR_NORMAL, bgalpha, bgcolor);
     }
 }

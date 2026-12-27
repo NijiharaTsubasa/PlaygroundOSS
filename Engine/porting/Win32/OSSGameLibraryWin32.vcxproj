@@ -973,6 +973,7 @@
   <ItemGroup>
     <ResourceCompile Include="res.rc" />
   </ItemGroup>
+  <Import Project="Platform\WebView\WebView2.props" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
