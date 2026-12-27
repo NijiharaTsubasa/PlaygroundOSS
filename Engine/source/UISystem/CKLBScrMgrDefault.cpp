@@ -91,7 +91,8 @@ CKLBScrMgrDefault::getBarPosition()
 void
 CKLBScrMgrDefault::execute(u32 /* deltaT */)
 {
-	if((int)m_posTarget == (int)(m_posNow + 0.05f)) {
+	// The final fractional step may round to the loop length rather than zero.
+	if((int)m_posTarget == (int)loopRound(m_posNow + 0.05f)) {
 		m_posNow    = m_posTarget;
 		m_mvDir     = 0;
 		m_speed     = 0.0f;

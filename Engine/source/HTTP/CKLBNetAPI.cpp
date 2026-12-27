@@ -121,6 +121,8 @@ CKLBNetAPI::execute(u32 deltaT)
 	// Received data second
 	if (m_http->httpRECV() || (m_http->getHttpState() != -1)) {
 		if(m_http->isMaintenance()) {
+			NetworkManager::releaseConnection(m_http);
+			m_http = NULL;
 			CKLBLuaEnv::getInstance().intoMaintenance();
 			return;
 		}

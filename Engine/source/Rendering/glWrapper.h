@@ -42,7 +42,7 @@
 			#define STD_OPENGL
 		#endif
 	#else
-		#ifdef OPENGL2
+		#if defined(OPENGL2) && !defined(_WIN32)
 		#include "GLES2/gl2.h"
 		#include "GLES2/gl2ext.h"
 		// The header file which is not in the Android environment.

@@ -39,7 +39,7 @@ CKLBOGLWrapper::CKLBOGLWrapper():
 	lastElementArrayBuffer	((GLuint)-1),
 	arrayBufferID			((GLuint)-1)
 {
-	//char shaderPatchArray[1000];
+	for (s32 i = 0; i < SAMPLER_COUNT; ++i) resetSampler(i);
 
 	// Vertex arrays is ALWAYS available
 	// in our system.
@@ -461,6 +461,9 @@ void		CKLBOGLWrapper::releaseTexture	(CTexture* texture) {
 		//
 		// Free on GL side.
 		//
+		for (s32 i = 0; i < SAMPLER_COUNT; ++i) {
+			if (samplerUnit[i].texture == texture->texture || samplerUnit[i].texture == texture->textureDoubleBuff) resetSampler(i);
+		}
 		dglDeleteTextures(1, &texture->texture);
 		texture->texture = 0;
 		if (texture->textureDoubleBuff != 0) {
@@ -740,7 +743,7 @@ bool CKLBOGLWrapper::support3DTexture() {
 // Called only with the target texture already bound. Older GL profiles may
 // provide generation through the framebuffer extension or not at all.
 static bool generateMipmaps2D() {
-#if defined(OPENGL2)
+#if defined(OPENGL2) && !defined(STD_OPENGL)
 	dglGenerateMipmap(GL_TEXTURE_2D);
 #elif defined(GL_VERSION_3_0)
 	if (!glGenerateMipmap) return false;
@@ -792,7 +795,6 @@ CTexture*	CKLBOGLWrapper::createTexture	(	s32 width,
 			pTexture->height			= height;
 			pTexture->UPerPixel			= (float)(1.0 / width);
 			pTexture->VPerPixel			= (float)(1.0 / height);
-			pTexture->usageCount		= 0;
 			pTexture->pMaster			= pTexture;
 			pTexture->pParent			= null;
 			pTexture->pChild			= null;
@@ -801,8 +803,16 @@ CTexture*	CKLBOGLWrapper::createTexture	(	s32 width,
 
 			pTexture->activeTexture 	= pTexture->texture;
 
-			pTexture->usageList.init(pTexture);
-			pTexture->usageList.pMgr	= this;
+			if (!reload) {
+				pTexture->usageList.init(pTexture);
+				pTexture->usageList.pMgr = this;
+			} else {
+				// Keep the linked usages held by shader instances across context reload.
+				pTexture->lastSampling = NULL;
+				for (CTextureUsage* item = &pTexture->usageList; item; item = item->pNext) {
+					item->samplingSetupDone = false;
+				}
+			}
 
 			pTexture->format			= pixelFormat;
 
@@ -818,6 +828,9 @@ CTexture*	CKLBOGLWrapper::createTexture	(	s32 width,
 #endif
 				;
 
+#ifdef OPENGL2
+			resetSampler(0);
+#endif
 			for (s32 n=0; n<2; n++) {
 				if ( n == 0) {
 					dglBindTexture(textureTarget, pTexture->texture);
@@ -1470,12 +1483,17 @@ void CKLBOGLWrapper::resetSampler(s32 sampler) {
 }
 
 void CKLBOGLWrapper::assignSampler(CTextureUsage* pTextureInstance, s32 sampler) {
-	GLuint textureID = pTextureInstance->pTexture->pMaster->activeTexture;
-	// Main draw loop setup outside.
-	// dglActiveTexture(GL_TEXTURE0 + sampler);
-
-	
-	if (pTextureInstance->mipmapRequested || samplerUnit[sampler].texture != textureID) {
+	CTexture* master = pTextureInstance->pTexture->pMaster;
+	GLuint textureID = master->activeTexture;
+	// GL stores the sampling parameters on the texture object, not per unit.
+	if (master->lastSampling != pTextureInstance) {
+		master->lastSampling = pTextureInstance;
+		pTextureInstance->samplingSetupDone = false;
+	}
+	if (pTextureInstance->mipmapRequested || samplerUnit[sampler].texture != textureID || !pTextureInstance->samplingSetupDone) {
+#ifdef OPENGL2
+		dglActiveTexture(GL_TEXTURE0 + sampler);
+#endif
 		samplerUnit[sampler].texture = textureID;
 		dglBindTexture(GL_TEXTURE_2D, textureID);
 	}

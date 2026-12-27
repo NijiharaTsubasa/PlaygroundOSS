@@ -1687,7 +1687,15 @@ CKLBUIList::execute(u32 deltaT)
 	m_scrBar.setEnable(m_bModalEnable);
 
 	m_scrBar.execute(deltaT);
-	setPosition(m_scrBar.getPosition());
+	const int scrollPos = m_scrBar.getPosition();
+	if (m_bTaped && m_bLoop && m_listLength > 0) {
+		// Keep the finger origin on the same turn as the displayed position
+		// when the scroll manager crosses the loop seam during a drag.
+		const int delta = scrollPos + m_scrollPos;
+		if (delta > m_listLength / 2) m_defaultPrePos += m_listLength;
+		if (delta < -m_listLength / 2) m_defaultPrePos -= m_listLength;
+	}
+	setPosition(scrollPos);
 	if((m_scrBar.isScrolling()) || (m_force)) {
 		// Disable list item click / events...
 		if((m_enableEvents) || (m_force)) {
@@ -2720,43 +2728,29 @@ CKLBUIList::defaultScroll(void * pData, PAD_ITEM::TYPE type, int dragX, int drag
 		}
 		break;
 	case PAD_ITEM::DRAG:
-		{
-			if ((abs(mvX) + abs(mvY)) >= pList->m_dragDistance) {
-				if(!pList->m_bTaped) {
-					pList->m_defaultPrePos  = -pList->m_scrollPos;
-					pList->m_defaultDragPos = -pList->m_scrollPos;
-					pList->m_bTaped = true;
-					pList->m_scrBar.setCtrlStatus(true);
-				}
-				s32 pos = pList->m_defaultPrePos;
-				if(pList->m_vertical) {
-					pos -= mvY;
-				} else {
-					pos -= mvX;
-				}
-				int dir = (pos > pList->m_defaultDragPos) ? 1 : -1;
-				pList->m_defaultDragPos = pos;	// 前回のpos指定からどちらにドラッグしたかで変わるため。
-				pList->m_scrBar.setPosition(pos, dir);
-				pos = pList->m_scrBar.getPosition();
-				pList->setPosition(pos);
-			}
-		}
-		break;
 	case PAD_ITEM::RELEASE:
 	case PAD_ITEM::CANCEL:
 		{
-			s32 pos = pList->m_defaultPrePos;
-			if(pList->m_vertical) {
-				pos -= mvY;
-			} else {
-				pos -= mvX;
+			if (type == PAD_ITEM::DRAG && abs(mvX) + abs(mvY) < pList->m_dragDistance) break;
+			if (!pList->m_bTaped) {
+				if (type != PAD_ITEM::DRAG) break;
+				pList->m_defaultPrePos = pList->m_defaultDragPos = -pList->m_scrollPos;
+				pList->m_bTaped = true;
+				pList->m_scrBar.setCtrlStatus(true);
 			}
-			int dir = (pos > pList->m_defaultDragPos) ? 1 : -1;
+			const int pos = pList->m_defaultPrePos - (pList->m_vertical ? mvY : mvX);
+			// A loop manager interprets direction as a forced route to the target.
+			// Compare with the actual, eased position, not the previous finger
+			// sample: a pause or slight reversal must not request a full turn.
+			const int current = pList->m_bLoop ? -pList->m_scrollPos : pList->m_defaultDragPos;
+			const int dir = pos > current ? 1 : (pos < current ? -1 : 0);
+			pList->m_defaultDragPos = pos;
 			pList->m_scrBar.setPosition(pos, dir);
-			pos = pList->m_scrBar.getPosition();
-			pList->setPosition(pos);
-			pList->m_bTaped = false;
-			pList->m_scrBar.setCtrlStatus(false);
+			pList->setPosition(pList->m_scrBar.getPosition());
+			if (type != PAD_ITEM::DRAG) {
+				pList->m_bTaped = false;
+				pList->m_scrBar.setCtrlStatus(false);
+			}
 		}
 		break;
 	}

@@ -132,6 +132,7 @@ protected:
 	CKLBRenderCommand*	jump;
 	CKLBRenderCommand*	end;
 	CShaderInstance*	pShaderInstance;
+	u32                 shaderDefinition;
 
 	void				setupShaderParams	();
 
@@ -341,15 +342,17 @@ private:
 
 	struct S_SHADERDEF {
 		CShaderSet*			m_definition;
-		CShader*			m_pixelShader;
+		char*               m_name;
+		u32                 m_users;
+		bool                m_pendingDelete;
 		u8*					m_paramList;
 	};
 
 	struct S_SHADERINSTANCE {
 		S_SHADERINSTANCE*	m_pNext;
 		CShaderInstance*	m_pInstanceShader;
-		u32					m_min;
-		u32					m_max;
+		CKLBRenderState*    m_begin;
+		CKLBRenderState*    m_end;
 		u8*					m_paramList;
 	};
 
@@ -358,7 +361,8 @@ private:
 	S_SHADERDEF			m_shaderDef[SHADER_DEF_MAX];
 	u8					m_stackParam[1000];
 	u8*					m_stackParamFiller;
-	S_SHADERINSTANCE*	m_shaderInstanceList;	// TODO : set NULL at start, delete all when free rendering manager.
+	S_SHADERINSTANCE*	m_shaderInstanceList;
+	CKLBRenderState*    makeShaderCommand(u32 definition, u32 order);
 
 	CShaderInstance*	m_stackShader	[10];
 	u32					m_stackShaderIdx;
@@ -369,8 +373,12 @@ protected:
 	void destroyShaderSystem	();
 	void completeParameter		();
 public:
-	void stackParameter			(const char* name, u8 type, QUALITY_TYPE quality);
-	u32  createShaderDefinition	(const char* shaderCode);
+	bool stackParameter			(const char* name, u8 type, QUALITY_TYPE quality, bool pixel = true);
+	u32  createShaderDefinition	(const char* shaderCode, const char* vertexCode = NULL, const char* name = NULL);
+	u32  findShaderDefinition   (const char* name);
+	CKLBRenderState* createShaderCommand(const char* name, u32 order);
+	void releaseShaderCommand(CKLBRenderState* cmd);
+	s32 shaderParamID(CKLBRenderState* cmd, const char* name, bool pixel, u8 type);
 	void destroyShaderDefinition(u32 shaderDefinition);
 	
 	void* instanceShader		(u32 shaderDefinition, u32 startRange, u32 endRange);

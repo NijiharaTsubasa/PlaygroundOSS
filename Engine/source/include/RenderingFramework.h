@@ -244,6 +244,8 @@ private:
 		u8				dType;
 	};
 
+	SInternalParam* findUniform(SHADER type, s32 uniformID);
+	SInternalParam* findVertex(s32 vertexID);
 	SInternalParam*	paramArrayUniformPixelShader;
 	SInternalParam*	paramArrayUniformVertexShader;
 	SInternalParam* paramArrayVertexVertexShader;
@@ -274,6 +276,9 @@ private:
 	CKLBOGLWrapper*		pMgr;
 	s32*				locationArray;
 	GLuint				programObj;
+#ifdef OPENGL2
+	GLint projectionLocation, useTextureLocation, maskLocation, useMaskLocation, maskUVLocation;
+#endif
 
 	bool				enableTexture;
 	bool				enableColor;
@@ -430,6 +435,8 @@ private:
 	s32				width;
 	s32				height;
 	s32				usageCount;
+	bool            headInUse;
+	CTextureUsage*  lastSampling;
 	u8*				pSWAlphaMap;
 
 	CKLBOGLWrapper*	pMgr;
@@ -685,6 +692,7 @@ private:
 
 class CKLBOGLWrapper {
 	friend class CTextureUsage;
+	friend class CShaderSet;
 public:
 	inline
 	static CKLBOGLWrapper& getInstance() {
@@ -740,7 +748,11 @@ public:
 								CIndexBuffer*		pIndexBuffer,
 								CTextureUsage**		array_pTexture,
 								s32*				uniformID,
-								s32					indexCount);
+								s32					indexCount
+#ifdef OPENGL2
+								, const float* maskUV = NULL
+#endif
+								);
 
 	void			setRenderFrame(CFrame* pFrame = 0);
 	
@@ -798,7 +810,8 @@ private:
 	GLuint			arrayBufferID;
 	void			_glBindBuffer		(GLuint id);
 
-	USampler		samplerUnit[4];
+	enum { SAMPLER_COUNT = 8 }; // ES 2.0 minimum; includes the base and four effect textures.
+	USampler		samplerUnit[SAMPLER_COUNT];
 	s32				frame;
 
 	GLfloat			displayMatrix2D[16];

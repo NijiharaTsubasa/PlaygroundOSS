@@ -778,6 +778,7 @@ public:
 		if (!mesh) {
 			if (m_source) {
 				setRender(m_source);
+				applyBlend();
 				m_source->changeOrder(mgr,old->getOrder());
 				m_source = NULL;
 				mgr.releaseCommand(old);
@@ -792,6 +793,7 @@ public:
 			CKLBDynSprite* spr = mgr.allocateCommandDynSprite(capacity,capacity,old->getOrder());
 			if (!spr) return;
 			setRender(spr);
+			applyBlend();
 			if (m_source) mgr.releaseCommand(old);
 			else m_source = static_cast<CKLBSprite*>(old);
 			m_capacity = capacity;
@@ -849,6 +851,32 @@ void updateClips(CKLBNode* node, const ClipRange* active, Mesh* mask) {
 		}
 	}
 }
+}
+
+void CKLBSWFNode::applyBlend() {
+	// Timeline nodes have no sprite; bitmap and shape leaves have one.
+	if (!m_renderCount || !getRender()) return;
+	SRenderState* state = NULL;
+	if (m_effectiveBlend == 1) {
+		state = CKLBRenderingManager::getInstance().getSpriteBlendState(SRenderState::ADDITIVE);
+	} else if (m_effectiveBlend == 2) {
+		static SRenderState subtract;
+		subtract.setBlendAdvance(SRenderState::S_SRC_ALPHA, SRenderState::D_ONE, SRenderState::REVSUB);
+		state = &subtract;
+	}
+	static_cast<CKLBSprite*>(getRender())->setRenderState(state);
+}
+
+void CKLBSWFNode::updateBlend(u8 inherited, u32 flags) {
+	// A placement without the presence bit keeps the previous local mode.
+	if (flags & 4) m_localBlend = flags & 3;
+	u8 mode = inherited ? inherited : m_localBlend;
+	if (mode == m_effectiveBlend) return;
+	m_effectiveBlend = mode;
+	applyBlend();
+	for (CKLBNode* child = getChild(); child; child = child->getBrother()) {
+		static_cast<CKLBSWFNode*>(child)->updateBlend(mode, 0);
+	}
 }
 
 CKLBNode* CKLBSWFAsset::addMovieB(u16 movieID, u16 layer, SMatrix2D* m, CKLBNode* root, const char** convTable, u32 convCount) {
@@ -1662,7 +1690,8 @@ nextInstruction:
 						u16 movieID			= m_player->m_aStreamInstruction[m_movieCode++];
 						u16 matrixIdx		= m_player->m_aStreamInstruction[m_movieCode++];
 						u16 matrixColIdx	= m_player->m_aStreamInstruction[m_movieCode++];
-						u16 layer			= m_player->m_aStreamInstruction[m_movieCode++];
+						const u32 placement = m_player->m_aStreamInstruction[m_movieCode++];
+						const u16 layer = (u16)placement;
 						u16 clipLayer = 0;
 
 						if (m_player->m_aStreamInstruction[m_movieCode-5] == PLACE_OBJECT_CLIP) {
@@ -1691,6 +1720,7 @@ nextInstruction:
 						klb_assertNull(movie, "Null pointer");
 
 						if (movie) {
+							static_cast<CKLBSWFNode*>(movie)->updateBlend(blendMode(), placement >> 16);
 							// A matrix-only PLACE_OBJECT keeps the existing mask range.
 							if (clipLayer || (movieID != NULL_IDX && static_cast<CKLBSWFNode*>(movie)->m_clipDepth)) {
 								static_cast<CKLBSWFNode*>(movie)->m_clipDepth = clipLayer;

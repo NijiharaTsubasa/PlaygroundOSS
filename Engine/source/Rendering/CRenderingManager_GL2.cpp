@@ -97,13 +97,20 @@ CShader*	CKLBOGLWrapper::createShader(SRenderState::RENDER_MODE mode, SHADER_TYP
 
 // Shaders.
 CShader*	CKLBOGLWrapper::createShader		(const char* source, SHADER_TYPE type, const SParam* listParam) {
+	if (!source) return NULL;
 	CShader* pNewShader = KLBNEW(CShader);
 	if (pNewShader) {
 		GLuint shaderID = dglCreateShader(type == VERTEX_SHADER ? GL_VERTEX_SHADER : GL_FRAGMENT_SHADER);
 		if (shaderID != 0) {
 			GLint compiled;
 
+#ifdef STD_OPENGL
+			// GLSL 1.20 supports ES 2.0 attributes and varyings, but not its precision qualifiers.
+			const char* parts[] = { "#version 120\n#define lowp\n#define mediump\n#define highp\n#line 1\n", source };
+			dglShaderSource(shaderID, 2, parts, null);
+#else
 			dglShaderSource(shaderID, 1, &source, null);
+#endif
 			// Compile the shader
 			dglCompileShader(shaderID);
 			// Check the compile status
@@ -115,9 +122,7 @@ CShader*	CKLBOGLWrapper::createShader		(const char* source, SHADER_TYPE type, co
 				//
 				const SParam* parser = listParam;
 				
-				bool type;
-				
-				if (parser) {
+				if (parser && parser->dType != END_LIST) {
 					s32 uniCount = 0;
 					s32 verCount = 0;
 					while (parser->dType != END_LIST) {
@@ -157,16 +162,14 @@ CShader*	CKLBOGLWrapper::createShader		(const char* source, SHADER_TYPE type, co
 
 					}
 				
-					type							= true;
 				} else {
 					pNewShader->countUniform		= 0;
 					pNewShader->countStreamInfo		= 0;
 					pNewShader->arrayParam			= null;
-					type							= false;
 				}
 
 
-				if ((pNewShader->arrayParam && type) || (!type)) {
+				if (pNewShader->arrayParam || !listParam || listParam->dType == END_LIST) {
 					pNewShader->refCount	= 0;
 					pNewShader->shaderObj	= shaderID;
 					pNewShader->pNext		= this->shaderList;
@@ -174,6 +177,10 @@ CShader*	CKLBOGLWrapper::createShader		(const char* source, SHADER_TYPE type, co
 
 					return pNewShader;
 				}
+			} else {
+				GLchar log[2048] = {};
+				dglGetShaderInfoLog(shaderID, sizeof(log), NULL, log);
+				CPFInterface::getInstance().platform().logging("GLSL %s compilation failed: %s", type == VERTEX_SHADER ? "vertex" : "fragment", log);
 			}
 			dglDeleteShader(shaderID);
 		}
@@ -186,6 +193,7 @@ CShader*	CKLBOGLWrapper::createShader		(const char* source, SHADER_TYPE type, co
 
 // Rendering Shader.
 CShaderSet*	CKLBOGLWrapper::createShaderSet	(CShader* pVertexShader, CShader* pPixelShader) {
+	if (!pVertexShader || !pPixelShader) return NULL;
 	CShaderSet* pNewShaderSet = KLBNEW(CShaderSet);
 	if (pNewShaderSet) {
 		s32 size = pVertexShader->countUniform + pPixelShader->countUniform;
@@ -209,11 +217,10 @@ CShaderSet*	CKLBOGLWrapper::createShaderSet	(CShader* pVertexShader, CShader* pP
 				// Iterate through vertex shader attribute 
 				//
 				s32 iterator = 0;
-				CShader::SInternalParam* pParam = &pVertexShader->arrayParam[pVertexShader->countUniform];
 				while (iterator < pVertexShader->countStreamInfo) {
+					CShader::SInternalParam* pParam = &pVertexShader->arrayParam[pVertexShader->countUniform + iterator];
 					dglBindAttribLocation(progID, iterator, pParam->param.name);	// Actually only associated with vertex.
 					iterator++;
-					pParam++;				
 				}
 
 				dglLinkProgram(progID);
@@ -238,6 +245,11 @@ CShaderSet*	CKLBOGLWrapper::createShaderSet	(CShader* pVertexShader, CShader* pP
 					}
 
 					pNewShaderSet->programObj	= progID;
+					pNewShaderSet->projectionLocation = dglGetUniformLocation(progID, "Projection");
+					pNewShaderSet->useTextureLocation = dglGetUniformLocation(progID, "klbUseTexture");
+					pNewShaderSet->useMaskLocation = dglGetUniformLocation(progID, "klbUseMask");
+					pNewShaderSet->maskLocation = dglGetUniformLocation(progID, "klbMask");
+					pNewShaderSet->maskUVLocation = dglGetAttribLocation(progID, "uv_mask_attr");
 					pNewShaderSet->pNext		= this->shaderSetList;
 					this->shaderSetList			= pNewShaderSet;
 
@@ -252,11 +264,14 @@ CShaderSet*	CKLBOGLWrapper::createShaderSet	(CShader* pVertexShader, CShader* pP
 
 					return pNewShaderSet;
 				}
+				GLchar log[2048] = {};
+				dglGetProgramInfoLog(progID, sizeof(log), NULL, log);
+				CPFInterface::getInstance().platform().logging("GLSL link failed: %s", log);
 				dglDeleteProgram(progID);
 			}
 
 			if (pNewShaderSet->locationArray) {
-				KLBDELETE(pNewShaderSet->locationArray);
+				KLBDELETEA(pNewShaderSet->locationArray);
 			}
 		}
 		KLBDELETE(pNewShaderSet);
@@ -288,7 +303,7 @@ void CKLBOGLWrapper::releaseShader(CShader* pShader) {
 
 	// Free param
 	if (pShader->arrayParam) {
-		KLBDELETE(pShader->arrayParam);
+		KLBDELETEA(pShader->arrayParam);
 	}
 
 	// Delete object
@@ -318,7 +333,7 @@ void CKLBOGLWrapper::releaseShaderSet(CShaderSet* pFullShader) {
 	dglDeleteProgram(pFullShader->programObj);
 
 	if (pFullShader->locationArray) {
-		KLBDELETE(pFullShader->locationArray);
+		KLBDELETEA(pFullShader->locationArray);
 	}
 
 	pFullShader->vertexShader->refCount--;
@@ -343,7 +358,7 @@ void CKLBOGLWrapper::draw(
 			CIndexBuffer*		pIndexBuffer,
 			CTextureUsage**		array_pTexture,
 			s32*				uniformID,
-			s32					indexCount) {
+			s32					indexCount, const float* maskUV) {
 
 	// Force buffer to commit changes if they are VBO and were not updated.
 
@@ -368,13 +383,9 @@ void CKLBOGLWrapper::draw(
 			dglUseProgram(instance->m_pShaderSet->programObj);
 		}
 
-		// Transform matrix
-//		u32 _projectionUniform = dglGetUniformLocation(instance->m_pShaderSet->programObj, "Projection");
-//		dglUniformMatrix4fv(_projectionUniform, 1, 0, displayMatrix2D);
 		m_lastShaderInstance = instance;
 	}
-    u32 _projectionUniform = dglGetUniformLocation(instance->m_pShaderSet->programObj, "Projection");
-    dglUniformMatrix4fv(_projectionUniform, 1, 0, displayMatrix2D);
+	CShaderSet* set = instance->m_pShaderSet;
 
 	//
 	// Process all input for shaders.
@@ -410,7 +421,8 @@ void CKLBOGLWrapper::draw(
 			//
 			// Search in buffer the source mapping the shader input.
 			//
-			s32 vertID = instance->paramArrayVertexVertexShader[count].vertexInfoID;
+			s32 vertID = pParam->vertexInfoID;
+			bool bound = false;
 
 			u32 n=0;
 			while (n < bufferCount) {
@@ -419,7 +431,7 @@ void CKLBOGLWrapper::draw(
 
 				SVertexEntry* pEntries = pBuffer->structure;
 				SVertexEntry* pEntriesEnd = &pEntries[pBuffer->dynCount + pBuffer->vboCount];
-				while ((pEntries->vertexInfoID != vertID) && (pEntries < pEntriesEnd)) {
+				while (pEntries < pEntriesEnd && pEntries->vertexInfoID != vertID) {
 					pEntries++;
 				}
 
@@ -452,9 +464,14 @@ void CKLBOGLWrapper::draw(
 															(pBuffer->strideDyn * sizeof(float)),
 															&(((float*)pBuffer->ptrBuffer)[pEntries->offset + pBuffer->offsetDrawDyn]));
 					}
-					// Break and go to next array.
+					bound = true;
 					break;
 				}
+			}
+			if (!bound) {
+				dglDisableVertexAttribArray(count);
+				if (pParam->dType & COLOR) dglVertexAttrib4f(count, 1, 1, 1, 1);
+				else dglVertexAttrib4f(count, 0, 0, 0, 1);
 			}
 		}
 		count++;
@@ -463,27 +480,28 @@ void CKLBOGLWrapper::draw(
 	//
 	// Process uniform parameters.
 	//
-	count = 0;
 	s32 countTexture = 0;
+	bool useTexture = false;
 	s32* pLocation = instance->m_pShaderSet->locationArray;	// Vertex + Pixel shader.
 
 	for (s32 n=0; n < 2; n++) {
 		CShaderInstance::SInternalParam* pParam;
-		CShaderInstance::SInternalParam* maxVertexUniform;
+		s32 uniformCount;
 		
 		//
 		// Vertex & Pixel Shader. (MUST BE SAME ORDER AS CreateShaderSet !!!)
 		//
 		if (n == 0) {
 			pParam = instance->paramArrayUniformVertexShader;
-			maxVertexUniform = &pParam[pVertexS->countUniform];
+			uniformCount = pVertexS->countUniform;
 		} else {
 			pParam = instance->paramArrayUniformPixelShader;
-			maxVertexUniform = &pParam[instance->m_pShaderSet->pixelShader->countUniform];
+			uniformCount = set->pixelShader->countUniform;
 		}
 
-		while (pParam < maxVertexUniform) {
+		for (s32 i = 0; i < uniformCount; ++i, ++pParam) {
 			s32 location = *pLocation++;
+			if (location < 0 || location == set->projectionLocation) continue;
 			switch (pParam->dType & 0x0F) {
 			case VEC1I:
 				dglUniform1iv(location, 1, (GLint*)(pParam->values));
@@ -509,47 +527,48 @@ void CKLBOGLWrapper::draw(
 			case MMAT4:
 				dglUniformMatrix4fv(location, 1, GL_FALSE, (GLfloat*)(pParam->values));
 				break;
-			case TEX2D:
-				if (pParam->pTexture == NULL) {
-					//
-					// Process texture
-					//
-					CTextureUsage**	pTex	= array_pTexture;
-					if (pTex != null) {
-						s32*			pUniID	= uniformID;
-						while ((*pTex != null) && (pParam->vertexInfoID != *pUniID)) {
-							pTex++;
-							pUniID++;
-						}
-
-						if (*pTex != null) {
-							// Assign texture to texture unit and apply parameters.
-							CTextureUsage* pUsage = *pTex;
-							pUsage->activate(countTexture);
-
-							// Link active texture unit to uniform
-							dglUniform1i(location, countTexture);
-							countTexture++;
-						} else {
-							// klb_assertAlways("Texture attribute is not mapped to a valid texture");
-						}
-					} else {
-						klb_assertAlways("No texture information when shader use texture");
+			case TEX2D: {
+				CTextureUsage* usage = pParam->pTexture;
+				if (!usage && array_pTexture && uniformID) {
+					for (s32 j = 0; array_pTexture[j]; ++j) {
+						if (uniformID[j] == pParam->vertexInfoID) { usage = array_pTexture[j]; break; }
 					}
-				} /*else {
-					// Assign texture to texture unit and apply parameters.
-					CTextureUsage* pUsage = pParam->pTexture;
-					pUsage->activate(countTexture);
-					// Link active texture unit to uniform
-					dglUniform1i(location, countTexture);
-					countTexture++;
-				}*/
-
+				}
+				if (countTexture >= SAMPLER_COUNT) { dglActiveTexture(GL_TEXTURE0); return; }
+				if (usage) {
+					usage->activate(countTexture);
+					useTexture = true;
+				} else if (samplerUnit[countTexture].texture) {
+					dglActiveTexture(GL_TEXTURE0 + countTexture);
+					dglBindTexture(GL_TEXTURE_2D, 0);
+					resetSampler(countTexture);
+				}
+				dglUniform1i(location, countTexture++);
 				break;
 			}
-			pParam++;
+			}
 		}
 	}
+	dglUniformMatrix4fv(set->projectionLocation, 1, GL_FALSE, displayMatrix2D);
+	if (set->useTextureLocation >= 0) dglUniform1i(set->useTextureLocation, useTexture);
+	if (set->maskUVLocation >= 0) {
+		const bool useMask = maskUV && array_pTexture && array_pTexture[0] && array_pTexture[1];
+		if (useMask) {
+			_glBindBuffer(0);
+			dglEnableVertexAttribArray(set->maskUVLocation);
+			dglVertexAttribPointer(set->maskUVLocation, 2, GL_FLOAT, GL_FALSE, 0, maskUV);
+			if (set->maskLocation >= 0 && countTexture < SAMPLER_COUNT) {
+				array_pTexture[1]->activate(countTexture);
+				dglUniform1i(set->maskLocation, countTexture);
+			}
+		} else {
+			dglDisableVertexAttribArray(set->maskUVLocation);
+			dglVertexAttrib2f(set->maskUVLocation, 0, 0);
+		}
+		dglUniform1i(set->useMaskLocation, useMask);
+	}
+	// Upload and atlas code always targets unit zero.
+	dglActiveTexture(GL_TEXTURE0);
 
 	//
 	// Handle Index Buffer & Draw call.

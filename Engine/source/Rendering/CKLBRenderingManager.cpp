@@ -149,8 +149,10 @@ bool CKLBRenderingManager::setup(u16 maxVertexCount, u16 maxIndexCount) {
 	//dglActiveTexture(GL_TEXTURE0);
 	//dglTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
 
+#ifndef OPENGL2
 	dglActiveTexture(GL_TEXTURE1);
 	dglTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+#endif
 	//--------------------------------------------------------------------
 
 	CKLBOGLWrapper&		pOGLMgr
@@ -192,7 +194,13 @@ bool CKLBRenderingManager::setup(u16 maxVertexCount, u16 maxIndexCount) {
 	m_pPShader		= pOGLMgr.createShader(mode, CKLBOGLWrapper::PIXEL_SHADER, paramsShader);
 
 	// Map the shader together.
-	m_pShaderSet	= pOGLMgr.createShaderSet(m_pVShader, m_pPShader);
+	if (m_pVShader && m_pPShader) m_pShaderSet = pOGLMgr.createShaderSet(m_pVShader, m_pPShader);
+	if (!m_pShaderSet) {
+		if (m_pVShader) pOGLMgr.releaseShader(m_pVShader);
+		if (m_pPShader) pOGLMgr.releaseShader(m_pPShader);
+		m_pVShader = m_pPShader = NULL;
+		return false;
+	}
 	// Create instance of shader for param
 	m_pShaderInstance = m_pShaderSet->createInstance();
 	// ----------------------------------------------
@@ -534,204 +542,181 @@ void CKLBRenderingManager::removeFromRendering(CKLBRenderCommand* pRender) {
 }
 
 void CKLBRenderingManager::initShaderSystem() {
-	for (int n=0; n < SHADER_DEF_MAX; n++) {
-		m_shaderDef[n].m_definition		= NULL;
-		m_shaderDef[n].m_paramList		= NULL;
-		m_shaderDef[n].m_pixelShader	= NULL;
-	}
+	memset(m_shaderDef, 0, sizeof(m_shaderDef));
 	m_shaderInstanceList = NULL;
-	m_stackParamFiller	 = m_stackParam;
+	m_stackParamFiller = m_stackParam;
 }
 
 void CKLBRenderingManager::destroyShaderSystem() {
-	CKLBOGLWrapper&		pOGLMgr	= CKLBOGLWrapper::getInstance();
-	S_SHADERINSTANCE* pShader = m_shaderInstanceList;
-	while (pShader) {
-		S_SHADERINSTANCE* pNext = pShader->m_pNext;
-		// Do not : KLBDELETEA(pShader->m_paramList);  Simple cache here.
-		KLBDELETE(pShader);
-		// Shader Instance shader freed by Definition.
-		pShader = pNext;
+	// Render commands have already been removed by _release().
+	while (m_shaderInstanceList) {
+		S_SHADERINSTANCE* item = m_shaderInstanceList;
+		m_shaderInstanceList = item->m_pNext;
+		KLBDELETE(item);
 	}
-	m_shaderInstanceList = NULL;
-
-	for (int n=0; n < SHADER_DEF_MAX; n++) {
-		if (m_shaderDef[n].m_definition) {
-			pOGLMgr.releaseShaderSet(m_shaderDef[n].m_definition);
-		}
-		KLBDELETEA(m_shaderDef[n].m_paramList);
-		m_shaderDef[n].m_definition		= NULL;
-		m_shaderDef[n].m_paramList		= NULL;
-		m_shaderDef[n].m_pixelShader	= NULL;
+	for (u32 n=0; n<SHADER_DEF_MAX; ++n) {
+		m_shaderDef[n].m_users = 0;
+		destroyShaderDefinition(n);
 	}
 }
 
-void CKLBRenderingManager::stackParameter(const char* name, u8 type, QUALITY_TYPE quality) {
-	u32 strLen = strlen(name) + 1;
-	klb_assert(strLen < 256, "Shader Param less than 255 char");
-	m_stackParamFiller[0] = type;		// Param Type
-	m_stackParamFiller[1] = strLen;		// String Size
-	m_stackParamFiller[2] = 0;			// Mapped Index
-	m_stackParamFiller[3] = (u8)quality;
-	m_stackParamFiller += 4;
-
-	// Copy C String after size and param.
-	memcpy(m_stackParamFiller, name, strLen);
-	m_stackParamFiller += strLen;
+bool CKLBRenderingManager::stackParameter(const char* name, u8 type, QUALITY_TYPE quality, bool pixel) {
+	// Each record stores type, name length, uniform id, stage/precision and name.
+	if (!name || !*name) return false;
+	size_t len = strlen(name)+1;
+	if (len > 255 || size_t(m_stackParamFiller-m_stackParam)+len+8 > sizeof(m_stackParam)) return false;
+	u8* rec = m_stackParamFiller;
+	rec[0] = type;
+	rec[1] = (u8)len;
+	rec[2] = 0;
+	rec[3] = (pixel ? 0x80 : 0) | (quality & 3);
+	memcpy(rec+4, name, len);
+	m_stackParamFiller += 4+len;
+	return true;
 }
 
 void CKLBRenderingManager::completeParameter() {
-	m_stackParamFiller[0] = 0;
-	m_stackParamFiller[1] = 0;
-	m_stackParamFiller[2] = 0;
-	m_stackParamFiller[3] = 0;
+	memset(m_stackParamFiller, 0, 4);
 	m_stackParamFiller += 4;
 }
 
-u32 CKLBRenderingManager::createShaderDefinition(const char* shaderCode) {
-
-#ifdef OPENGL2
-	CKLBOGLWrapper&		pOGLMgr	= CKLBOGLWrapper::getInstance();
-	// 10 Param Max on stack.
-	SParam paramsShader[10] = {
-		// Name				Uniform?	StreamID	Data Type
-		//								or
-		//								UniformID
-		{	"texture"		,true		,1			,TEX2D    | TEXTURE },	// Index 0
-	};
-
-	completeParameter();
-
-	//
-	// Copy Byte Stream Parameters.
-	//
-	int lenArray	= m_stackParamFiller - m_stackParam;
-	// COPY FIRST.
-	u8* pParam		= KLBNEWA(u8,lenArray);
-	if (!pParam) {
-		return NULL_IDX;
+u32 CKLBRenderingManager::findShaderDefinition(const char* name) {
+	for (u32 i=0; name && i<SHADER_DEF_MAX; ++i) {
+		if (m_shaderDef[i].m_name && !m_shaderDef[i].m_pendingDelete && !strcmp(name,m_shaderDef[i].m_name)) return i;
 	}
-	memcpy(pParam, m_stackParam, lenArray);
-
-	//
-	// Parse Byte Stream Parameter to build the shader.
-	//
-	SParam pTmpStruct;
-	u8* pParamStream = pParam;
-	int streamID = 1;	// "texture" is first.
-	while (pParamStream[1]!=0) {								// Name Length
-		pTmpStruct.name					= (const char*)&pParamStream[3];
-		pTmpStruct.isUniform			= true;
-		pTmpStruct.vertexORuniformID	= streamID + 1;
-		pTmpStruct.dType				= pParamStream[0];
-		pParamStream[2]					= streamID + 1;
-
-		paramsShader[streamID++]		= pTmpStruct;
-		pParamStream += pParamStream[1] + 3;						// Go to next item (3+String)
-	}
-
-	// Close List
-	paramsShader[streamID].name					= "";
-	paramsShader[streamID].isUniform			= false;
-	paramsShader[streamID].vertexORuniformID	= 0;
-	paramsShader[streamID].dType				= END_LIST;
-	
-	// Reset param stream buffer.
-	m_stackParamFiller	 = m_stackParam;
-
-	CShader*			pixelShader		= pOGLMgr.createShader(shaderCode, CKLBOGLWrapper::PIXEL_SHADER, paramsShader);
-	CShaderSet*			shaderSet		= NULL;
-	if (pixelShader) {
-		// Map the shader together.
-		shaderSet	= pOGLMgr.createShaderSet(m_pVShader, pixelShader);
-		if (shaderSet) {
-			for (int n=0; n < SHADER_DEF_MAX; n++) {
-				if (!m_shaderDef[n].m_definition) {
-					m_shaderDef[n].m_definition		= shaderSet;
-					m_shaderDef[n].m_pixelShader	= pixelShader;
-					m_shaderDef[n].m_paramList		= pParam;
-
-					return n;
-				}
-			}
-			pOGLMgr.releaseShaderSet(shaderSet);
-		}
-		pOGLMgr.releaseShader(pixelShader);
-	}
-#else
-	klb_assertAlways("OpenGL 1.1 Profile does not support shader APIs");
-#endif
 	return NULL_IDX;
 }
 
-void CKLBRenderingManager::destroyShaderDefinition(u32 shaderDefinition) {
-	if (!m_shaderDef[shaderDefinition].m_definition) {
-		CKLBOGLWrapper&		pOGLMgr	= CKLBOGLWrapper::getInstance();
-
-		KLBDELETEA(m_shaderDef[shaderDefinition].m_paramList);
-		m_shaderDef[shaderDefinition].m_paramList = NULL;
-
-		pOGLMgr.releaseShaderSet(m_shaderDef[shaderDefinition].m_definition);
-		pOGLMgr.releaseShader(m_shaderDef[shaderDefinition].m_pixelShader);
-		m_shaderDef[shaderDefinition].m_definition	= NULL;
-		m_shaderDef[shaderDefinition].m_pixelShader = NULL;
+u32 CKLBRenderingManager::createShaderDefinition(const char* ps, const char* vs, const char* name) {
+	completeParameter();
+	const size_t len = m_stackParamFiller-m_stackParam;
+	m_stackParamFiller = m_stackParam;
+#ifdef OPENGL2
+	u32 id = findShaderDefinition(name);
+	if (id != NULL_IDX) return id;
+	for (id=0; id<SHADER_DEF_MAX && m_shaderDef[id].m_definition; ++id) {}
+	if (id == SHADER_DEF_MAX) return NULL_IDX;
+	// Keep names alive as long as the shader (the GL wrapper borrows them).
+	u8* data = KLBNEWA(u8, len + (name ? strlen(name)+1 : 0));
+	if (!data) return NULL_IDX;
+	memcpy(data,m_stackParam,len);
+	SParam vert[36] = {{"pos_attr",false,1,VEC2|VERTEX},{"uv_attr",false,2,VEC2|TEXTURE},{"col_attr",false,3,VEC4BYTE|COLOR}};
+	SParam frag[34] = {{"texture",true,1,TEX2D|TEXTURE}};
+	int nv=3, nf=1;
+	for (u8* r=data; r[1]; r+=4+r[1]) {
+		bool pixel = (r[3]&0x80)!=0;
+		if (pixel ? nf>=33 : nv>=35) { KLBDELETEA(data); return NULL_IDX; }
+		r[2] = (u8)(pixel ? nf+1 : nv-2);
+		SParam& param = pixel ? frag[nf++] : vert[nv++];
+		param.name = (const char*)(r+4);
+		param.isUniform = true;
+		param.vertexORuniformID = r[2];
+		param.dType = r[0];
 	}
+	vert[nv].dType = frag[nf].dType = END_LIST;
+	CKLBOGLWrapper& gl = CKLBOGLWrapper::getInstance();
+	CShader* v = vs ? gl.createShader(vs, CKLBOGLWrapper::VERTEX_SHADER, vert) : m_pVShader;
+	CShader* f = ps ? gl.createShader(ps, CKLBOGLWrapper::PIXEL_SHADER, frag) : m_pPShader;
+	CShaderSet* set = v && f ? gl.createShaderSet(v,f) : NULL;
+	if (!set) {
+		if (vs && v) gl.releaseShader(v);
+		if (ps && f) gl.releaseShader(f);
+		KLBDELETEA(data);
+		return NULL_IDX;
+	}
+	S_SHADERDEF& def = m_shaderDef[id];
+	def.m_definition = set;
+	def.m_paramList = data;
+	if (name) { def.m_name = (char*)data+len; strcpy(def.m_name,name); }
+	return id;
+#else
+	return NULL_IDX;
+#endif
 }
 
-// Instance Slot
-void* CKLBRenderingManager::instanceShader(u32 shaderDefinition, u32 startRange, u32 endRange) {
-	//
-	klb_assert(startRange < endRange,						"Invalid Range");
-	klb_assert(shaderDefinition < SHADER_DEF_MAX,			"Invalid Shader Index");
-
-	S_SHADERINSTANCE* pInst = m_shaderInstanceList;
-	while (pInst) {
-		if (!(((pInst->m_min > startRange) && (pInst->m_max < endRange)) ||
-			  ((pInst->m_min < startRange) && (pInst->m_max > endRange)))) {
-			klb_assertAlways("Invalid Ranges");
-			return NULL;
-		}
-		pInst = pInst->m_pNext;
-	}
-
-	pInst = KLBNEW(S_SHADERINSTANCE);
-	
-	CKLBRenderState* pStartState = this->allocateCommandState();
-	CKLBRenderState* pEndState   = this->allocateCommandState();
-
-
-	if (pInst && pStartState && pEndState && m_shaderDef[shaderDefinition].m_definition) {
-		pInst->m_pInstanceShader = m_shaderDef[shaderDefinition].m_definition->createInstance();
-		if (pInst->m_pInstanceShader) {
-			pStartState->setUse(false, false, pInst->m_pInstanceShader);
-			pEndState->setUse(false,false,NULL);
-			pEndState->m_commandType = RENDERCOMMAND_UNSETSHADER;
-
-			// Shader Registered.
-			pInst->m_paramList		= m_shaderDef[shaderDefinition].m_paramList;
-			pInst->m_pNext			= m_shaderInstanceList;
-			m_shaderInstanceList	= pInst;
-
-			// Setup Start & End
-			this->addToRendering(pStartState, startRange);
-			this->addToRendering(pEndState, endRange);
-
-			return pInst;
-		}
-	}
-
-	// Handle Error.
-	KLBDELETE(pInst);
-	if (pStartState)	{ this->releaseCommand(pStartState);	}
-	if (pEndState)		{ this->releaseCommand(pEndState);		}
-
-	return NULL;
+void CKLBRenderingManager::destroyShaderDefinition(u32 id) {
+	if (id>=SHADER_DEF_MAX || !m_shaderDef[id].m_definition) return;
+	S_SHADERDEF& def = m_shaderDef[id];
+	if (def.m_users) { def.m_pendingDelete = true; return; }
+	CKLBOGLWrapper::getInstance().releaseShaderSet(def.m_definition);
+	KLBDELETEA(def.m_paramList);
+	memset(&def,0,sizeof(def));
 }
 
-void CKLBRenderingManager::removeShader(void* /*instanceShader*/) {
+CKLBRenderState* CKLBRenderingManager::makeShaderCommand(u32 id, u32 order) {
+	if (order == 0xffffffff) return NULL;
+	CKLBRenderState* cmd = allocateCommandState();
+	if (!cmd) return NULL;
+	cmd->m_uiOrder = order;
+	cmd->shaderDefinition = id;
+	if (id == NULL_IDX) {
+		cmd->m_commandType = RENDERCOMMAND_UNSETSHADER;
+	} else {
+		S_SHADERDEF& def = m_shaderDef[id];
+		CShaderInstance* instance = def.m_definition->createInstance();
+		if (!instance) { releaseCommand(cmd); return NULL; }
+		cmd->setUse(false,false,instance);
+		++def.m_users;
+	}
+	return cmd;
+}
 
-	// TODO.	
+CKLBRenderState* CKLBRenderingManager::createShaderCommand(const char* name, u32 order) {
+	u32 id = findShaderDefinition(name);
+	if (name && id == NULL_IDX) return NULL;
+	return makeShaderCommand(id,order);
+}
 
+void CKLBRenderingManager::releaseShaderCommand(CKLBRenderState* cmd) {
+	if (!cmd) return;
+	u32 id = cmd->shaderDefinition;
+	if (id < SHADER_DEF_MAX) {
+		S_SHADERDEF& def = m_shaderDef[id];
+		def.m_definition->releaseInstance(cmd->getShader());
+		if (!--def.m_users && def.m_pendingDelete) destroyShaderDefinition(id);
+	}
+	releaseCommand(cmd);
+}
+
+s32 CKLBRenderingManager::shaderParamID(CKLBRenderState* cmd,const char* name,bool pixel,u8 type) {
+	if (!cmd || !name || cmd->shaderDefinition>=SHADER_DEF_MAX) return -1;
+	for (u8* r=m_shaderDef[cmd->shaderDefinition].m_paramList; r[1]; r+=4+r[1]) {
+		if (r[0]==type && ((r[3]&0x80)!=0)==pixel && !strcmp(name,(const char*)(r+4))) return r[2];
+	}
+	return -1;
+}
+
+// Native range API and UI tasks use the same render commands.
+void* CKLBRenderingManager::instanceShader(u32 id,u32 startRange,u32 endRange) {
+	if (startRange>=endRange || id>=SHADER_DEF_MAX || !m_shaderDef[id].m_definition) return NULL;
+	S_SHADERINSTANCE* inst = KLBNEW(S_SHADERINSTANCE);
+	if (!inst) return NULL;
+	inst->m_begin = makeShaderCommand(id,startRange);
+	inst->m_end = makeShaderCommand(NULL_IDX,endRange);
+	if (!inst->m_begin || !inst->m_end) {
+		releaseShaderCommand(inst->m_begin);
+		releaseShaderCommand(inst->m_end);
+		KLBDELETE(inst);
+		return NULL;
+	}
+	inst->m_pInstanceShader = inst->m_begin->getShader();
+	inst->m_paramList = m_shaderDef[id].m_paramList;
+	inst->m_pNext = m_shaderInstanceList;
+	m_shaderInstanceList = inst;
+	addToRendering(inst->m_begin,startRange);
+	addToRendering(inst->m_end,endRange);
+	return inst;
+}
+
+void CKLBRenderingManager::removeShader(void* instance) {
+	S_SHADERINSTANCE** link = &m_shaderInstanceList;
+	while (*link && *link != instance) link = &(*link)->m_pNext;
+	if (!*link) return;
+	S_SHADERINSTANCE* inst = *link;
+	*link = inst->m_pNext;
+	releaseShaderCommand(inst->m_begin);
+	releaseShaderCommand(inst->m_end);
+	KLBDELETE(inst);
 }
 
 u32 searchID(u8* stream, const char* name) {
@@ -799,6 +784,17 @@ void CKLBRenderingManager::addToRendering(CKLBRenderCommand* pRender, u32 index)
 	// Object inserted BEFORE insertPoint.
 	//
 
+	// Shader boundaries precede sprites of the same order, regardless of the
+	// direction of the insertion search or the order of scene reconstruction.
+	if (pRender->m_commandType & (RENDERCOMMAND_SETSHADER|RENDERCOMMAND_UNSETSHADER)) {
+		while (pInsertPoint->m_pPrev && pInsertPoint->m_pPrev->m_uiOrder == index) pInsertPoint = pInsertPoint->m_pPrev;
+	}
+	if (!(pRender->m_commandType & RENDERCOMMAND_UNSETSHADER)) {
+		while (pInsertPoint->m_uiOrder == index && (pInsertPoint->m_commandType & RENDERCOMMAND_UNSETSHADER)) pInsertPoint = pInsertPoint->m_pNext;
+	}
+	if (pRender->m_commandType & RENDERCOMMAND_SPRITE) {
+		while (pInsertPoint->m_uiOrder == index && (pInsertPoint->m_commandType & RENDERCOMMAND_SETSHADER)) pInsertPoint = pInsertPoint->m_pNext;
+	}
 	// Beginning of list
 	if (pInsertPoint->m_pPrev == NULL) {
 		pRender->m_pNext			= this->m_pListStart;
@@ -859,6 +855,7 @@ void CKLBRenderingManager::emitDrawCall(	u16*			pIndexCounter,
 	// Scissor commands are independent of the sprite blend overrides.
 	if (!m_pBatchBlend || m_pCurrState != &state) pOGLMgr.applyState(m_pCurrState);
 
+#ifndef OPENGL2
 	if (pTexture2 != g_textureMask) {
 
 		dglActiveTexture(GL_TEXTURE1);
@@ -881,6 +878,7 @@ void CKLBRenderingManager::emitDrawCall(	u16*			pIndexCounter,
 		dglClientActiveTexture(GL_TEXTURE0);
 		g_textureMask = pTexture2;
 	}
+#endif
 
 	if (indexCount) {
 
@@ -888,19 +886,9 @@ void CKLBRenderingManager::emitDrawCall(	u16*			pIndexCounter,
 		m_pVerBuffer->setDrawOffset(*offsetVertex);
 		m_pColBuffer->setDrawOffset(*offsetVertex);
 
-		// For now texture is only one texture.
-		CTextureUsage* pArrTexture[2];
-		s32 idUniform[2];
-		pArrTexture			[0]		= pTextureUsage;
-		idUniform			[0]		= 1;
-		/*
-		pArrTexture			[1]		= pTexture2;
-		idUniform			[1]		= 2;
-		*/
-
-		//
-		// Trick to support
-		//
+		CTextureUsage* pArrTexture[3] = { m_useTextures ? pTextureUsage : NULL, pTexture2, NULL };
+		s32 idUniform[3] = {1,2,0};
+#ifndef OPENGL2
 		if (pTextureUsage && m_useTextures) {
 			if (g_useTextureLast == false) {
 				dglEnable(GL_TEXTURE_2D);
@@ -913,7 +901,6 @@ void CKLBRenderingManager::emitDrawCall(	u16*			pIndexCounter,
 			}
 		}
 
-#ifndef OPENGL2
 		if (!m_useColor) {
 			if (g_useColorLast == true) {
 				dglDisableClientState(GL_COLOR_ARRAY);
@@ -937,11 +924,19 @@ void CKLBRenderingManager::emitDrawCall(	u16*			pIndexCounter,
 		pOGLMgr.draw(	m_callMode,
 						m_pCurrShader,
 						arrBuff,
+#ifdef OPENGL2
+						m_useColor ? 2 : 1,
+#else
 						2,
+#endif
 						m_pIdxBuffer,
 						pArrTexture,
 						idUniform, 
-						indexCount);
+						indexCount
+#ifdef OPENGL2
+						, m_maskUVPtr
+#endif
+						);
 
 		*pIndexCounter = 0;
 	#ifdef DEBUG_PERFORMANCE
@@ -1221,6 +1216,7 @@ void CKLBRenderingManager::drawOverdraw() {
 #endif
 	float* ptrUVMask	= m_maskUVPtr;
 
+#ifndef OPENGL2
 	dglActiveTexture(GL_TEXTURE1);
 	dglClientActiveTexture(GL_TEXTURE1);
 	dglDisable(GL_TEXTURE_2D);
@@ -1229,6 +1225,7 @@ void CKLBRenderingManager::drawOverdraw() {
 	dglActiveTexture(GL_TEXTURE0);
 	dglClientActiveTexture(GL_TEXTURE0);
 	g_textureMask = NULL;
+#endif
 
 	// force White fill.
 	dglClearColor(1.0f,1.0f,1.0f,1.0f);
@@ -1377,7 +1374,7 @@ void CKLBRenderingManager::drawOverdraw() {
 					m_pCurrState	= pRCom->getState();
 				}
 
-				if (cmdType & RENDERCOMMAND_SETSHADER) {
+				if ((cmdType & RENDERCOMMAND_SETSHADER) && m_stackShaderIdx < sizeof(m_stackShader)/sizeof(*m_stackShader)) {
 					m_stackShader[m_stackShaderIdx++] = m_pCurrShader;
 					m_pCurrShader	= pRCom->getShader();
 				}
@@ -1392,7 +1389,7 @@ void CKLBRenderingManager::drawOverdraw() {
 				if (cmdType & RENDERCOMMAND_CHANGETARGET) {
 				}
 
-				if (cmdType & RENDERCOMMAND_UNSETSHADER) {
+				if ((cmdType & RENDERCOMMAND_UNSETSHADER) && m_stackShaderIdx) {
 					m_pCurrShader	= m_stackShader[--m_stackShaderIdx];
 				}
 
@@ -1483,6 +1480,7 @@ void CKLBRenderingManager::draw() {
 #endif
 	float* ptrUVMask	= m_maskUVPtr;
 
+#ifndef OPENGL2
 	dglActiveTexture(GL_TEXTURE1);
 	dglClientActiveTexture(GL_TEXTURE1);
 	dglDisable(GL_TEXTURE_2D);
@@ -1491,6 +1489,7 @@ void CKLBRenderingManager::draw() {
 	dglActiveTexture(GL_TEXTURE0);
 	dglClientActiveTexture(GL_TEXTURE0);
 	g_textureMask = NULL;
+#endif
 
 	// OPTIMIZE RP : have mecanism to remember FOR EACH draw call (render state change)
 	//						avoid buffer shift in first draw call to impact further draw calls. (ie layers)
@@ -1653,7 +1652,7 @@ void CKLBRenderingManager::draw() {
 					m_pCurrState	= pRCom->getState();
 				}
 
-				if (cmdType & RENDERCOMMAND_SETSHADER) {
+				if ((cmdType & RENDERCOMMAND_SETSHADER) && m_stackShaderIdx < sizeof(m_stackShader)/sizeof(*m_stackShader)) {
 					m_stackShader[m_stackShaderIdx++] = m_pCurrShader;
 					m_pCurrShader	= pRCom->getShader();
 				}
@@ -1668,7 +1667,7 @@ void CKLBRenderingManager::draw() {
 				if (cmdType & RENDERCOMMAND_CHANGETARGET) {
 				}
 
-				if (cmdType & RENDERCOMMAND_UNSETSHADER) {
+				if ((cmdType & RENDERCOMMAND_UNSETSHADER) && m_stackShaderIdx) {
 					m_pCurrShader	= m_stackShader[--m_stackShaderIdx];
 				}
 

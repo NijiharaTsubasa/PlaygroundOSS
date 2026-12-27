@@ -70,15 +70,15 @@ CShaderInstance* CShaderSet::createInstance() {
 		if (err != false) {
 			// free arrays
 			if (pNewInstance->paramArrayUniformPixelShader) {
-				KLBDELETE(pNewInstance->paramArrayUniformPixelShader);
+				KLBDELETEA(pNewInstance->paramArrayUniformPixelShader);
 			}
 
 			if (pNewInstance->paramArrayUniformVertexShader) {
-				KLBDELETE(pNewInstance->paramArrayUniformVertexShader);
+				KLBDELETEA(pNewInstance->paramArrayUniformVertexShader);
 			}
 
 			if (pNewInstance->paramArrayVertexVertexShader) {
-				KLBDELETE(pNewInstance->paramArrayVertexVertexShader);
+				KLBDELETEA(pNewInstance->paramArrayVertexVertexShader);
 			}
 
 			KLBDELETE(pNewInstance);
@@ -88,7 +88,8 @@ CShaderInstance* CShaderSet::createInstance() {
 			// Copy all params to instance.
 			//
 			CShaderInstance::SInternalParam* pParam = pNewInstance->paramArrayVertexVertexShader;			
-			CShader::SInternalParam* pSrc = &this->vertexShader->arrayParam[this->vertexShader->countUniform];
+			CShader::SInternalParam* pSrc = this->vertexShader->arrayParam;
+			if (pSrc) pSrc += this->vertexShader->countUniform;
 			for (s32 n=0; n < this->vertexShader->countStreamInfo; n++) {
 				pParam->dType						= pSrc->param.dType;
 				pParam->isConstantifiedOrUniform	= false;	// Vertex by default.
@@ -133,18 +134,7 @@ CShaderInstance* CShaderSet::createInstance() {
 }
 
 void CShaderSet::releaseAllInstances() {
-	CShaderInstance* p = this->pInstances;
-	while (p) {
-		CShaderInstance* pNext = p->pNext;
-
-		if (p->paramArrayUniformPixelShader)	{	KLBDELETE(p->paramArrayUniformPixelShader);		}
-		if (p->paramArrayUniformVertexShader)	{	KLBDELETE(p->paramArrayUniformVertexShader);		}
-		if (p->paramArrayVertexVertexShader)	{	KLBDELETE(p->paramArrayVertexVertexShader);		}
-
-		KLBDELETE(p);
-		p = pNext;
-	}
-	this->pInstances = null;
+	while (pInstances) releaseInstance(pInstances);
 }
 
 void CShaderSet::releaseInstance(CShaderInstance* pInstance) {
@@ -164,9 +154,15 @@ void CShaderSet::releaseInstance(CShaderInstance* pInstance) {
 		pPrev->pNext = p->pNext;
 	}
 
-	if (p->paramArrayUniformPixelShader)	{	KLBDELETE(p->paramArrayUniformPixelShader);	}
-	if (p->paramArrayUniformVertexShader)	{	KLBDELETE(p->paramArrayUniformVertexShader);	}
-	if (p->paramArrayVertexVertexShader)	{	KLBDELETE(p->paramArrayVertexVertexShader);	}
+	if (pMgr->m_lastShaderInstance == p) {
+		pMgr->m_lastShaderInstance = NULL;
+#ifdef OPENGL2
+		dglUseProgram(0);
+#endif
+	}
+	KLBDELETEA(p->paramArrayUniformPixelShader);
+	KLBDELETEA(p->paramArrayUniformVertexShader);
+	KLBDELETEA(p->paramArrayVertexVertexShader);
 
 	KLBDELETE(p);
 }

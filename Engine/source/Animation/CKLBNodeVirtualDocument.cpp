@@ -724,6 +724,13 @@ struct ParsedText {
 					continue;
 				}
 			}
+			// Splitting CRLF on LF can leave a CR before the label's padding.
+			// Keep the padding, but don't count a phantom line for alignment.
+			if (*p == '\r') {
+				const char* next = p + 1;
+				while (*next == ' ' || *next == '\t') ++next;
+				if (!*next) { ++p; continue; }
+			}
 			if (*p == '\r' || *p == '\n' || (*p == '\\' && p[1] == 'n')) {
 				p += (*p == '\\' || (*p == '\r' && p[1] == '\n')) ? 2 : 1;
 				lines.push_back(ParsedLine());

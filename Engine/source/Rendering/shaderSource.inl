@@ -74,6 +74,8 @@
 	// ------------------------------------------------------------------
 	
 	const static char sh_vertColTexture[] =
+		"attribute mediump vec2 uv_mask_attr;\n"
+		"varying mediump vec2 mask_var;\n"
 		"uniform mat4 Projection;\n"
 		"attribute highp vec2 pos_attr;\n"
 		"attribute mediump vec2 uv_attr;\n"
@@ -84,16 +86,23 @@
 		"{\n"
 		"    gl_Position = Projection * vec4(pos_attr, 0.0, 1.0);\n"
 		"    col_var = col_attr;\n"
+		"    mask_var = uv_mask_attr;\n"
 		"	 uv_var  = uv_attr;\n"
 		"}";
 
 	const static char sh_fragColTexture[] =
+		"varying mediump vec2 mask_var;\n"
+		"uniform bool klbUseTexture;\n"
+		"uniform bool klbUseMask;\n"
+		"uniform lowp sampler2D klbMask;\n"
 		"varying lowp vec4 col_var;\n"
 		"varying mediump vec2 uv_var;\n"
 		"uniform lowp sampler2D texture;\n"
 		"void main()\n"
 		"{\n"
-		"	gl_FragColor  = texture2D(texture,uv_var) * col_var;\n"
+		"    gl_FragColor = col_var;\n"
+		"    if (klbUseTexture) gl_FragColor *= texture2D(texture,uv_var);\n"
+		"    if (klbUseMask) gl_FragColor *= texture2D(klbMask,mask_var);\n"
 		"}";
 
 	// ------------------------------------------------------------------
@@ -102,6 +111,8 @@
 
 	// float "power"
 	const static char sh_brightNessVS[] =
+		"attribute mediump vec2 uv_mask_attr;\n"
+		"varying mediump vec2 mask_var;\n"
 		"uniform mat4 Projection;\n"
 		"attribute highp vec2 pos_attr;\n"
 		"attribute mediump vec2 uv_attr;\n"
@@ -113,6 +124,7 @@
 		"{\n"
 		"    gl_Position = Projection * vec4(pos_attr, 0.0, 1.0);\n"
 		"    col_var = col_attr * power;\n"
+		"    mask_var = uv_mask_attr;\n"
 		"	 uv_var  = uv_attr;\n"
 		"}";
 	

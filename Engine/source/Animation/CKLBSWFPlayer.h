@@ -90,8 +90,15 @@ class SWFBitmap;
 // Both a shape and a nested timeline can be placed as a clip layer.
 class CKLBSWFNode : public CKLBNode {
 public:
-	CKLBSWFNode() : m_clipDepth(0) {}
+	CKLBSWFNode() : m_clipDepth(0), m_localBlend(0), m_effectiveBlend(0) {}
 	u16 m_clipDepth;
+	void updateBlend(u8 inherited, u32 flags);
+	u8 blendMode() const { return m_effectiveBlend; }
+protected:
+	void applyBlend();
+private:
+	u8 m_localBlend;
+	u8 m_effectiveBlend;
 };
 
 /*!

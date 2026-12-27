@@ -45,74 +45,38 @@ void CShaderInstance::updateByController(CController* pSrc) {
 	}
 }*/
 
-void CShaderInstance::setUniformTexture(SHADER type, s32 uniformID, CTextureUsage*	pTextureUsage) {
-	SInternalParam* pArray;
-
-	if (type == VERTEX_SHADER) {
-		pArray = this->paramArrayUniformVertexShader;
-	} else {
-		pArray = this->paramArrayUniformPixelShader;
-	}
-
-	while (pArray->vertexInfoID != uniformID) {
-		pArray++;
-	}
-
-	// TODO assert invalid uniform ID
-
-	switch (pArray->dType) {
-	case TEX2D:
-		pArray->pTexture = pTextureUsage;
-		break;
-	default:
-		break;
-	}
+CShaderInstance::SInternalParam* CShaderInstance::findUniform(SHADER type, s32 uniformID) {
+	const bool vertex = type == VERTEX_SHADER;
+	SInternalParam* params = vertex ? paramArrayUniformVertexShader : paramArrayUniformPixelShader;
+	s32 count = (vertex ? m_pShaderSet->vertexShader : m_pShaderSet->pixelShader)->countUniform;
+	for (s32 i = 0; i < count; ++i) if (params[i].vertexInfoID == uniformID) return &params[i];
+	return NULL;
 }
 
-void CShaderInstance::setUniformI(SHADER type, s32 uniformID, GLint* values  ) {
-	SInternalParam* pArray;
-
-	// TODO assert shader type
-
-	if (type == VERTEX_SHADER) {
-		pArray = this->paramArrayUniformVertexShader;
-	} else {
-		pArray = this->paramArrayUniformPixelShader;
+CShaderInstance::SInternalParam* CShaderInstance::findVertex(s32 vertexID) {
+	for (s32 i = 0; i < m_pShaderSet->vertexShader->countStreamInfo; ++i) {
+		if (paramArrayVertexVertexShader[i].vertexInfoID == vertexID) return &paramArrayVertexVertexShader[i];
 	}
+	return NULL;
+}
 
-	while (pArray->vertexInfoID != uniformID) {
-		pArray++;
-	}
+void CShaderInstance::setUniformTexture(SHADER type, s32 uniformID, CTextureUsage* usage) {
+	SInternalParam* param = findUniform(type, uniformID);
+	if (param && (param->dType & 0x0F) == TEX2D) param->pTexture = usage;
+}
 
-	// TODO assert invalid uniform ID
-
-	switch (pArray->dType) {
-	case VEC1I:
-		pArray->values[0].i = *values;
-		break;
-	default:
-		break;
-	}
+void CShaderInstance::setUniformI(SHADER type, s32 uniformID, GLint* values) {
+	SInternalParam* param = findUniform(type, uniformID);
+	if (param && values && (param->dType & 0x0F) == VEC1I) param->values[0].i = *values;
 }
 
 void CShaderInstance::setUniformF(SHADER type, s32 uniformID, GLfloat* values) {
 	
-	// TODO Assert shader type, null pointer
-
-	SInternalParam* pArray;
-
-	if (type == VERTEX_SHADER) {
-		pArray = this->paramArrayUniformVertexShader;
-	} else {
-		pArray = this->paramArrayUniformPixelShader;
-	}
-
-	while (pArray->vertexInfoID != uniformID) {
-		pArray++;
-	}
+	SInternalParam* pArray = findUniform(type, uniformID);
+	if (!pArray || !values) return;
 
 	s32 size;
-	switch (pArray->dType) {
+	switch (pArray->dType & 0x0F) {
 	case VEC1F:			size = 1;	break;
 	case VEC2:			size = 2;	break;
 	case VEC3:			size = 3;	break;
@@ -120,26 +84,20 @@ void CShaderInstance::setUniformF(SHADER type, s32 uniformID, GLfloat* values) {
 	case MMAT2:			size = 4;	break;
 	case MMAT3:			size = 9;	break;
 	case MMAT4:			size = 16;	break;
-	default:			size = 0;
+	default:			return;
 	}
-
-	// TODO assert invalid uniform ID
 
 	memcpy32(pArray->values, values, sizeof(float)*size); 
 }
 
 void CShaderInstance::setConstantifyVertex(s32 vertexID, GLfloat* values) {
 	
-	// TODO Assert vertexID index, null pointer
-
-	SInternalParam* pArray = this->paramArrayVertexVertexShader;
-
-	while (pArray->vertexInfoID != vertexID) {
-		pArray++;
-	}
+	SInternalParam* pArray = findVertex(vertexID);
+	if (!pArray || !values) return;
 
 	s32 size;
-	switch (pArray->dType) {
+	switch (pArray->dType & 0x0F) {
+	case VEC4BYTE:		size = 4;	break;
 	case VEC1F:			size = 1;	break;
 	case VEC2:			size = 2;	break;
 	case VEC3:			size = 3;	break;
@@ -157,13 +115,6 @@ void CShaderInstance::setConstantifyVertex(s32 vertexID, GLfloat* values) {
 
 void CShaderInstance::unConstantifyVertex(s32 vertexID) {
 	
-	// TODO Assert vertexID index
-
-	SInternalParam* pArray = this->paramArrayVertexVertexShader;
-
-	while (pArray->vertexInfoID != vertexID) {
-		pArray++;
-	}
-
-	pArray->isConstantifiedOrUniform = false;
+	SInternalParam* pArray = findVertex(vertexID);
+	if (pArray) pArray->isConstantifiedOrUniform = false;
 }

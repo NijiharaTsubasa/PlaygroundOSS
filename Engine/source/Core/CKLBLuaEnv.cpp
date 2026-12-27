@@ -686,7 +686,23 @@ CKLBLuaEnv::intoMaintenance()
     if(!m_sysLoadEnable) { return true; }
 
 	// 必ずこのpathのスクリプトになる
-	sysLoad("asset://Maintenance.lua");
+	const char* path = "asset://Maintenance.lua";
+	if (m_nextLoadScript) {
+		// A pending transition already ran leave and invalidated scene callbacks.
+		const char* replacement = CKLBUtility::copyString(path);
+		if (!replacement) return false;
+		KLBDELETEA(m_nextLoadScript);
+		m_nextLoadScript = replacement;
+	} else {
+		// Give a script-installed sysLoad wrapper the same opportunity to
+		// invalidate asynchronous callbacks as a normal scene change. Force
+		// immediate loading (no fade) before disabling further transitions.
+		lua_getglobal(m_L, "sysLoad");
+		const bool wrapped = lua_isfunction(m_L, -1) && !lua_iscfunction(m_L, -1);
+		lua_pop(m_L, 1);
+		if (wrapped) m_state->callback("sysLoad", "SBB", path, false, true);
+	}
+	if (!m_nextLoadScript && !sysLoad(path)) return false;
 	// ロード予約ができた。以降、sysLoad()の呼び出しによる再設定を禁止
 	m_sysLoadEnable = false;
 	return true;

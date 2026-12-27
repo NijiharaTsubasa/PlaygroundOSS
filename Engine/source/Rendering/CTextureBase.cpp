@@ -16,7 +16,7 @@
 #include "RenderingFramework.h"
 
 CTextureBase::CTextureBase()
-:pSWAlphaMap	(NULL)
+:usageCount(0), headInUse(false), lastSampling(NULL), pSWAlphaMap(NULL)
 {
 	// Do nothing.
 }
@@ -46,39 +46,39 @@ u32	CTextureBase::isAlpha	(float u,float v) {
 //
 
 CTextureUsage*	CTextureBase::createUsage() {
-	usageCount++;
-	if (usageCount == 1) {
-		return &this->usageList;
+	CTextureUsage* item;
+	if (!headInUse) {
+		item = &usageList;
+		CTextureUsage* next = item->pNext;
+		item->init(this);
+		item->pNext = next;
+		headInUse = true;
 	} else {
-		CTextureUsage* pItem = KLBNEW(CTextureUsage);
-		if (pItem) {
-			pItem->init(this);
-			pItem->pNext = this->usageList.pNext;
-			this->usageList.pNext = pItem;
-		}
-		return pItem;
+		item = KLBNEW(CTextureUsage);
+		if (!item) return NULL;
+		item->init(this);
+		item->pNext = usageList.pNext;
+		usageList.pNext = item;
 	}
+	item->pMgr = pMgr;
+	++usageCount;
+	return item;
 }
 
 void CTextureBase::releaseUsage(CTextureUsage* pUsage) {
-	if (pUsage) { return; }
-
-	CTextureUsage* parse = this->usageList.pNext;
-	CTextureUsage* prev = null;
-	while (parse != pUsage) {
-		prev = parse;
-		parse = parse->pNext;
+	if (!pUsage) return;
+	if (pMaster->lastSampling == pUsage) pMaster->lastSampling = NULL;
+	if (pUsage == &usageList) {
+		if (!headInUse) return;
+		headInUse = false;
+	} else {
+		CTextureUsage** link = &usageList.pNext;
+		while (*link && *link != pUsage) link = &(*link)->pNext;
+		if (!*link) return;
+		*link = pUsage->pNext;
+		KLBDELETE(pUsage);
 	}
-
-	if (parse == pUsage) {
-		if (prev == null) {
-			this->usageList.pNext = parse->pNext;
-		} else {
-			prev->pNext = parse->pNext;
-		}
-	}
-
-	KLBDELETE(pUsage);
+	--usageCount;
 }
 
 void CTextureBase::releaseSubTextures() {
@@ -143,6 +143,7 @@ void	CTextureBase::releaseSubTexture(CSubTexture* /*pSubTex*/) {
 }
 
 void CTextureBase::updateTextureFromFrame(u32 mipLevel, s32 dstX, s32 dstY, s32 srcX, s32 srcY, s32 srcW, s32 srcH) {
+	pMgr->resetSampler(0);
 	dglBindTexture(GL_TEXTURE_2D,pMaster->getWorkingTexture());
 
 	dstX += this->x;
@@ -155,6 +156,7 @@ bool	CTextureBase::updateTexture(s32 x, s32 y, s32 width, s32 height, void* data
 	x = this->x + x;
 	y = this->y + y;
 
+	pMgr->resetSampler(0);
 	dglBindTexture(GL_TEXTURE_2D,pMaster->getWorkingTexture());
 
 	dglPixelStorei(GL_PACK_ALIGNMENT,	1);
@@ -219,4 +221,8 @@ void 	CTextureBase::releaseUsage() {
 		KLBDELETE(pUsage);
 		pUsage = pNextUsage;
 	}
+	usageList.pNext = NULL;
+	headInUse = false;
+	usageCount = 0;
+	lastSampling = NULL;
 }

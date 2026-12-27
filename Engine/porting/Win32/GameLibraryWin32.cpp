@@ -535,7 +535,14 @@ int GameEngineMain(int argc, _TCHAR* argv[])
 	{
 	  /* Problem: glewInit failed, something is seriously wrong. */
 	  fprintf(stderr, "Error: %s\n", glewGetErrorString(err));
+	  return 1;
 	}
+#ifdef OPENGL2
+	if (!GLEW_VERSION_2_1) {
+		fprintf(stderr, "The programmable renderer requires OpenGL 2.1 / GLSL 1.20.\n");
+		return 1;
+	}
+#endif
 	fprintf(stdout, "Status: Using GLEW %s\n", glewGetString(GLEW_VERSION));
 
 #define HEIGHT	(768)
