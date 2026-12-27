@@ -51,7 +51,7 @@ Development currently focuses on Windows. Android and iOS support is planned, bu
 
 ## Future Plans
 
-- Restore the remaining engine APIs, including those not currently used by SIF.
+- Restore the remaining engine APIs, ~~including those not currently used by SIF.~~ Postponed due to the large number of them.
 - Improve the user experience of the Windows port.
 - Work on the Android port once the Windows version is stable.
 - Update the documentation to reflect the latest engine APIs.
