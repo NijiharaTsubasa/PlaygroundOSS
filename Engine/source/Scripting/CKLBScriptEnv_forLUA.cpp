@@ -84,10 +84,10 @@ void CKLBScriptEnv::error(const char* fmt,...) {
 	va_list ap;
 	va_start(ap, fmt);
 	char msg[1024];
-	vsprintf(msg, fmt, ap);
+	vsnprintf(msg, sizeof(msg), fmt, ap);
 	va_end(ap);
 
-	CKLBLuaEnv::getInstance().getState().error(msg);
+	CKLBLuaEnv::getInstance().getState().error("%s", msg);
 }
 
 void CKLBScriptEnv::destroy(unsigned int /*handle*/)	// Does nothing, only used in C#
@@ -156,6 +156,13 @@ void CKLBScriptEnv::call_resume					(const char* funcName, CKLBObjectScriptable*
 	if (!funcName) { return; }
 	CLuaState& lua = CKLBLuaEnv::getInstance().getState();
 	lua.callback(funcName,"");
+}
+
+void CKLBScriptEnv::call_notification			(const char* funcName, CKLBObjectScriptable* /*obj*/, s32 code, const char* message)
+{
+	if (!funcName) { return; }
+	CLuaState& lua = CKLBLuaEnv::getInstance().getState();
+	lua.callback(funcName, "IS", code, message);
 }
 
 void CKLBScriptEnv::call_storeEvent				(const char* funcName, CKLBObjectScriptable* obj, u32 type, const char* itemID, const char* param)

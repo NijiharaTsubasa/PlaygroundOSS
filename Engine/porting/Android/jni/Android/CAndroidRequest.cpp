@@ -132,7 +132,7 @@ CAndroidRequest::detailedLogging(const char * basefile, const char * functionNam
 	int hdrLength = 0;
 
 	hdrLength = snprintf(log, logLength, "[%d at %s][FUNC:%s] ", lineNo, basefile, functionName);
-	if (hdrLength < 0 || hdrLength == logLength) {
+	if (hdrLength < 0 || hdrLength >= logLength) {
 		return;
 	}
 
@@ -141,10 +141,11 @@ CAndroidRequest::detailedLogging(const char * basefile, const char * functionNam
     va_start(ap, format);
     int log_len = vsnprintf(log + hdrLength, logLength - hdrLength, format, ap);
     va_end(ap);
+	if (log_len < 0) return;
 
     // Java側のログ出力メソッドを呼ぶ
     __android_log_write(ANDROID_LOG_DEBUG, "Cpp", log);
-	KLBPlatformMetrics::getInstance()->appendLog(log, log_len);
+	KLBPlatformMetrics::getInstance()->appendLog(log, strlen(log));
 #endif // DEBUG_PRINT_OFF
 #endif // DEBUG
 }
@@ -153,16 +154,10 @@ void
 CAndroidRequest::logging(const char * format, ...)
 {
 #if DEBUG
-    char log[1024];
-
-    // format済み文字列を生成
     va_list ap;
     va_start(ap, format);
-    vsprintf(log, format, ap);
+    __android_log_vprint(ANDROID_LOG_DEBUG, "Cpp", format, ap);
     va_end(ap);
-
-    // Java側のログ出力メソッドを呼ぶ
-    __android_log_write(ANDROID_LOG_DEBUG, "Cpp", log);
 #endif
 }
 

@@ -258,11 +258,15 @@ void CKLBLabelNode::updateLabel()
 	// Rasterize the whole line before fitting. Scale the document, not the
 	// task: the template and animations own the outer node transform.
 	float sx = 1.0f, sy = 1.0f;
-	if (!m_useTextSize && m_fit && txinfo.width > m_width) {
-		sx = m_width / (float)txinfo.width;
-		if (m_fit == 2) sy = sx;
-		width = (u32)ceilf(txinfo.width);
-		if (height < txinfo.height) height = (u32)ceilf(txinfo.height);
+	if (!m_useTextSize && m_fit) {
+		if (txinfo.width > m_width) {
+			sx = m_width / (float)txinfo.width;
+			if (m_fit == 2) sy = sx;
+			width = (u32)ceilf(txinfo.width);
+		}
+		// Font leading can exceed the layout box even when the text fits horizontally.
+		const u32 lineHeight = (u32)ceilf(txinfo.height + extraHeight);
+		if (height < lineHeight) height = lineHeight;
 	}
 	m_pLabel->setScaleRotation(sx, sy, 0.0f);
 
@@ -290,10 +294,7 @@ void CKLBLabelNode::updateLabel()
 	// The viewport offsets here are in document space, before scaling.
 	if (!m_useTextSize && m_fit) {
 		x = roundf(x * sx) / sx;
-		const float lineHeight = txinfo.height < m_height ? txinfo.height : (float)m_height;
-		if ((m_align >> 2) == 1) y = -0.5f * lineHeight;
-		if ((m_align >> 2) == 2) y = -lineHeight;
-		y = roundf(y - (int)(-0.5f * (1.0f - sy) * txinfo.height)) / sy;
+		y = roundf(y * sy) / sy;
 	}
 	m_alignX = x;
 	m_alignY = y;

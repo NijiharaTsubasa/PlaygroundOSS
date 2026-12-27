@@ -1019,7 +1019,11 @@ CKLBUtility::json2lua(CLuaState& lua, const char * json, u32 json_size)
 void
 CKLBUtility::jsonItem2lua(CLuaState& lua, CKLBJsonItem * pRoot)
 {
-	if (pRoot) {
+	// Always push one result. Root null represents an absent value; nested
+	// nulls retain the existing sentinel so array positions are preserved.
+	if (!pRoot || pRoot->getType() == CKLBJsonItem::J_NULL) {
+		lua.retNil();
+	} else {
 		json2lua_rec(lua, pRoot);
 	}
 }

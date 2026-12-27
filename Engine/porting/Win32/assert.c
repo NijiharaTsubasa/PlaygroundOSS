@@ -16,19 +16,24 @@
 #include "assert_klb.h"
 #include <Windows.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 void assertFunction(int line, const char* file, const char* msg,...) {
 	va_list	argp;
-	char pszBuf [1024];
-	char log	[1024];
-
+	const char* header = "Assert l.%i in %s : \n";
+	int prefix = _scprintf(header, line, file);
 	va_start(argp, msg);
-	vsprintf_s( pszBuf,1024, msg, argp);
+	int length = _vscprintf(msg, argp);
 	va_end(argp);
-
-	sprintf_s( log,1024, "Assert l.%i in %s : \n%s\n",line, file, pszBuf); 
-
-	MessageBox( NULL, log, "Assert", MB_OK);
+	char* log = (prefix >= 0 && length >= 0) ? malloc((size_t)prefix + length + 1) : NULL;
+	if (log) {
+		snprintf(log, (size_t)prefix + 1, header, line, file);
+		va_start(argp, msg);
+		vsnprintf(log + prefix, (size_t)length + 1, msg, argp);
+		va_end(argp);
+	}
+	MessageBox(NULL, log ? log : msg, "Assert", MB_OK);
+	free(log);
 #ifndef DEBUG_TOOL_EXTERNAL
 	DebugBreak();
 #else

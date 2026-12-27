@@ -1974,7 +1974,7 @@ bool CKLBCompositeAsset::createSubTreeRecursive(u16 groupID, CKLBUITask* pParent
 				tsk->setValue(templateDef->value);
 				tsk->setColor(filterDBInt(templateDef->dbField[DB_VAL_COLOR], templateDef->color));
 				if (NULL != templateDef->assets[10]) {
-					tsk->setDot(addAssetPrefix(templateDef->assets[10]->string), templateDef->sx, templateDef->sy);
+					tsk->setFormDot(addAssetPrefix(templateDef->assets[10]->string));
 				}
 
 				setupTask(templateDef,tsk);

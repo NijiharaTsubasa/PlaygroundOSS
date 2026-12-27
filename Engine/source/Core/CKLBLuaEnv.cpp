@@ -30,6 +30,33 @@
 #endif
 ;
 
+// Keep load and include errors on the Lua stack; neither paths nor error
+// messages have a fixed length. Pop only the formatted copy, not the error.
+static void reportScriptError(lua_State* L, int result, const char* source)
+{
+	const char* detail = lua_tostring(L, -1);
+	const char* format;
+	if (source) {
+		switch (result) {
+		case LUA_ERRRUN: format = "runtime error: %s (%s)"; break;
+		case LUA_ERRMEM: format = "memory allocation error: %s (%s)"; break;
+		case LUA_ERRERR: format = "error in error: %s (%s)"; break;
+		default:         format = "unknown error: %s (%s)"; break;
+		}
+	} else {
+		switch (result) {
+		case LUA_ERRSYNTAX: format = "SYNTAX ERROR: %s"; break;
+		case LUA_ERRMEM:    format = "MEMORY ERROR: %s"; break;
+		case LUA_ERRFILE:   format = "I/O ERROR: %s"; break;
+		default:            format = "INTERNAL ERROR: %s"; break;
+		}
+	}
+	const char* message = lua_pushfstring(L, format, detail, source);
+	CKLBLuaEnv::getInstance().errMsg(message);
+	klb_assertAlways("%s%s", source ? "" : "SCRIPT ERROR: ", message);
+	lua_pop(L, 1);
+}
+
 CKLBLuaEnv::CKLBLuaEnv()
 : m_L               (NULL)
 , m_nowFile         (NULL)
@@ -525,32 +552,11 @@ CKLBLuaEnv::loadScript(const char *scriptUrl)
 	s64 compileTime = CPFInterface::getInstance().platform().nanotime();
 #endif
 
-	int result = luaL_loadfile(m_L, path);
+    int result = luaL_loadfile(m_L, path);
 	delete [] path;
 #endif
     if(result) {
-		const char * errmsg = lua_tostring(m_L, -1);	// エラーメッセージ取得
-		char buf[1024];
-		switch(result)
-        {
-            case LUA_ERRSYNTAX: {
-                sprintf(buf, "SYNTAX ERROR: %s", errmsg);
-                break;
-            }
-            case LUA_ERRMEM: {
-                sprintf(buf, "MEMORY ERROR: %s", errmsg);
-                break;
-			}
-			case LUA_ERRFILE: {
-                sprintf(buf, "I/O ERROR: %s", errmsg);
-				break;
-			}
-			default:
-                sprintf(buf, "INTERNAL ERROR: %s", errmsg);
-				break;
-        }
-		errMsg(buf);
-		klb_assertAlways("SCRIPT ERROR: %s", buf);
+		reportScriptError(m_L, result, NULL);
         return false;
     }
     
@@ -567,21 +573,7 @@ CKLBLuaEnv::loadScript(const char *scriptUrl)
 	result = lua_pcall(m_L, 0, 0, 0);
 
 	if(result) {
-    	const char * msg = NULL;
-        
-    	switch(result)
-    	{
-            default:            msg = "unknown error: %s (%s)";             break;
-            case LUA_ERRRUN:    msg = "runtime error: %s (%s)";             break;
-            case LUA_ERRMEM:    msg = "memory allocation error: %s (%s)";   break;
-            case LUA_ERRERR:    msg = "error in error: %s (%s)";            break;
-    	}
-        // 呼び出しエラー: 指定の関数呼び出しに失敗
-        char buf[1024];
-		const char * errmsg = lua_tostring(m_L, -1);
-        sprintf(buf, msg, errmsg, scriptUrl);
-        errMsg(buf);
-		klb_assertAlways("%s", buf);
+		reportScriptError(m_L, result, scriptUrl);
         return false;
     }
 
@@ -760,28 +752,7 @@ CKLBLuaEnv::includefile(lua_State * L)
 	delete [] path;
 #endif
     if(result) {
-		const char * errmsg = lua_tostring(L, -1);	// エラーメッセージ取得
-		char buf[1024];
-		switch(result)
-        {
-            case LUA_ERRSYNTAX: {
-                sprintf(buf, "SYNTAX ERROR: %s", errmsg);
-                break;
-            }
-            case LUA_ERRMEM: {
-                sprintf(buf, "MEMORY ERROR: %s", errmsg);
-                break;
-			}
-			case LUA_ERRFILE: {
-                sprintf(buf, "I/O ERROR: %s", errmsg);
-				break;
-			}
-			default:
-                sprintf(buf, "INTERNAL ERROR: %s", errmsg);
-				break;
-        }
-		getInstance().errMsg(buf);
-		klb_assertAlways("SCRIPT ERROR: %s", buf);
+		reportScriptError(L, result, NULL);
 		lua.retBoolean(false);
         return 1;
     }
@@ -792,21 +763,7 @@ CKLBLuaEnv::includefile(lua_State * L)
 	MEASURE_THREAD_CPU_END(TASKTYPE_LUA_EXEC);
 	bool bRet = true;
 	if(result) {
-    	const char * msg = NULL;
-        
-    	switch(result)
-    	{
-            default:            msg = "unknown error: %s (%s)";             break;
-            case LUA_ERRRUN:    msg = "runtime error: %s (%s)";             break;
-            case LUA_ERRMEM:    msg = "memory allocation error: %s (%s)";   break;
-            case LUA_ERRERR:    msg = "error in error: %s (%s)";            break;
-    	}
-        // 呼び出しエラー: 指定の関数呼び出しに失敗
-        char buf[1024];
-		const char * errmsg = lua.getString(-1);
-        sprintf(buf, msg, errmsg, "[SYS]include");
-        CKLBLuaEnv::getInstance().errMsg(buf);
-		klb_assertAlways("%s", buf);
+		reportScriptError(L, result, "[SYS]include");
 		bRet = false;
     }
 

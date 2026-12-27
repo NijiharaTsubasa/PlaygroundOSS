@@ -63,10 +63,7 @@ CLuaState::getScriptName()
 void
 CLuaState::errorMsg(const char *type_name, int argnum)
 {
-    char buf[128];
-    sprintf(buf, "invalid argment type (arg:%d is not %s.)", argnum, type_name);
-    //CKLBLuaEnv::getInstance().errMsg(buf);
-    error("%s", buf);
+    error("invalid argment type (arg:%d is not %s.)", argnum, type_name);
 }
 
 bool
@@ -186,9 +183,8 @@ CLuaState::error(const char * fmt, ...)
 {
 	va_list ap;
 	va_start(ap, fmt);
-	char msg[1024];
-	vsprintf(msg, fmt, ap);
+	lua_pushvfstring(m_L, fmt, ap);
 	va_end(ap);
 
-	return luaL_error(m_L, msg);
+	return luaL_error(m_L, "%s", lua_tostring(m_L, -1));
 }

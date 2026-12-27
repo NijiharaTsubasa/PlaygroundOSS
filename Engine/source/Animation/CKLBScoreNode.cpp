@@ -181,7 +181,7 @@ void CKLBScoreNode::setPriority(u32 order)
 		((CKLBSprite*)m_scoreOldNode[n]->getRender())->changeOrder(pRdr, order + n + m_oldNumberPriorityOffset);
 		((CKLBSprite*)m_scoreNewNode[n]->getRender())->changeOrder(pRdr, order + n);
 	}
-	m_dotSprite->changeOrder(pRdr, order + m_DotPosition + m_oldNumberPriorityOffset);
+	m_dotSprite->changeOrder(pRdr, order + (m_prevDotPosition < m_scoreLength ? m_prevDotPosition : 0) + m_oldNumberPriorityOffset);
 }
 
 void CKLBScoreNode::setAnimationInternal(	bool	isNew,
@@ -276,6 +276,8 @@ void CKLBScoreNode::setScoreInternal	(u32 score, bool /*animFirstTime*/)
 void CKLBScoreNode::update() {
 	if (m_prevDotPosition != m_DotPosition) {
 		m_DotPosition = m_prevDotPosition;
+		// 0 and 0.0 have the same scaled value but different visible digits.
+		m_bScoreChange = true;
 		if (m_DotPosition >= m_scoreLength) {
 			
 			m_dotNode->setRender(NULL,0);

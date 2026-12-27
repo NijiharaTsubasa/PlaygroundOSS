@@ -120,6 +120,7 @@ private:
 		CKLBJsonItem	*	pCurrent;
 		CKLBJsonItem	*	pFirst;
 	} JSON_State;
+	static CKLBJsonItem * beginValue(JSON_State * state, JSON_TYPE type);
 
 	static int read_null		(void * ctx);
 	static int read_boolean		(void * ctx, int boolean);

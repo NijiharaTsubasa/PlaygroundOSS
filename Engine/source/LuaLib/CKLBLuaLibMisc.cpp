@@ -1,4 +1,7 @@
 ﻿#include "CKLBLuaLibMisc.h"
+#include "CKLBLuaTask.h"
+#include "CKLBScriptEnv.h"
+#include "CKLBOSCtrlEvent.h"
 
 static CKLBLuaLibMisc libdef(0);
 
@@ -14,7 +17,6 @@ CKLBLuaLibMisc::addLibrary()
   addFunction("addExtMsg", CKLBLuaLibMisc::addExtMsg);
   addFunction("getGhostPlayerActivity", CKLBLuaLibMisc::getGhostPlayerActivity);
   addFunction("requestExtensionEvent", CKLBLuaLibMisc::requestExtensionEvent);
-  addFunction("NotificationManager", CKLBLuaLibMisc::requestExtensionEvent);
   addFunction("AdManager", [](lua_State * L) {
     // sysCommand accepts a null task as light userdata, not Lua nil.
     lua_pushlightuserdata(L, NULL);
@@ -77,4 +79,82 @@ int CKLBLuaLibMisc::getStringUserDefault(lua_State * L)
   luaL_checkstring(L, 1);
   lua_pushliteral(L, "");
   return 1;
+}
+
+namespace {
+enum {
+    NM_SET_NOTIFICATION, NM_REQUIRE_PERMISSION, NM_CANCEL_NOTIFICATION,
+    NM_GET_ENABLE_NOTIFICATION, NM_GET_REMOTE_TOKEN
+};
+
+IFactory::DEFCMD notificationCommands[] = {
+    { "NM_SET_NOTIFICATION", NM_SET_NOTIFICATION },
+    { "NM_REQUIRE_PERMISSION", NM_REQUIRE_PERMISSION },
+    { "NM_CANCEL_NOTIFICATION", NM_CANCEL_NOTIFICATION },
+    { "NM_GET_ENABLE_NOTIFICATION", NM_GET_ENABLE_NOTIFICATION },
+    { "NM_GET_REMOTE_TOKEN", NM_GET_REMOTE_TOKEN },
+    { 0, 0 }
+};
+
+// This is a persistent, non-visual Lua task, not an extension event. The OSS
+// ports have no local notification service; a legacy DevID is not a push token.
+class CKLBNotificationManager : public CKLBLuaTask {
+    enum Callback { GRANTED, FAILED, RESUME, COUNT };
+    const char* m_callbacks[COUNT];
+    u32 m_pendingFailures;
+
+public:
+    CKLBNotificationManager() : m_pendingFailures(0) {
+        for (int i = 0; i < COUNT; ++i) m_callbacks[i] = NULL;
+    }
+    ~CKLBNotificationManager() {
+        for (int i = 0; i < COUNT; ++i) KLBDELETEA(m_callbacks[i]);
+    }
+    u32 getClassID() { return CLS_KLBNOTIFICATIONMANAGER; }
+    bool initScript(CLuaState& lua) {
+        if (lua.numArgs() != COUNT) return false;
+        for (int i = 0; i < COUNT; ++i) {
+            m_callbacks[i] = CKLBUtility::copyString(lua.getString(i + 1));
+            if (!m_callbacks[i]) return false;
+        }
+        return regist(NULL, P_AFTER);
+    }
+    int commandScript(CLuaState& lua) {
+        if (lua.numArgs() < 2) return 0;
+        switch (lua.getInt(2)) {
+        case NM_REQUIRE_PERMISSION:
+            // Report the result from execute, never re-enter the requesting script.
+            ++m_pendingFailures;
+            return 0;
+        case NM_GET_REMOTE_TOKEN:
+            lua.retString("");
+            return 1;
+        case NM_SET_NOTIFICATION:
+        case NM_CANCEL_NOTIFICATION:
+        case NM_GET_ENABLE_NOTIFICATION:
+        default:
+            lua.retBool(false);
+            return 1;
+        }
+    }
+    void execute(u32) {
+        CKLBScriptEnv& script = CKLBScriptEnv::getInstance();
+        const u32 failures = m_pendingFailures;
+        m_pendingFailures = 0;
+        for (u32 i = 0; i < failures; ++i) {
+            script.call_notification(m_callbacks[FAILED], this, -1, "Local notifications are not supported");
+        }
+        CKLBOSCtrlQueue& queue = CKLBOSCtrlQueue::getInstance();
+        queue.startItem();
+        while (const OSCTRL* event = queue.getItem(NULL)) {
+            if (event->type == IClientRequest::E_RESUME) {
+                script.call_notification(m_callbacks[RESUME], this, 0, "");
+            }
+        }
+    }
+    void die() {}
+};
+
+CKLBTaskFactory<CKLBNotificationManager> notificationFactory(
+    "NotificationManager", CLS_KLBNOTIFICATIONMANAGER, notificationCommands);
 }

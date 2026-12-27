@@ -121,15 +121,11 @@ public:
 	void unloadSurfaces		();
 	void reloadSurfaces		();
 	u16  allocateSurface	(CKLBSprite* spr,	u16 w,		u16 h	,void* ptrOwner,compact cbCompaction, TexturePackerOnce** ppRealAlloc);
-	u16	 reallocateSurface	(u16 surface,		u16 w,		u16 h	,TexturePackerOnce** ppRealAlloc);
 	void releaseSurface		(u16 surface);
 	void getSurfaceInfo		(u16 surface,		u32*& pixel, float& u0, float& v0, float& u1, float& v1, float& stepU, float& stepV);
 	CTextureUsage*
 		 getTextureUsage	()	{ return m_textureUsage;	}
 	u16	 getSurfaceStride	()	{ return m_width;			}
-	CKLBSprite* getSprite	(u16 surface)	{ return m_surface[surface].m_sprite;		}
-	void*		getOwnerCtx	(u16 surface)	{ return m_surface[surface].ownerCtx;		}
-	compact		getOwnerCB	(u16 surface)	{ return m_surface[surface].cbCompactFunc;	}
 	void updateTexture		(u16 surface);
 	u16				marker;
 private:
@@ -204,6 +200,7 @@ Packer::~Packer() {
 }
 
 void Packer::setSize(u16 width, u16 height) {
+	root->used = false;
 	root->x	= 0;
 	root->y	= 0;
 	root->w	= width;
@@ -481,8 +478,9 @@ u16 TexturePackerOnce::allocateSurface(CKLBSprite* spr, u16 w, u16 h, void* ptrO
 			u16 originalCount = m_surfaceCount - 1;
 			
 			// Get just allocated buffer.
-			u8* buffer = m_surface[m_surfaceCount-1].swBuffer;
-			m_surface[m_surfaceCount-1].free		= true; // Not necessary but cleaner.
+			u8* buffer = m_surface[originalCount].swBuffer;
+			m_surface[originalCount].swBuffer = NULL;
+			m_surface[originalCount].free = true;
 
 			//	[.] Clear packer tree.
 			m_packer.setSize(m_width,m_height);
@@ -494,7 +492,6 @@ u16 TexturePackerOnce::allocateSurface(CKLBSprite* spr, u16 w, u16 h, void* ptrO
 			packer.addIgnoreList(this);
 
 			m_freeSurface	= m_totalSurface;
-			bool hadFailure = false;
 			for (u16 n = 0; n < originalCount; n++) {
 				SSurface* pSurf = &m_surface[n];
 				
@@ -512,6 +509,7 @@ u16 TexturePackerOnce::allocateSurface(CKLBSprite* spr, u16 w, u16 h, void* ptrO
 							// Not enough memory : can not escape from total failure.
 							// Avoid leak.
 							KLBDELETEA(buffer);
+							packer.removeIgnoreList(this);
 							return NULL_IDX;
 						} else {
 							u16 localSurface = newSurface & 0xFFF;
@@ -533,27 +531,29 @@ u16 TexturePackerOnce::allocateSurface(CKLBSprite* spr, u16 w, u16 h, void* ptrO
 							// Free old surface entry.
 							pSurf->free		= true;
 							pSurf->swBuffer	= NULL;
-							hadFailure = true;
 						}
 					} else {
 						// Shift +1,+1 because our width and height is not W+2 and H+2
 						m_surface[n].x++;
 						m_surface[n].y++;
 
+						// The new rectangle reserves the current size, not the pre-shrink capacity.
+						pSurf->alloc_w = pSurf->w;
+						pSurf->alloc_h = pSurf->h;
+						m_freeSurface -= (pSurf->w+2) * (pSurf->h+2);
 						// Perform compaction of freed items.
-						m_surface[write] = m_surface[n];
+						if (write != n) {
+							m_surface[write] = *pSurf;
+							pSurf->free = true;
+							pSurf->swBuffer = NULL;
+						}
 
 						newSurface = write | this->marker;
 						m_surface[write].cbCompactFunc(m_surface[write].ownerCtx, n | this->marker, newSurface);
-						// If a displacement in texture occurs, texture must be updated.
-						// if ((m_surface[write].x != oldX) || (m_surface[write].y != oldY)) {
-							moveImage(write);
-						// }
+						moveImage(write);
 						write++;
 					}
 					INTERNAL_DUMP_TEXPACKER;
-
-					m_freeSurface	-= (pSurf->alloc_w+2) * (pSurf->alloc_h+2);
 				}
 			}
 
@@ -607,30 +607,6 @@ u16 TexturePackerOnce::allocateSurface(CKLBSprite* spr, u16 w, u16 h, void* ptrO
 	}
 
 	return NULL_IDX;
-}
-
-u16 TexturePackerOnce::reallocateSurface(u16 surface, u16 w, u16 h, TexturePackerOnce** ppRealAlloc) {
-	SSurface* pSurf = &m_surface[surface];
-	if ((h <= pSurf->alloc_h) && (w <= pSurf->alloc_w)) {
-		// Surface just got smaller or the same : no reallocation at all.
-
-		// ### TODO Clean differential to avoid garbage ###
-
-		pSurf->h     = h;
-		pSurf->w     = w;
-		*ppRealAlloc = this;
-
-		return surface;
-	} else {
-		// Surface is bigger --> Need a new slot.
-		u16 newSurface = allocateSurface(pSurf->m_sprite, w, h, pSurf->ownerCtx, pSurf->cbCompactFunc, ppRealAlloc);
-		if (newSurface != NULL_IDX) {
-			klb_assert(newSurface != surface,"Conflict : reallocation use same surface.");
-			// And free the old slot.
-			releaseSurface(surface);
-		}
-		return newSurface;
-	}
 }
 
 #ifdef DEBUG_TEXTURE_PACKER
@@ -1052,15 +1028,16 @@ u16  TexturePacker::allocateSurface(CKLBSprite* spr, u16 w, u16 h, void* ptrOwne
 	}
 
 	TexturePackerOnce* pOnce = NULL;
-	u16 surface = m_lastUsedPacker[m_currFormat]->allocateSurface(spr, w, h, ptrOwner, cbCompaction, &pOnce);
+	TexturePackerOnce* first = m_lastUsedPacker[m_currFormat];
+	u16 surface = first->allocateSurface(spr, w, h, ptrOwner, cbCompaction, &pOnce);
 	if (surface != NULL_IDX) {
 		klb_assert(pOnce, "null pointer");
 		m_update = surface | pOnce->marker;
 		klb_assert((m_update & 0xFFF) < pOnce->m_surfaceCount, "Error.");
 	} else {
-		addIgnoreList(m_lastUsedPacker[m_currFormat]);
+		addIgnoreList(first);
 		m_update = useOtherAlloc(spr, w, h, ptrOwner, cbCompaction);
-		removeIgnoreList(m_lastUsedPacker[m_currFormat]);
+		removeIgnoreList(first);
 		klb_assert(m_update != NULL_IDX, "Allocation did not work. Can not allocate");
 	}
 
@@ -1145,29 +1122,38 @@ u16	 TexturePacker::reallocateSurface(u16 surface, u16 w, u16 h) {
 	klb_assert(w <= m_width , "Can never allocate surface wider than texture" );
 	klb_assert(h <= m_height, "Can never allocate surface higher than texture");
 
-	TexturePackerOnce* pRealAlloc;
-	u16 nsurface = m_allocatedPacker[surface>>12]->reallocateSurface(surface & 0xFFF, w,h,&pRealAlloc);
-	if (nsurface != NULL_IDX) {
-		klb_assert(pRealAlloc, "null pointer");
-		m_update = nsurface | pRealAlloc->marker;
-		klb_assert((m_update & 0xFFF) < pRealAlloc->m_surfaceCount, "Error.");
-	} else {
-		u16 surfID = surface & 0xFFF;
-		CKLBSprite* pSpr	= m_allocatedPacker[surface>>12]->getSprite  (surfID);
-		void*		pRef	= m_allocatedPacker[surface>>12]->getOwnerCtx(surfID);
-		compact		cbCompaction = m_allocatedPacker[surface>>12]->getOwnerCB(surfID);
-		nsurface = useOtherAlloc(pSpr, w, h, pRef, cbCompaction);
-		if (nsurface != NULL_IDX) {
-			klb_assert((nsurface & 0xFFF) < m_lastUsedPacker[nsurface>>12]->m_surfaceCount, "Error.");
-			// Free old surface if successfull.
-			m_allocatedPacker[surface>>12]->releaseSurface(surface);
-		} else {
-			klb_assertAlways("Allocation did not work. Can not allocate");
-		}
-		m_update = nsurface;
+	TexturePackerOnce* source = m_allocatedPacker[surface >> 12];
+	const u16 slot = surface & 0xFFF;
+	klb_assert(source && slot < source->m_surfaceCount && !source->m_surface[slot].free, "Invalid surface");
+	SSurface& old = source->m_surface[slot];
+	if (source->m_currFormat == m_currFormat && w <= old.alloc_w && h <= old.alloc_h) {
+		old.w = w;
+		old.h = h;
+		return surface;
 	}
-	
-	return m_update;
+
+	// Compaction preserves the software buffer, but can move its slot, even
+	// to another atlas. The replacement may already occupy the original ID.
+	u8* const buffer = old.swBuffer;
+	if (source->m_currFormat == m_currFormat) m_lastUsedPacker[m_currFormat] = source;
+	const u16 replacement = allocateSurface(old.m_sprite, w, h, old.ownerCtx, old.cbCompactFunc);
+	if (replacement == NULL_IDX) return NULL_IDX;
+	if (slot < source->m_surfaceCount && old.swBuffer == buffer) {
+		releaseSurface(surface);
+		return replacement;
+	}
+	for (int page = 0; page < MAX_TEXTURES; ++page) {
+		TexturePackerOnce* pack = m_allocatedPacker[page];
+		if (!pack) continue;
+		for (u16 i = 0; i < pack->m_surfaceCount; ++i) {
+			if (pack->m_surface[i].swBuffer == buffer) {
+				releaseSurface(pack->marker | i);
+				return replacement;
+			}
+		}
+	}
+	klb_assertAlways("Lost live surface during texture compaction");
+	return replacement;
 }
 
 void TexturePacker::releaseSurface(u16 surface) {

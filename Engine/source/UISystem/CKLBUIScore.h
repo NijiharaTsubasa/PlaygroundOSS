@@ -84,7 +84,8 @@ public:
 
 	inline u32	getValue()				{ return m_value;		}
 	inline void setValue(u32 value)     {
-		if (value != m_value) {
+		if (m_bUseFloat || value != m_value) {
+			m_bUseFloat = false;
 			m_value = value;
 			REFRESH_A;
 		}
@@ -92,7 +93,8 @@ public:
 
 	inline u32 getValueFloat()			{ return m_value;		}
 	inline void setValueFloat(float value, u32 prec)	{
-		if ((value != m_fValue) || (prec != m_fPrec)) {
+		if (!m_bUseFloat || (value != m_fValue) || (prec != m_fPrec)) {
+			m_bUseFloat = true;
 			m_fValue = value;
 			m_fPrec  = prec;
 			REFRESH_B;
@@ -172,6 +174,7 @@ public:
 	inline const char** getTextures ()  { return m_asset; 	 }
 
 	void setDot(const char* dotAsset, s32 width, s32 height);
+	void setFormDot(const char* dotAsset);
 	const char* getDot();
 
 	inline void setEnterAnimation(s32 milliSecondsPlayTime, s32 timeShift, bool onlyChange, u32 type, u32 affected, const float* arrayParam) {
@@ -192,6 +195,7 @@ bool init(CKLBUITask * pParent, CKLBNode * pNode,
 					bool fillzero, bool anim_flag, u32 align, bool countclip);
 
 	int countColumn(u32 value);
+	CKLBImageAsset* loadDotImage(const char* dotAsset);
 
 	u32		m_value;
 	float	m_fValue;
@@ -205,7 +209,7 @@ bool init(CKLBUITask * pParent, CKLBNode * pNode,
 	u32		m_align;
 	bool	m_bFillZero;
 	bool	m_anim;
-	bool	m_bScoreUpdate;
+	bool	m_bUseFloat;
 	bool	m_bCountClip;
 	u8		m_fPrec;
 

@@ -19,21 +19,23 @@
 #include <stdlib.h>
 #include <android/log.h>
 #include "CPFInterface.h"
-//#include <stdarg.h>
+#include <stdarg.h>
 
 extern "C" {
 void assertFunction(int line, const char* file, const char* msg,...) {
 	va_list	argp;
-	char pszBuf [1024];
-	char buf[1024];
+	char* body = NULL;
+	char* buf = NULL;
 
 	va_start(argp, msg);
-	vsprintf( pszBuf, msg, argp);
+	if (vasprintf(&body, msg, argp) < 0) body = NULL;
 	va_end(argp);
 
-	sprintf(buf, "Assert l.%i in %s : \n%s\n", line, file, pszBuf);
+	if (asprintf(&buf, "Assert l.%i in %s : \n%s\n", line, file, body ? body : msg) < 0) buf = NULL;
 	DEBUG_PRINT("should launch popup dialog");
-	CPFInterface::getInstance().platform().startAlertDialog("客户端爆炸了！", buf);
+	CPFInterface::getInstance().platform().startAlertDialog("客户端爆炸了！", buf ? buf : msg);
+	free(buf);
+	free(body);
 	CPFInterface::getInstance().client().reboot();
 }
 

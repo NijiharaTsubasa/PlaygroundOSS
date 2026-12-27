@@ -20,6 +20,7 @@
 #include "CWin32BassAudio.h"
 #include "CWin32Widget.h"
 #include <setjmp.h>
+#include <stdarg.h>
 
 
 #define W32_KEYCHAIN_FILENAME  "GE_keychain.key"
@@ -224,6 +225,7 @@ private:
 	int		getKeyChain	(const char * service_name, const char * key, char * retBuf, int maxlen);
 	bool	delKeyChain	(const char * service_name, const char * key);
 
+	void writeLog(const char * format, va_list args);
 	const char * utf8toSJIS(const char * utf8str);
 	const char * SJIStoUTF8(const char * SJISstr);
 	const char * create_version_string();

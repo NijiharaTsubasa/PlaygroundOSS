@@ -28,6 +28,7 @@ CKLBJsonItem::CKLBJsonItem(CKLBJsonItem * pParent)
 , m_prev        (NULL)
 , m_next        (NULL)
 , m_key         (NULL)
+, m_type        (J_NULL)
 {
 	if(m_pParent) {
 		m_prev = m_pParent->m_child_end;
@@ -93,8 +94,6 @@ CKLBJsonItem::searchChild(const char * key)
 CKLBJsonItem *
 CKLBJsonItem::ReadJsonData(const char * json_string, u32 json_size)
 {
-	s64 start = CPFInterface::getInstance().platform().nanotime();
-
 	static yajl_callbacks callbacks = { 
 		CKLBJsonItem::read_null,  
 		CKLBJsonItem::read_boolean,  
@@ -108,46 +107,31 @@ CKLBJsonItem::ReadJsonData(const char * json_string, u32 json_size)
 		CKLBJsonItem::read_start_array,  
 		CKLBJsonItem::read_end_array
 	};
-	yajl_handle hand;
-    /* generator config */  
-//    yajl_gen g;				    // My Context.2012.12.05  使用していなかったのでコメントアウト
-    yajl_status stat;  
-  
-	
-//    g = yajl_gen_alloc(NULL);		// 2012.12.05  使用していなかったのでコメントアウト
-
-	JSON_State * pState = KLBNEW(JSON_State);
-	pState->pCurrent = NULL;
-	pState->pFirst   = NULL;
-	pState->pParent  = NULL;
-
-	/* ok.  open file.  let's read and parse */  
-	hand = yajl_alloc(&callbacks, NULL, pState);
-
-	if (hand) {
-		/* and let's allow comments by default */  
-		yajl_config(hand, yajl_allow_comments, 1);
-
-		u32 size = (!json_size) ? strlen(json_string) : json_size;
-		stat = yajl_parse(hand, (const unsigned char *)json_string, size);
-
-		CKLBJsonItem * pRoot = pState->pFirst;
-		KLBDELETE(pState);
-
-		if (stat == yajl_status_ok) {
-			stat = yajl_complete_parse(hand);
-			if (stat == yajl_status_ok) {
-				yajl_free(hand);
-				s64 time = CPFInterface::getInstance().platform().nanotime() - start;
-				//以下日志太过频繁，干掉
-				//DEBUG_PRINT("JSon -> Tree : %f ms",(float)(time / 1000000.0));
-				return pRoot;
-			}
-		}
-        if(pRoot) { KLBDELETE(pRoot); }     // 2012.12.12  NULLチェック追加
+	JSON_State state = {};
+	yajl_handle hand = yajl_alloc(&callbacks, NULL, &state);
+	if (!hand) return NULL;
+	yajl_config(hand, yajl_allow_comments, 1);
+	u32 size = json_size ? json_size : strlen(json_string);
+	yajl_status stat = yajl_parse(hand, (const unsigned char *)json_string, size);
+	// Numbers at EOF may only be delivered by the final parser callback.
+	if (stat == yajl_status_ok) stat = yajl_complete_parse(hand);
+	yajl_free(hand);
+	if (stat != yajl_status_ok) {
+		KLBDELETE(state.pFirst);
+		return NULL;
 	}
+	return state.pFirst;
+}
 
-	return NULL;
+CKLBJsonItem * CKLBJsonItem::beginValue(JSON_State * state, JSON_TYPE type)
+{
+	// Map keys already allocated a node. Arrays and root values need a new one.
+	CKLBJsonItem * item = state->pCurrent;
+	if (!item) item = KLBNEWC(CKLBJsonItem, (state->pParent));
+	if (!state->pFirst) state->pFirst = item;
+	state->pCurrent = NULL;
+	item->m_type = type;
+	return item;
 }
 
 
@@ -155,15 +139,7 @@ int
 CKLBJsonItem::read_null(void * ctx)
 {
 	JSON_State * pState = (JSON_State *)ctx;
-
-	CKLBJsonItem * pItem;
-	if(pState->pCurrent) {
-		pItem = pState->pCurrent;
-	} else {
-		pItem = KLBNEWC(CKLBJsonItem, (pState->pParent));
-	}
-	pItem->m_type    = J_NULL;
-	pState->pCurrent = NULL;
+	beginValue(pState, J_NULL);
 	return 1;
 }
 
@@ -171,16 +147,7 @@ int
 CKLBJsonItem::read_boolean(void * ctx, int boolean)
 {
 	JSON_State * pState = (JSON_State *)ctx;
-
-	CKLBJsonItem * pItem;
-	if(pState->pCurrent) {
-		pItem = pState->pCurrent;
-	} else {
-		pItem = KLBNEWC(CKLBJsonItem, (pState->pParent));
-	}
-	pItem->m_type    = J_BOOLEAN;
-	pItem->m_value.b = (boolean != 0) ? true : false;
-	pState->pCurrent = NULL;
+	beginValue(pState, J_BOOLEAN)->m_value.b = boolean != 0;
 	return 1;
 }
 
@@ -188,16 +155,7 @@ int
 CKLBJsonItem::read_int(void * ctx, long long integerVal)
 {
 	JSON_State * pState = (JSON_State *)ctx;
-
-	CKLBJsonItem * pItem;
-	if(pState->pCurrent) {
-		pItem = pState->pCurrent;
-	} else {
-		pItem = KLBNEWC(CKLBJsonItem, (pState->pParent));
-	}
-	pItem->m_type    = J_INT;
-	pItem->m_value.i = integerVal;
-	pState->pCurrent = NULL;
+	beginValue(pState, J_INT)->m_value.i = integerVal;
 	return 1;
 }
 
@@ -205,17 +163,7 @@ int
 CKLBJsonItem::read_double(void * ctx, double doubleVal)
 {
 	JSON_State * pState = (JSON_State *)ctx;
-
-	CKLBJsonItem * pItem;
-	if(pState->pCurrent) {
-		pItem = pState->pCurrent;
-	} else {
-		pItem = KLBNEWC(CKLBJsonItem, (pState->pParent));
-	}
-	pItem->m_type    = J_DOUBLE;
-	pItem->m_value.d = doubleVal;
-	pState->pCurrent = NULL;
-
+	beginValue(pState, J_DOUBLE)->m_value.d = doubleVal;
 	return 1;
 }
 
@@ -228,17 +176,7 @@ CKLBJsonItem::read_string(void * ctx, const unsigned char * stringVal, size_t st
 	strncpy(buf, (const char *)stringVal, stringLen);
 	buf[stringLen] = 0;
 
-	CKLBJsonItem * pItem;
-	if(pState->pCurrent) {
-		pItem = pState->pCurrent;
-		pItem->m_type    = J_STRING;
-		pItem->m_value.s = buf;
-	} else {
-		pItem = KLBNEWC(CKLBJsonItem, (pState->pParent));
-	}
-	pItem->m_type    = J_STRING;
-	pItem->m_value.s = buf;
-	pState->pCurrent = NULL;
+	beginValue(pState, J_STRING)->m_value.s = buf;
 	return 1;
 }
 
@@ -246,17 +184,7 @@ int
 CKLBJsonItem::read_start_map(void * ctx, unsigned int /*size*/)
 {
 	JSON_State * pState = (JSON_State *)ctx;
-
-	if(!pState->pCurrent) {
-		CKLBJsonItem * pItem = KLBNEWC(CKLBJsonItem, (pState->pParent));
-		pState->pCurrent = pItem;
-		if(!pState->pFirst) pState->pFirst = pItem;
-	}
-	pState->pCurrent->m_type = J_MAP;
-
-	pState->pParent  = pState->pCurrent;
-	pState->pCurrent = NULL;
-
+	pState->pParent = beginValue(pState, J_MAP);
 	return 1;
 }
 
@@ -267,12 +195,11 @@ CKLBJsonItem::read_map_key(void * ctx, const unsigned char * stringVal, size_t s
 
 	CKLBJsonItem * pItem = KLBNEWC(CKLBJsonItem, (pState->pParent));
 	pState->pCurrent = pItem;
-	if(!pState->pFirst) pState->pFirst = pItem;
-
-	char buf[256];
-	strncpy(buf, (const char *)stringVal, stringLen);
-	buf[stringLen] = 0;
-	pItem->setKey((const char *)buf);
+	char * key = KLBNEWA(char, stringLen + 1);
+	if (!key) return 0;
+	memcpy(key, stringVal, stringLen);
+	key[stringLen] = 0;
+	pItem->m_key = key;
 
 	return 1;
 }
@@ -293,18 +220,7 @@ int
 CKLBJsonItem::read_start_array(void * ctx, unsigned int /*size*/)
 {
 	JSON_State * pState = (JSON_State *)ctx;
-
-	if(!pState->pCurrent) {
-		CKLBJsonItem * pItem = KLBNEWC(CKLBJsonItem, (pState->pParent));
-		pState->pCurrent = pItem;
-		if(!pState->pFirst) pState->pFirst = pItem;
-	}
-
-	pState->pCurrent->m_type = J_ARRAY;
-
-	pState->pParent  = pState->pCurrent;
-	pState->pCurrent = NULL;
-
+	pState->pParent = beginValue(pState, J_ARRAY);
 	return 1;
 }
 

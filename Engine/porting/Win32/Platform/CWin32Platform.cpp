@@ -149,37 +149,45 @@ void
 CWin32Platform::detailedLogging(const char * /*basefile*/, const char * /*functionName*/, int /*lineNo*/, const char * format, ...)
 {
 	va_list	ap;
-	char log	[1024];
-
 	va_start(ap, format);
-	vsprintf_s( log,1024, format, ap);
+	writeLog(format, ap);
 	va_end(ap);
-	strcat(log, "\n");
-
-	// 生成された文字列は utf8 文字列であるはずなので、
-	// 出力用にShiftJIS変換する
-	const char * sjisStr = utf8toSJIS(log);
-
-	// 生成した文字列を何らかの方法で出力する
-	OutputDebugString(sjisStr);
-	printf("%s", sjisStr);
-	delete [] sjisStr;
 }
 
 void
 CWin32Platform::logging(const char * format, ...)
 {
 	va_list	ap;
-	char log	[1024];
-
 	va_start(ap, format);
-	vsprintf_s( log,1024, format, ap);
+	writeLog(format, ap);
 	va_end(ap);
-	strcat(log, "\n");
+}
+
+void CWin32Platform::writeLog(const char * format, va_list args)
+{
+	// Reserve the newline as well as the terminator. Retry long tracebacks in full.
+	char local[1024];
+	char* log = local;
+	va_list copy;
+	va_copy(copy, args);
+	int length = vsnprintf(local, sizeof(local) - 1, format, copy);
+	va_end(copy);
+	if (length < 0) return;
+	if ((size_t)length >= sizeof(local) - 1) {
+		const size_t size = (size_t)length + 2;
+		log = new char[size];
+		if (vsnprintf(log, size - 1, format, args) != length) {
+			delete [] log;
+			return;
+		}
+	}
+	log[length] = '\n';
+	log[length + 1] = '\0';
 
 	// 生成された文字列は utf8 文字列であるはずなので、
 	// 出力用にShiftJIS変換する
 	const char * sjisStr = utf8toSJIS(log);
+	if (log != local) delete [] log;
 
 	// 生成した文字列を何らかの方法で出力する
 	OutputDebugString(sjisStr);

@@ -251,10 +251,10 @@ CKLBUIScore::initCore(u32 order, s32 order_offset, float x, float y,
 	m_dotStepX		= 0;
 	m_dotStepY		= 0;
 	m_value         = 0xFFFFFFFF;
-	m_fValue        = -12345678.0f;
+	m_bUseFloat     = false;
+	m_fValue        = 0.0f;
+	m_fPrec         = 0;
 	setValue(0);
-	setValueFloat(0.0f, 0);
-	RESET_B;	// Reset flag done by setValueFloat.
 
 
 	// align設定用の幅を計算
@@ -301,9 +301,8 @@ CKLBUIScore::initCore(u32 order, s32 order_offset, float x, float y,
 										fillzero,
 									    anim_flag);
     
-    getNode()->addNode(m_pScoreNode, 0);
+	getNode()->addNode(m_pScoreNode, 0);
 	m_pScoreNode->markUpMatrix();
-	m_bScoreUpdate = true;
 
 	if(!bResult) CKLBDataHandler::releaseHandle(m_handle);
 
@@ -315,14 +314,14 @@ CKLBUIScore::execute(u32 deltaT)
 {
 	deltaT = deltaT; // Avoid Warning
 
-	bool useFloat = CHANGE_B;
 	s32 fDot = 0;
 	int column;
-	if (useFloat) {
+	if (m_bUseFloat) {
 		m_pScoreNode->setScoreFloat(m_fValue, m_fPrec, true);
 		if (!m_bFillZero) {
 			column = countColumn(m_pScoreNode->getScore());
-			fDot = 1;
+			if (column <= m_fPrec) column = m_fPrec + 1;
+			fDot = m_fPrec != 0;
 		}
 	} else {
 		int value = m_value;
@@ -382,7 +381,7 @@ CKLBUIScore::countColumn(u32 value)
 	return cnt;
 }
 
-void CKLBUIScore::setDot(const char* dotAsset, s32 width, s32 height) {
+CKLBImageAsset* CKLBUIScore::loadDotImage(const char* dotAsset) {
 	CKLBTextureAsset * pAsset		= m_numTex[0]->getTexture();
 
 	u32 handle = 0;
@@ -396,8 +395,21 @@ void CKLBUIScore::setDot(const char* dotAsset, s32 width, s32 height) {
 		CKLBDataHandler::releaseHandle(handle);
 	}
 
-	CKLBImageAsset* pImgAsset = pAsset->getImage(dotAsset + 8); // Skip asset://
+	return pAsset->getImage(dotAsset + 8); // Skip asset://
+}
 
+void CKLBUIScore::setFormDot(const char* dotAsset) {
+	// Forms provide the digit advance, not the width of the decimal separator.
+	CKLBImageAsset* image = loadDotImage(dotAsset);
+	if (!image) return;
+	m_dotStepX = m_stepX ? image->getSize()->getWidth() : 0;
+	m_dotStepY = m_stepX ? 0 : image->getSize()->getHeight();
+	m_pScoreNode->setDot(image, m_dotStepX, m_dotStepY);
+}
+
+void CKLBUIScore::setDot(const char* dotAsset, s32 width, s32 height) {
+	CKLBImageAsset* pImgAsset = loadDotImage(dotAsset);
+	if (!pImgAsset) return;
 	m_dotStepX = width;
 	m_dotStepY = height;
 
@@ -417,7 +429,6 @@ CKLBUIScore::commandUI(CLuaState& lua, int argc, int cmd)
 	{
 	case UI_SCORE_RESET:
 		setValue(0);
-		m_bScoreUpdate = true;
 		break;
 	case UI_SCORE_SET:
 		{

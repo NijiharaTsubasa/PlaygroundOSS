@@ -62,6 +62,9 @@ public:
 	void call_pause					(const char* funcName, CKLBObjectScriptable* obj);
 	void call_resume				(const char* funcName, CKLBObjectScriptable* obj);
 
+	// CKLBNotificationManager
+	void call_notification			(const char* funcName, CKLBObjectScriptable* obj, s32 code, const char* message);
+
 	// CKLBStoreService
 	void call_storeEvent			(const char* funcName, CKLBObjectScriptable* obj, u32 type, const char* itemID, const char* param2);
 	

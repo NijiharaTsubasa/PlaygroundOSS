@@ -24,17 +24,13 @@
 extern "C" {
 void assertFunction(int line, const char* file, const char* msg,...) {
 	va_list	argp;
-	char pszBuf [1024];
-
 	va_start(argp, msg);
-	vsprintf( pszBuf, msg, argp);
+	NSString *body = [[NSString alloc] initWithFormat:[NSString stringWithUTF8String:msg] arguments:argp];
 	va_end(argp);
 
-    char alertBuf[4096];
-    sprintf(alertBuf, "Assert l.%i in %s : %s", line, file, pszBuf);
-    NSString * alert_msg = [NSString stringWithCString:alertBuf encoding:NSUTF8StringEncoding];
-
-	NSLog(@"%s", alertBuf); 
+	NSString *alert_msg = [NSString stringWithFormat:@"Assert l.%i in %s : %@", line, file, body];
+	[body release];
+	NSLog(@"%@", alert_msg);
     
     CiOSPlatform * pPlatform = CiOSPlatform::getInstance();
     
