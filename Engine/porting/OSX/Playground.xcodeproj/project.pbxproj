@@ -133,6 +133,7 @@
 		327C0D75179A41BF007B7F42 /* CKLBUIProgressBar.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D21179A41BE007B7F42 /* CKLBUIProgressBar.cpp */; };
 		327C0D76179A41BF007B7F42 /* CKLBUIVariableItem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D22179A41BE007B7F42 /* CKLBUIVariableItem.cpp */; };
 		327C0D77179A41BF007B7F42 /* CKLBScrMgrSolid.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D23179A41BE007B7F42 /* CKLBScrMgrSolid.cpp */; };
+		F56B5DA4B308481BB70014EE /* CKLBScrMgrSurf.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B57F486288BC43E3BFE758A9 /* CKLBScrMgrSurf.cpp */; };
 		327C0D78179A41BF007B7F42 /* CKLBScrollBarIF.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D25179A41BE007B7F42 /* CKLBScrollBarIF.cpp */; };
 		327C0D79179A41BF007B7F42 /* CKLBLabelNode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D27179A41BE007B7F42 /* CKLBLabelNode.cpp */; };
 		327C0D7A179A41BF007B7F42 /* CKLBMovieNode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D28179A41BE007B7F42 /* CKLBMovieNode.cpp */; };
@@ -446,6 +447,7 @@
 		32D86BF0182F74A500210C28 /* CKLBUIProgressBar.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D21179A41BE007B7F42 /* CKLBUIProgressBar.cpp */; };
 		32D86BF1182F74A600210C28 /* CKLBUIVariableItem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D22179A41BE007B7F42 /* CKLBUIVariableItem.cpp */; };
 		32D86BF2182F74A600210C28 /* CKLBScrMgrSolid.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D23179A41BE007B7F42 /* CKLBScrMgrSolid.cpp */; };
+		7DFB7DD8B119417B9C833063 /* CKLBScrMgrSurf.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B57F486288BC43E3BFE758A9 /* CKLBScrMgrSurf.cpp */; };
 		32D86BF3182F74A600210C28 /* CKLBScrollBarIF.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D25179A41BE007B7F42 /* CKLBScrollBarIF.cpp */; };
 		32D86BF4182F74A600210C28 /* CKLBLabelNode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D27179A41BE007B7F42 /* CKLBLabelNode.cpp */; };
 		32D86BF5182F74A600210C28 /* CKLBMovieNode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 327C0D28179A41BE007B7F42 /* CKLBMovieNode.cpp */; };
@@ -692,6 +694,7 @@
 		32D86CE2182F801700210C28 /* CKLBUIFreeVertItem.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0D1F179A41BE007B7F42 /* CKLBUIFreeVertItem.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		32D86CE3182F801700210C28 /* CKLBUIList.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0D20179A41BE007B7F42 /* CKLBUIList.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		32D86CE4182F801700210C28 /* CKLBScrMgrSolid.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0D24179A41BE007B7F42 /* CKLBScrMgrSolid.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		D64949F9433B48549DA14E7D /* CKLBScrMgrSurf.h in Headers */ = {isa = PBXBuildFile; fileRef = BCC235CDBC0748508678DCCE /* CKLBScrMgrSurf.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		32D86CE5182F801700210C28 /* CKLBScrollBarIF.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0D26179A41BE007B7F42 /* CKLBScrollBarIF.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		32D86CE6182F801700210C28 /* CKLBUISystem.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0D2B179A41BE007B7F42 /* CKLBUISystem.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		32D86CE7182F801700210C28 /* CKLBUISWFPlayer.h in Headers */ = {isa = PBXBuildFile; fileRef = 327C0D35179A41BE007B7F42 /* CKLBUISWFPlayer.h */; settings = {ATTRIBUTES = (Public, ); }; };
@@ -1012,6 +1015,8 @@
 		327C0D22179A41BE007B7F42 /* CKLBUIVariableItem.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBUIVariableItem.cpp; path = ../../../source/UISystem/CKLBUIVariableItem.cpp; sourceTree = "<group>"; };
 		327C0D23179A41BE007B7F42 /* CKLBScrMgrSolid.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBScrMgrSolid.cpp; path = ../../../source/UISystem/CKLBScrMgrSolid.cpp; sourceTree = "<group>"; };
 		327C0D24179A41BE007B7F42 /* CKLBScrMgrSolid.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBScrMgrSolid.h; path = ../../../source/UISystem/CKLBScrMgrSolid.h; sourceTree = "<group>"; };
+		B57F486288BC43E3BFE758A9 /* CKLBScrMgrSurf.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBScrMgrSurf.cpp; path = ../../../source/UISystem/CKLBScrMgrSurf.cpp; sourceTree = "<group>"; };
+		BCC235CDBC0748508678DCCE /* CKLBScrMgrSurf.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBScrMgrSurf.h; path = ../../../source/UISystem/CKLBScrMgrSurf.h; sourceTree = "<group>"; };
 		327C0D25179A41BE007B7F42 /* CKLBScrollBarIF.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBScrollBarIF.cpp; path = ../../../source/UISystem/CKLBScrollBarIF.cpp; sourceTree = "<group>"; };
 		327C0D26179A41BE007B7F42 /* CKLBScrollBarIF.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CKLBScrollBarIF.h; path = ../../../source/UISystem/CKLBScrollBarIF.h; sourceTree = "<group>"; };
 		327C0D27179A41BE007B7F42 /* CKLBLabelNode.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = CKLBLabelNode.cpp; path = ../../../source/UISystem/CKLBLabelNode.cpp; sourceTree = "<group>"; };
@@ -1903,6 +1908,8 @@
 				327C0D22179A41BE007B7F42 /* CKLBUIVariableItem.cpp */,
 				327C0D23179A41BE007B7F42 /* CKLBScrMgrSolid.cpp */,
 				327C0D24179A41BE007B7F42 /* CKLBScrMgrSolid.h */,
+				B57F486288BC43E3BFE758A9 /* CKLBScrMgrSurf.cpp */,
+				BCC235CDBC0748508678DCCE /* CKLBScrMgrSurf.h */,
 				327C0D25179A41BE007B7F42 /* CKLBScrollBarIF.cpp */,
 				327C0D26179A41BE007B7F42 /* CKLBScrollBarIF.h */,
 				327C0D27179A41BE007B7F42 /* CKLBLabelNode.cpp */,
@@ -2717,6 +2724,7 @@
 				32D86CE2182F801700210C28 /* CKLBUIFreeVertItem.h in Headers */,
 				32D86CE3182F801700210C28 /* CKLBUIList.h in Headers */,
 				32D86CE4182F801700210C28 /* CKLBScrMgrSolid.h in Headers */,
+				D64949F9433B48549DA14E7D /* CKLBScrMgrSurf.h in Headers */,
 				32D86CE5182F801700210C28 /* CKLBScrollBarIF.h in Headers */,
 				32D86CE6182F801700210C28 /* CKLBUISystem.h in Headers */,
 				32D86CE7182F801700210C28 /* CKLBUISWFPlayer.h in Headers */,
@@ -3020,6 +3028,7 @@
 				327C0D75179A41BF007B7F42 /* CKLBUIProgressBar.cpp in Sources */,
 				327C0D76179A41BF007B7F42 /* CKLBUIVariableItem.cpp in Sources */,
 				327C0D77179A41BF007B7F42 /* CKLBScrMgrSolid.cpp in Sources */,
+				F56B5DA4B308481BB70014EE /* CKLBScrMgrSurf.cpp in Sources */,
 				327C0D78179A41BF007B7F42 /* CKLBScrollBarIF.cpp in Sources */,
 				327C0D79179A41BF007B7F42 /* CKLBLabelNode.cpp in Sources */,
 				327C0D7A179A41BF007B7F42 /* CKLBMovieNode.cpp in Sources */,
@@ -3395,6 +3404,7 @@
 				32D86BF0182F74A500210C28 /* CKLBUIProgressBar.cpp in Sources */,
 				32D86BF1182F74A600210C28 /* CKLBUIVariableItem.cpp in Sources */,
 				32D86BF2182F74A600210C28 /* CKLBScrMgrSolid.cpp in Sources */,
+				7DFB7DD8B119417B9C833063 /* CKLBScrMgrSurf.cpp in Sources */,
 				32D86BF3182F74A600210C28 /* CKLBScrollBarIF.cpp in Sources */,
 				32D86BF4182F74A600210C28 /* CKLBLabelNode.cpp in Sources */,
 				32D86BF5182F74A600210C28 /* CKLBMovieNode.cpp in Sources */,

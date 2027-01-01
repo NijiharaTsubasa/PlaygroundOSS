@@ -528,6 +528,9 @@
     <ClInclude Include="..\..\source\UISystem\CKLBScrMgrSolid.h">
       <Filter>Source Files\UISystem\ScrollMgr</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\source\UISystem\CKLBScrMgrSurf.h">
+      <Filter>Source Files\UISystem\ScrollMgr</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\source\HTTP\CKLBNetAPIKeyChain.h">
       <Filter>Source Files\Network\Element</Filter>
     </ClInclude>
@@ -1620,6 +1623,9 @@
       <Filter>Source Files\UISystem\ScrollMgr</Filter>
     </ClCompile>
     <ClCompile Include="..\..\source\UISystem\CKLBScrMgrSolid.cpp">
+      <Filter>Source Files\UISystem\ScrollMgr</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\source\UISystem\CKLBScrMgrSurf.cpp">
       <Filter>Source Files\UISystem\ScrollMgr</Filter>
     </ClCompile>
     <ClCompile Include="..\..\source\HTTP\CKLBHTTPInterface.cpp">

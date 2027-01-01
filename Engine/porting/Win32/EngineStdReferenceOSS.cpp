@@ -157,6 +157,7 @@ bool EngineTaskReference()
 #include "CKLBScrMgrDefault.h"
 #include "CKLBScrMgrPage.h"
 #include "CKLBScrMgrSolid.h"
+#include "CKLBScrMgrSurf.h"
 #include "CKLBTexturePacker.h"
 #include "CKLBLuaLibCRYPTO.h"
 
@@ -197,6 +198,7 @@ bool EngineScrMgrReference()
 	bResult = bResult && getFuncRegister<CKLBScrMgrDefaultFactory>();
 	bResult = bResult && getFuncRegister<CKLBScrMgrPageFactory>();
 	bResult = bResult && getFuncRegister<CKLBScrMgrSolidFactory>();
+	bResult = bResult && getFuncRegister<CKLBScrMgrSurfFactory>();
 
 	return bResult;
 }

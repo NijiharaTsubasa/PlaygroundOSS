@@ -485,6 +485,7 @@
     <ClInclude Include="..\..\source\UISystem\CKLBScrMgrDefault.h" />
     <ClInclude Include="..\..\source\UISystem\CKLBScrMgrPage.h" />
     <ClInclude Include="..\..\source\UISystem\CKLBScrMgrSolid.h" />
+    <ClInclude Include="..\..\source\UISystem\CKLBScrMgrSurf.h" />
     <ClInclude Include="..\..\source\UISystem\CKLBScrollBarIF.h" />
     <ClInclude Include="..\..\source\UISystem\CKLBTextInputNode.h" />
     <ClInclude Include="..\..\source\UISystem\CKLBUIActivityIndicator.h" />
@@ -922,6 +923,7 @@
     <ClCompile Include="..\..\source\UISystem\CKLBScrMgrDefault.cpp" />
     <ClCompile Include="..\..\source\UISystem\CKLBScrMgrPage.cpp" />
     <ClCompile Include="..\..\source\UISystem\CKLBScrMgrSolid.cpp" />
+    <ClCompile Include="..\..\source\UISystem\CKLBScrMgrSurf.cpp" />
     <ClCompile Include="..\..\source\UISystem\CKLBScrollBarIF.cpp" />
     <ClCompile Include="..\..\source\UISystem\CKLBTextInputNode.cpp" />
     <ClCompile Include="..\..\source\UISystem\CKLBUIActivityIndicator.cpp" />

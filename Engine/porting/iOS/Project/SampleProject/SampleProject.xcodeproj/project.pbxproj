@@ -268,6 +268,7 @@
 		8EE0FEAD15EE2B5B00DFA4FE /* CKLBScrMgrDefault.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8EE0FEA715EE2B5B00DFA4FE /* CKLBScrMgrDefault.cpp */; };
 		8EE0FEAE15EE2B5B00DFA4FE /* CKLBScrMgrPage.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8EE0FEA915EE2B5B00DFA4FE /* CKLBScrMgrPage.cpp */; };
 		8EE0FEAF15EE2B5B00DFA4FE /* CKLBScrMgrSolid.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8EE0FEAB15EE2B5B00DFA4FE /* CKLBScrMgrSolid.cpp */; };
+		3FCE5B66566A4B19A4FF15AB /* CKLBScrMgrSurf.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 922123F6F1554DD29AE984DD /* CKLBScrMgrSurf.cpp */; };
 		8EE0FEB215EE2B8000DFA4FE /* IMgrEntry.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8EE0FEB015EE2B8000DFA4FE /* IMgrEntry.cpp */; };
 		8EE212C615DDFD6D006694A1 /* CiOSMovieView.mm in Sources */ = {isa = PBXBuildFile; fileRef = 8EE212C515DDFD6D006694A1 /* CiOSMovieView.mm */; };
 		8EE212C915DDFDDF006694A1 /* MediaPlayer.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8EE212C815DDFDDF006694A1 /* MediaPlayer.framework */; };
@@ -862,6 +863,8 @@
 		8EE0FEAA15EE2B5B00DFA4FE /* CKLBScrMgrPage.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CKLBScrMgrPage.h; sourceTree = "<group>"; };
 		8EE0FEAB15EE2B5B00DFA4FE /* CKLBScrMgrSolid.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = CKLBScrMgrSolid.cpp; sourceTree = "<group>"; };
 		8EE0FEAC15EE2B5B00DFA4FE /* CKLBScrMgrSolid.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CKLBScrMgrSolid.h; sourceTree = "<group>"; };
+		922123F6F1554DD29AE984DD /* CKLBScrMgrSurf.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = CKLBScrMgrSurf.cpp; sourceTree = "<group>"; };
+		FE9880DABB7943BD9F3BBCFB /* CKLBScrMgrSurf.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CKLBScrMgrSurf.h; sourceTree = "<group>"; };
 		8EE0FEB015EE2B8000DFA4FE /* IMgrEntry.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = IMgrEntry.cpp; sourceTree = "<group>"; };
 		8EE0FEB115EE2B8000DFA4FE /* IMgrEntry.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = IMgrEntry.h; sourceTree = "<group>"; };
 		8EE212C515DDFD6D006694A1 /* CiOSMovieView.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; name = CiOSMovieView.mm; path = ../../CiOSMovieView.mm; sourceTree = "<group>"; };
@@ -1990,6 +1993,8 @@
 				8EE0FEAA15EE2B5B00DFA4FE /* CKLBScrMgrPage.h */,
 				8EE0FEAB15EE2B5B00DFA4FE /* CKLBScrMgrSolid.cpp */,
 				8EE0FEAC15EE2B5B00DFA4FE /* CKLBScrMgrSolid.h */,
+				922123F6F1554DD29AE984DD /* CKLBScrMgrSurf.cpp */,
+				FE9880DABB7943BD9F3BBCFB /* CKLBScrMgrSurf.h */,
 			);
 			name = ScrollMgr;
 			sourceTree = "<group>";
@@ -2252,6 +2257,7 @@
 				8EE0FEAD15EE2B5B00DFA4FE /* CKLBScrMgrDefault.cpp in Sources */,
 				8EE0FEAE15EE2B5B00DFA4FE /* CKLBScrMgrPage.cpp in Sources */,
 				8EE0FEAF15EE2B5B00DFA4FE /* CKLBScrMgrSolid.cpp in Sources */,
+				3FCE5B66566A4B19A4FF15AB /* CKLBScrMgrSurf.cpp in Sources */,
 				8EE0FEB215EE2B8000DFA4FE /* IMgrEntry.cpp in Sources */,
 				35D82D1915FD9308003BC008 /* CKLBFormGroup.cpp in Sources */,
 				020B30951D5F57F100A008A0 /* crypto_aes.c in Sources */,

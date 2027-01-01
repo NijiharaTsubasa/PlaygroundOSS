@@ -1581,7 +1581,7 @@ CKLBUIList::commandUI(CLuaState& lua, int argc, int cmd)
 				}
 			}
 
-			cmdSelectScrMgr(name, params, ac);
+			result = cmdSelectScrMgr(name, params, ac);
 
 			KLBDELETEA(params);
 		}
@@ -1728,7 +1728,17 @@ CKLBUIList::execute(u32 deltaT)
 	if(visible) { itemRealloc(); }
 
 	m_animpack.watchFinishedAnim(this);
-	if(m_bModalEnable && m_touchenable && visible && m_pUINode->isVisible()) { touchpadEvent(); }
+	if(m_bModalEnable && m_touchenable && visible && m_pUINode->isVisible()) {
+		touchpadEvent();
+	} else if (m_dragID != -1) {
+		// A modal change or hidden list can take away the matching release.
+		if (m_dragCallback) {
+			m_dragCallback->callback(PAD_ITEM::RELEASE, m_lastTouchX, m_lastTouchY, 0, 0);
+		} else {
+			defaultScroll(this, PAD_ITEM::RELEASE, m_lastTouchX, m_lastTouchY, 0, 0);
+		}
+		m_dragID = -1;
+	}
 }
 
 void
@@ -2662,8 +2672,8 @@ CKLBUIList::touchpadEvent()
 					break;
 				}
 				m_dragID = item->id;
-				m_dragX = item->x;
-				m_dragY = item->y;
+				m_lastTouchX = m_dragX = item->x;
+				m_lastTouchY = m_dragY = item->y;
 				tpq.useItem(item, this);
 				if(m_dragCallback) {
 					m_dragCallback->callback(item->type, item->x, item->y, 0, 0);
@@ -2676,6 +2686,8 @@ CKLBUIList::touchpadEvent()
 		case PAD_ITEM::DRAG:
 			{
 				if(item->id != m_dragID) break;
+				m_lastTouchX = item->x;
+				m_lastTouchY = item->y;
 				int mv_x = item->x - m_dragX;
 				int mv_y = item->y - m_dragY;
 				tpq.useItem(item, this);
@@ -2715,6 +2727,10 @@ CKLBUIList::defaultScroll(void * pData, PAD_ITEM::TYPE type, int dragX, int drag
 {
 	CKLBUIList * pList = (CKLBUIList *)pData;
 	if(!pList->m_defScroll) return;	// デフォルトスクロールが禁止なら処理しない。
+	// Both direct input and child form callbacks supply the origin and total
+	// displacement. The slide manager samples the current pointer coordinate.
+	const int axis = pList->m_vertical ? dragY + mvY : dragX + mvX;
+	pList->m_scrBar.setManagerTouchActive(true);
 	switch(type)
 	{
 	case PAD_ITEM::TAP:
@@ -2725,6 +2741,7 @@ CKLBUIList::defaultScroll(void * pData, PAD_ITEM::TYPE type, int dragX, int drag
 			pList->m_dragY          = dragY;
 			pList->m_bTaped         = true;
 			pList->m_scrBar.setCtrlStatus(true);
+			pList->m_scrBar.touchStart(axis);
 		}
 		break;
 	case PAD_ITEM::DRAG:
@@ -2735,18 +2752,25 @@ CKLBUIList::defaultScroll(void * pData, PAD_ITEM::TYPE type, int dragX, int drag
 			if (!pList->m_bTaped) {
 				if (type != PAD_ITEM::DRAG) break;
 				pList->m_defaultPrePos = pList->m_defaultDragPos = -pList->m_scrollPos;
+				pList->m_dragX = dragX;
+				pList->m_dragY = dragY;
 				pList->m_bTaped = true;
 				pList->m_scrBar.setCtrlStatus(true);
 			}
+			// A stationary sample must reach the manager even when dir == 0.
+			if (type == PAD_ITEM::DRAG) pList->m_scrBar.touchMove(axis);
+			else pList->m_scrBar.touchEnd(axis);
 			const int pos = pList->m_defaultPrePos - (pList->m_vertical ? mvY : mvX);
 			// A loop manager interprets direction as a forced route to the target.
 			// Compare with the actual, eased position, not the previous finger
 			// sample: a pause or slight reversal must not request a full turn.
 			const int current = pList->m_bLoop ? -pList->m_scrollPos : pList->m_defaultDragPos;
 			const int dir = pos > current ? 1 : (pos < current ? -1 : 0);
-			pList->m_defaultDragPos = pos;
-			pList->m_scrBar.setPosition(pos, dir);
-			pList->setPosition(pList->m_scrBar.getPosition());
+			if (dir != 0) {
+				pList->m_defaultDragPos = pos;
+				pList->m_scrBar.setPosition(pos, dir);
+				pList->setPosition(pList->m_scrBar.getPosition());
+			}
 			if (type != PAD_ITEM::DRAG) {
 				pList->m_bTaped = false;
 				pList->m_scrBar.setCtrlStatus(false);
@@ -2754,4 +2778,5 @@ CKLBUIList::defaultScroll(void * pData, PAD_ITEM::TYPE type, int dragX, int drag
 		}
 		break;
 	}
+	pList->m_scrBar.setManagerTouchActive(false);
 }

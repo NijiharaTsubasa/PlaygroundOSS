@@ -65,6 +65,13 @@ public:
 	virtual int  getBarPosition ()                      = 0;
 	virtual void execute        (u32 deltaT)            = 0;
 	virtual bool stillScrolling ()                      = 0;
+
+	// UI_List brackets each individual touch event, not the whole gesture.
+	// Other managers continue to use the ordinary setPosition path.
+	virtual void setTouchActive(bool) {}
+	virtual void touchStart(int) {}
+	virtual void touchMove(int) {}
+	virtual void touchEnd(int) {}
 protected:
 	float loopRound(float pos);
 
@@ -94,6 +101,13 @@ public:
 	virtual ~CKLBScrollBarIF();
 
 	void setScrollMgr(CKLBScrollMgr * mgr);
+
+	// These coordinates belong to the list gesture, not the scrollbar thumb.
+	void setManagerTouchActive(bool active) { if (m_pScrMgr) m_pScrMgr->setTouchActive(active); }
+	void touchStart(int pos) { if (m_pScrMgr) m_pScrMgr->touchStart(pos); }
+	void touchMove(int pos)  { if (m_pScrMgr) m_pScrMgr->touchMove(pos); }
+	void touchEnd(int pos)   { if (m_pScrMgr) m_pScrMgr->touchEnd(pos); }
+
 	inline bool setScrMgrCallback(void * pData, const char * funcname) {
 		bool bResult = false;
 		if(m_pScrMgr) {

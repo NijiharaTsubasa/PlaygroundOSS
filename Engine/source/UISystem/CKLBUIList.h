@@ -399,6 +399,8 @@ private:
 	int					m_dragID;
 	int					m_dragX;
 	int					m_dragY;
+	int					m_lastTouchX;
+	int					m_lastTouchY;
 	s32					m_leftDrag;
 	s32					m_rightDrag;
 	s32					m_topDrag;
